@@ -12,7 +12,8 @@ const NOTHING = { can_correct: false, modes: [], tickets: {} };
 // What the server reads in one call (ticket_correction.HISTORY_PAGE)
 const PAGE = 100;
 
-export function useHistoryCorrections(getProfile, { onCorrected = () => {} } = {}) {
+// `onRefused`: the server refused a ticket the list still offered (another manager corrected it a moment ago): the window reads its list again.
+export function useHistoryCorrections(getProfile, { onCorrected = () => {}, onRefused = () => {} } = {}) {
 	// { can_correct, modes, tickets: { number: { name, time, correctable, why_not, payments } } }
 	const answer = ref(NOTHING);
 	const picked = ref(null);
@@ -72,5 +73,5 @@ export function useHistoryCorrections(getProfile, { onCorrected = () => {} } = {
 		whyNot.value = "";
 	}
 
-	return { answer, picked, showCorrection, done, whyNot, ask, ticketOf, correct, sold, forget };
+	return { answer, picked, showCorrection, done, whyNot, ask, ticketOf, correct, sold, refused: () => onRefused(), forget };
 }

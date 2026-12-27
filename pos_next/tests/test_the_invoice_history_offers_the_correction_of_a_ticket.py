@@ -4,8 +4,7 @@
 The correction (`ticket_correction.correct_ticket`) was reached from the closing only: the person who sees the mistake right after the sale
 had to wait for the end of the day. The history lists every ticket of the till, of every session: for the page it shows, it asks which of
 them can be corrected, and why the others are not. The answer is the correction's own rule, and it is the till manager's alone: a cashier
-asks them (asked the same day). In the desk the ticket's own form asks the same thing (`before_correcting`), so that the manager corrects it
-without opening a session.
+asks them (asked the same day). The back end of the till (`/pos/manage`, no session to open) shows the same window and asks the same thing.
 """
 
 import json
@@ -158,53 +157,3 @@ class TestTheInvoiceHistoryOffersTheCorrectionOfATicket(FrappeTestCase):
 		for names in ({"name": ["like", "%"]}, [["like", "%"]], "FA-1", [f"T-{i}" for i in range(101)]):
 			with self.assertRaises(frappe.PermissionError):
 				self._ask(names)
-
-	# ------------------------------------------------------------------------------------------------ the ticket's form, in the desk
-	def _on_screen(self, name, user=MANAGER):
-		return _as(user, ticket_correction.before_correcting, name)
-
-	def test_the_ticket_on_screen_in_the_desk_is_offered_to_the_manager_with_no_session_of_their_own(self):
-		sold = _sold(self.till, self.shift, 30, {self.cash: 40}, at="12:05:00", change_amount=10)
-
-		ticket = self._on_screen(sold.name)
-
-		self.assertTrue(ticket["correctable"], ticket)
-		self.assertEqual((ticket["name"], ticket["time"]), (sold.name, "12:05"))
-		self.assertEqual(
-			[(row["mode_of_payment"], flt(row["amount"])) for row in ticket["payments"]], [(self.cash, 30)]
-		)
-		self.assertIn(self.card, ticket["modes"])
-
-	def test_the_ticket_on_screen_says_why_it_is_not_corrected(self):
-		sold = _sold(self.till, self.shift, 30, {self.card: 30})
-
-		with patch.object(ticket_correction, "_provider_modes", return_value={self.card}):
-			ticket = self._on_screen(sold.name)
-
-		self.assertFalse(ticket["correctable"])
-		self.assertIn("payment provider", ticket["why_not"])
-
-	def test_the_ticket_of_a_day_that_can_be_reopened_names_its_closing_and_an_older_one_is_offered_nothing(
-		self,
-	):
-		sold = _sold(self.till, self.shift, 30, {self.cash: 30})
-		closing = _as(TILL, shifts.submit_closing_shift, json.dumps(_closing(TILL, self.shift, self.till)))
-
-		ticket = self._on_screen(sold.name)
-		self.assertFalse(ticket["correctable"])
-		self.assertEqual(ticket["closing"], closing["name"])
-
-		# The till was opened since: the day stays closed, there is nothing to press
-		with patch("pos_next.reopening.refusal", return_value="Opened again since"):
-			self.assertIsNone(self._on_screen(sold.name))
-
-	def test_the_ticket_on_screen_offers_nothing_to_who_does_not_correct(self):
-		sold = _sold(self.till, self.shift, 30, {self.cash: 30})
-		self.assertIsNone(self._on_screen(sold.name, user=TILL))
-		with self.assertRaises(frappe.PermissionError):
-			self._on_screen(sold.name, user="Guest")
-
-	def test_an_invoice_that_is_no_ticket_of_the_till_is_offered_nothing(self):
-		sold = _sold(self.till, self.shift, 30, {self.cash: 30})
-		frappe.db.set_value("Sales Invoice", sold.name, "posa_pos_opening_shift", None)
-		self.assertIsNone(self._on_screen(sold.name))

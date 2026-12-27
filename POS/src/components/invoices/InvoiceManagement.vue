@@ -1168,7 +1168,8 @@ const activeTab = ref("partial");
 //// Neoffice — how a ticket was paid is corrected from the history too, not from the closing only (asked on 2026-12-27; useHistoryCorrections.js, added file).
 //// The page reads the history again after a correction, and what it hands back is asked about in its turn. It reads it after every sale too:
 //// nothing is asked while this window is closed.
-const corrections = useHistoryCorrections(() => props.posProfile, { onCorrected: () => emit("refresh-history") });
+const refreshHistory = () => emit("refresh-history");
+const corrections = useHistoryCorrections(() => props.posProfile, { onCorrected: refreshHistory, onRefused: refreshHistory });
 watch(
 	[() => props.historyInvoices, activeTab],
 	([invoices, tab]) => {

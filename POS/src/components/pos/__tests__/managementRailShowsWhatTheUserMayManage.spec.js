@@ -117,3 +117,30 @@ describe("the management rail shows what the user may manage of the restaurant",
 		expect(rail({ can: { ...NO_RIGHT, manage_cards: true, view_tips: true }, isEnabled: false })).toEqual([])
 	})
 })
+
+// //// Neoffice — the till's own window « Invoice History » opens from the back end of the till too (asked on 27.12.2026)
+describe("the rail of the back end opens the invoice history", () => {
+	let wrapper
+	const entry = (props) => {
+		Object.assign(restaurantStore, { can: NO_RIGHT, tipsEnabled: false, isEnabled: true })
+		wrapper = mount(ManagementSlider, { props, global: { mocks: { __: globalThis.__ } } })
+		return wrapper.find('[data-test="rail-invoice-history"]')
+	}
+
+	afterEach(() => {
+		wrapper?.unmount()
+	})
+
+	it("to whoever the page says reads it, and says it was pressed", async () => {
+		const button = entry({ manageOnly: true, invoiceHistory: true })
+		expect(button.attributes("title")).toBe("Invoice History")
+		await button.trigger("click")
+		expect(wrapper.emitted("menu-clicked")).toEqual([["invoice-history"]])
+	})
+
+	it("to nobody else, and never on the till's own rail, which has « Invoices »", () => {
+		expect(entry({ manageOnly: true }).exists()).toBe(false)
+		wrapper.unmount()
+		expect(entry({ invoiceHistory: true }).exists()).toBe(false)
+	})
+})

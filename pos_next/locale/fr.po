@@ -36467,34 +36467,6 @@ msgstr "La caisse n'affiche plus rien au sujet du tiroir. Elle reconnaîtra le p
 msgid "Only a till manager corrects a ticket: ask them."
 msgstr "Seul le responsable de caisse peut corriger un ticket : adressez-vous à lui."
 
-#: pos_next/public/js/sales_invoice.js
-msgid "Correct the payment"
-msgstr "Corriger le paiement"
-
-#: pos_next/public/js/sales_invoice.js
-msgid "How was it paid?"
-msgstr "Comment a-t-il été payé ?"
-
-#: pos_next/public/js/sales_invoice.js
-msgid "Several modes"
-msgstr "Plusieurs modes"
-
-#: pos_next/public/js/sales_invoice.js
-msgid "This ticket can no longer be corrected."
-msgstr "Ce ticket ne peut plus être corrigé."
-
-#: pos_next/public/js/sales_invoice.js
-msgid "Reopen the day from its closing, correct the ticket, then close again."
-msgstr "Rouvrez la journée depuis sa clôture, corrigez le ticket, puis clôturez de nouveau."
-
-#: pos_next/public/js/sales_invoice.js
-msgid "The ticket is not corrected"
-msgstr "Le ticket n'est pas corrigé"
-
-#: pos_next/public/js/sales_invoice.js
-msgid "Show the closing"
-msgstr "Afficher la clôture"
-
-#: pos_next/public/js/sales_invoice.js
-msgid "The ticket is cancelled and sold again, the same, with this payment. Nobody is refunded."
-msgstr "Le ticket est annulé, puis vendu de nouveau à l'identique, avec ce mode de paiement. Personne n'est remboursé."
+#: POS/src/pages/POSManage.vue
+msgid "The ticket could not be printed."
+msgstr "Le ticket n'a pas pu être imprimé."

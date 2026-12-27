@@ -193,6 +193,8 @@ describe("correcting how a ticket was paid", () => {
 		expect(wrapper.find("[role=alert]").text()).not.toContain("ValidationError");
 		expect(wrapper.emitted("corrected")).toBeUndefined();
 		expect(wrapper.emitted("update:modelValue")).toBeUndefined();
+		// the list behind is told: what it shows of this ticket is out of date
+		expect(wrapper.emitted("refused")).toHaveLength(1);
 		// and the person may try again
 		expect(send(wrapper).attributes("disabled")).toBeUndefined();
 	});
@@ -211,6 +213,8 @@ describe("correcting how a ticket was paid", () => {
 		expect(wrapper.find("[role=alert]").text()).toBe(
 			"Unable to correct the ticket. Please try again."
 		);
+		// The server said nothing of the ticket (no network, a fault): the list stands
+		expect(wrapper.emitted("refused")).toBeUndefined();
 	});
 
 	it("sends on Enter in a field when the correction can be sent, and never adds a line", async () => {
