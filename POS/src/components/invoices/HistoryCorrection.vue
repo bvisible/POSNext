@@ -17,6 +17,7 @@
 		:ticket="picked"
 		:modes="answer.modes"
 		@corrected="model.sold"
+		@refused="model.refused"
 	/>
 </template>
 

@@ -254,6 +254,7 @@
 		:ticket="picked"
 		:modes="data.correct_modes || []"
 		@corrected="onCorrected"
+		@refused="onRefused"
 	/>
 </template>
 
@@ -271,6 +272,6 @@ const props = defineProps({ model: { type: Object, required: true } });
 const { loading, loadError, data, mode, done, whyNot, shown, sort, showCorrection, picked, allShownChecked } = toRefs(
 	props.model
 );
-const { sortBy, ariaSort, sortClass, correct, onCorrected, isChecked, check, checkShown } = props.model;
+const { sortBy, ariaSort, sortClass, correct, onCorrected, onRefused, isChecked, check, checkShown } = props.model;
 const { formatCurrency } = useFormatters();
 </script>

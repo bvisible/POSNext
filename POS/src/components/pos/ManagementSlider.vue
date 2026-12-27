@@ -131,6 +131,23 @@
 			</div>
 		</button>
 
+		<!-- //// Neoffice — the back end of the till has the till's own window « Invoice History », for its manager (asked on 27.12.2026: the same window everywhere) -->
+		<button
+			v-if="manageOnly && invoiceHistory"
+			@click="handleMenuClick('invoice-history')"
+			class="w-12 h-12 rounded-lg flex items-center justify-center transition-all relative group text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+			:title="__('Invoice History')"
+			data-test="rail-invoice-history"
+		>
+			<!-- //// Neoffice — the icon the till's rail gives its invoices -->
+			<FeatherIcon name="file-text" class="w-5 h-5" />
+			<div
+				class="absolute start-full ms-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50"
+			>
+				{{ __("Invoice History") }}
+			</div>
+		</button>
+
 		<!-- //// Neoffice — added block: the sidebar entries upstream POSNext has no feature behind. -->
 		<!-- //// Cash In/Out is always there (6c598630, 2026-03-28, Journal Entry Templates); Cards, -->
 		<!-- //// Product Options and Workflows (60d432a2, 2026-03-23), Tips (c4460c61, 2026-03-29) -->
@@ -377,6 +394,8 @@ defineProps({
 	appointmentsToCollect: { type: Number, default: 0 },
 	//// Neoffice — the management screen (/manage): the rail without what only a sale needs (asked on 19.12.2026)
 	manageOnly: { type: Boolean, default: false },
+	//// Neoffice — whether the person reads the invoice history there: the till's manager (asked on 27.12.2026)
+	invoiceHistory: { type: Boolean, default: false },
 });
 
 const activeMenu = ref("");
