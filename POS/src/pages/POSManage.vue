@@ -3,7 +3,8 @@
 	     « pouvoir faire des choses là-dedans sans devoir ouvrir la caisse »). It is the till's side rail and the panels behind it (floor plan,
 	     cards, options, workflows, items, offers, tips, settings) with no shift to open and nothing to sell: the same panels as the till's, not copies. -->
 	<div class="flex h-screen min-h-0 flex-col bg-[var(--neo-bg)]" data-test="manage-screen">
-		<header class="flex flex-none items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 py-2.5">
+		<!-- //// Neoffice — on a phone the two buttons go under the name of the restaurant: side by side they push the page past the screen -->
+		<header class="flex flex-none flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-gray-200 bg-white px-4 py-2.5">
 			<h1 class="font-display text-[22px] leading-tight text-[#141414]">{{ title }}</h1>
 			<div class="flex flex-none items-center gap-2">
 				<!-- //// Neoffice — the rail is not drawn below 1024 px: a manager on a tablet or a phone opens the invoice history from here (asked on 27.12.2026) -->
