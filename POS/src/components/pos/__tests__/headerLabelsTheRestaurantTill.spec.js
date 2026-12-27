@@ -68,6 +68,14 @@ describe("the header of the till", () => {
 		expect(label.find("svg").classes()).toContain("text-blue-400")
 	})
 
+	it("stays on one line, and leaves the smallest phones to the menu of the person, which it pushed out of the screen", () => {
+		header({ isRestaurantMode: true })
+		const label = wrapper.find('[data-test="restaurant-till-label"]')
+
+		expect(label.find("span").classes()).toContain("truncate")
+		expect(label.classes()).toContain("max-[359px]:!hidden")
+	})
+
 	it("says nothing of the restaurant on a counter till", () => {
 		header({ isRestaurantMode: false })
 

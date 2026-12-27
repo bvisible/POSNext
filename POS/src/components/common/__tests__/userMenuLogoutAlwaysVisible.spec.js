@@ -51,6 +51,16 @@ describe("the name of a person leaves the header its room", () => {
 		expect(inTheMenu.classes()).not.toContain("truncate");
 		expect(inTheMenu.classes()).toContain("[overflow-wrap:anywhere]");
 	});
+
+	it("leaves it whole under 1280 px when a sign of the header asks for it: the initials stay, and the menu says the name", async () => {
+		const wrapper = await openMenu();
+		const box = () => wrapper.get("[data-test='user-name']").element.parentElement.className;
+
+		expect(box()).not.toContain("max-xl:!hidden");
+		await wrapper.setProps({ nameGivesWay: true });
+		expect(box()).toContain("max-xl:!hidden");
+		expect(wrapper.get("div.absolute").text()).toContain("Camille Caisse");
+	});
 });
 
 describe("the user menu keeps Logout on screen", () => {

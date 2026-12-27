@@ -13,11 +13,13 @@
 -->
 <template>
 	<div ref="menuRef" class="relative">
+		<!-- //// Neoffice — tighter on a phone (upstream: gap-3 px-3): in the header of a restaurant's till it left a screen of 360 px by 12 px (27.12.2026). -->
 		<button
 			@click="isOpen = !isOpen"
-			class="flex items-center gap-3 px-3 py-2 hover:bg-gray-50 rounded-lg transition-colors"
+			class="flex items-center gap-1 px-1.5 sm:gap-3 sm:px-3 py-2 hover:bg-gray-50 rounded-lg transition-colors"
 		>
-			<div class="text-end mx-1 hidden sm:block">
+			<!-- //// Neoffice — nameGivesWay: a sign of the header takes the room of the name (see the props) -->
+			<div class="text-end mx-1 hidden sm:block" :class="nameGivesWay && 'max-xl:!hidden'">
 				<!-- //// Neoffice — a long name is cut, by the width of the screen (upstream: as long as it is): of two people of the same name one carries her -->
 				<!-- //// e-mail address, 355 px, and the name of the till was cut to a few letters (27.12.2026). Whole at the pointer, and in the menu. -->
 				<p class="truncate max-w-28 lg:max-w-40 min-[1536px]:max-w-72 text-sm font-semibold text-gray-900" :title="userName" data-test="user-name">{{ userName }}</p>
@@ -312,6 +314,11 @@ const props = defineProps({
 	userName: {
 		type: String,
 		required: true,
+	},
+	//// Neoffice — a sign of the header needs the room of the name, on what is narrower than a laptop (27.12.2026)
+	nameGivesWay: {
+		type: Boolean,
+		default: false,
 	},
 	profileName: {
 		type: String,

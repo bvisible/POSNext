@@ -1,6 +1,6 @@
 <template>
 	<!-- //// Neoffice — added file (no upstream equivalent). A very short sign that explains itself at a tap (the pill of a till that is cut off, where an order comes from; 24.12.2026). -->
-	<div ref="root" class="relative" @keydown.esc="closeByKey" @focusout="closeOnceLeft">
+	<div ref="root" class="relative min-w-0" @keydown.esc="closeByKey" @focusout="closeOnceLeft">
 		<button ref="sign" type="button" v-bind="$attrs" :aria-expanded="open ? 'true' : 'false'" @click="open = !open">
 			<slot />
 		</button>

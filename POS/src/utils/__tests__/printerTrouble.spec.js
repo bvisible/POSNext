@@ -92,13 +92,15 @@ describe("what the printers of a till lack", () => {
 describe("the words of it", () => {
 	const own = { label: "Till", place: "", receipts: true, drawer: true }
 
-	it("hold in a word or two on the sign, with the place when it is not the till's own printer", () => {
+	it("hold in a word or two on the sign, and in fewer after the name of a station", () => {
 		expect(inAWord({ ...own, trouble: "paper" })).toBe("No more paper")
 		expect(inAWord({ ...own, trouble: "cover" })).toBe("Printer cover open")
 		expect(inAWord({ ...own, trouble: "off" })).toBe("Printer offline")
 		expect(inAWord({ ...own, trouble: "drawer" })).toBe("Drawer unplugged")
 		expect(inAWord({ ...own, trouble: "low" })).toBe("Little paper left")
-		expect(inAWord({ ...own, trouble: "paper", place: "Kitchen", receipts: false })).toBe("Kitchen · No more paper")
+		// after the name of a station, which the sign writes: a phone has no room for « Printer » beside the picture of one
+		expect(inAWord({ ...own, trouble: "off", place: "Kitchen", receipts: false })).toBe("Offline")
+		expect(inAWord({ ...own, trouble: "paper", place: "Kitchen", receipts: false })).toBe("No more paper")
 	})
 
 	it("say what to do, that the last receipts come out by themselves, and that the drawer opens with its key", () => {

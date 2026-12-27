@@ -58,10 +58,10 @@ describe("the money to give back to guests", () => {
 
 	// The width itself is looked at on a screen: jsdom draws nothing
 	describe("where the header has no room to spare", () => {
-		/** "phone", "tablet" (a phone too) or "": where it is left out */
+		/** "phone", "tablet" (a phone too), "laptop" (all three) or "": where it is left out */
 		const gone = (selector) => {
 			const classes = wrapper.find(selector).classes()
-			return classes.includes("max-lg:!hidden") ? "tablet" : classes.includes("max-sm:!hidden") ? "phone" : ""
+			return { "max-[1439px]:!hidden": "laptop", "max-lg:!hidden": "tablet", "max-sm:!hidden": "phone" }[classes.find((one) => /^max-.*:!hidden$/.test(one) && !one.includes("359"))] || ""
 		}
 		const inWords = (sign, word) => {
 			const at = sign.findAll("span").find((span) => span.text() === word)
@@ -76,12 +76,12 @@ describe("the money to give back to guests", () => {
 				expect(places()).toEqual(["", "", ""])
 
 				await keepToGiveBack(T4)
-				expect(places()).toEqual(["tablet", "phone", "phone"])
+				expect(places()).toEqual(["laptop", "phone", "phone"])
 				await wrapper.setProps({ isOffline: true })
-				expect(places()).toEqual(["tablet", "phone", "tablet"])
+				expect(places()).toEqual(["laptop", "phone", "tablet"])
 
 				await itIsSettled(T4.sale)
-				expect(places()).toEqual(["tablet", "phone", "phone"])
+				expect(places()).toEqual(["laptop", "phone", "phone"])
 			} finally {
 				delete document.documentElement.requestFullscreen
 			}
@@ -104,6 +104,16 @@ describe("the money to give back to guests", () => {
 
 			await itIsSettled(T4.sale)
 			expect(inWords(wrapper.find("[data-test=to-send-pill]"), "To send")).toBe(true)
+		})
+
+		it("leaves its word on a tablet too when three signs stand there: one letter of it was left", async () => {
+			const lacksPaper = { printer: "p1", label: "Till", trouble: "paper", place: "", receipts: true, drawer: true }
+			await keepToGiveBack(T4)
+			header({ ordersToSend: 1, printerTroubles: [lacksPaper] })
+			const words = () => ["to-send-pill", "to-give-back-pill", "printer-pill"].map((name) => wrapper.find(`[data-test=${name}] > span`).classes().includes("max-lg:sr-only"))
+			expect(words()).toEqual([true, true, true])
+			await wrapper.setProps({ printerTroubles: [] })
+			expect(wrapper.find("[data-test=to-give-back-pill] > span").classes()).not.toContain("max-lg:sr-only")
 		})
 	})
 
