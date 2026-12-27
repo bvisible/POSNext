@@ -15,7 +15,7 @@ describe("the sale page putting a held cart back", () => {
 	}
 
 	it("puts each line back as it was held, never as a new line that takes the person who serves", () => {
-		expect(block()).toContain("cartStore.addItem({ ...item, keeps_its_person: true }, item.quantity || item.qty || 1);")
+		expect(block()).toContain("cartStore.addItem({ ...item, ...heldLineTerms(item), keeps_its_person: true }, item.quantity || item.qty || 1);")
 		expect(block()).not.toContain("cartStore.addItem(item,")
 	})
 })

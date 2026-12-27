@@ -416,11 +416,15 @@ export function mergeServerLine(
 	const serverRules = serverIsFnf ? [] : normalizePricingRules(serverItem.pricing_rules);
 
 	if (serverRules.length > 0 || discountPct > 0 || discountAmt > 0) {
+		//// Neoffice — an offer that takes the place of what the cashier had typed: « typed » leaves with it, or the offer's percentage would stay on the line as hers once the offer has left
+		//// (27.12.2026). An offer that leaves the line its discount (a gift beside it) changes nothing.
+		const replacesTheTyped = serverRules.length > 0 && item.discount_source === "manual_discount" && Math.abs(discountPct - num(item.discount_percentage)) > 0.01;
 		const wasFnf = stripFnfLine(item);
 		item.discount_percentage = discountPct;
 		item.discount_amount = discountAmt;
 		item.pricing_rules = serverRules;
-		item.discount_source = serverItem.discount_source || (wasFnf ? "" : item.discount_source);
+		//// Neoffice — see replacesTheTyped above
+		item.discount_source = replacesTheTyped ? "" : serverItem.discount_source || (wasFnf ? "" : item.discount_source);
 		item.free_qty = num(serverItem.free_qty);
 		result.discounted = discountPct > 0 || discountAmt > 0;
 		//// Neoffice — an offer at a fixed price (utils/fixedOfferPrice.js)

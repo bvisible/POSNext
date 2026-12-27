@@ -90,10 +90,23 @@ export function storedRowTerms(row) {
 	// or a plain row would join a discounted line and be billed with its discount.
 	return {
 		...row,
+		// The sale has been paid with this discount: a limit set at the till since does not hold it (utils/lineBeyondTheLimit.js, 27.12.2026), unless the cashier types it again
+		...(row.discount_source === "manual_discount" ? { discount_source: "" } : {}),
 		discount_percentage: Math.min(100, asked > 0 ? asked : derived),
 		discount_amount: 0,
 		carries_price_terms: true,
 	}
+}
+
+/**
+ * What the cart takes of the price of a line it held aside itself (a ticket on hold, the rest of a ticket paid in part, the lines not sent when a table is read again): the price and the
+ * discount the cashier gave it. Taken back without them, a line held at 54.05 was billed 108.10 (27.12.2026). What an offer gave is left out: the cart works the offers out again.
+ *
+ * @param {Object} line - A line of the cart, as it was when it was held
+ * @returns {Object} The terms, to be laid over the line
+ */
+export function heldLineTerms(line) {
+	return { ...carriedPriceTerms(line?.discount_source === "manual_discount" ? line : { ...line, discount_percentage: 0 }), carries_price_terms: true }
 }
 
 const HALF_A_CENT = 0.005

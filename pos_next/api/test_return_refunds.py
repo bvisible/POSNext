@@ -60,6 +60,8 @@ class TestReturnRefunds(FrappeTestCase):
 		cls.saved_allow_return = frappe.db.get_value("POS Settings", cls.pos_settings, "allow_return")
 		frappe.db.set_value("POS Settings", cls.pos_settings, "allow_return", 1)
 		cls.saved_rounding = frappe.db.get_value("POS Profile", cls.ctx.pos_profile, "disable_rounded_total")
+		# //// Neoffice — see _set_rounding
+		cls.saved_fraction = frappe.db.get_value("Currency", cls.ctx.currency, "smallest_currency_fraction_value")
 		frappe.db.commit()
 
 	@classmethod
@@ -70,6 +72,8 @@ class TestReturnRefunds(FrappeTestCase):
 			frappe.db.set_value("POS Settings", cls.pos_settings, "tax_inclusive", cls.saved_tax_inclusive)
 			frappe.db.set_value("POS Settings", cls.pos_settings, "allow_return", cls.saved_allow_return)
 		frappe.db.set_value("POS Profile", cls.ctx.pos_profile, "disable_rounded_total", cls.saved_rounding)
+		# //// Neoffice — see _set_rounding
+		frappe.db.set_value("Currency", cls.ctx.currency, "smallest_currency_fraction_value", cls.saved_fraction)
 		frappe.clear_document_cache("POS Profile", cls.ctx.pos_profile)
 		frappe.db.commit()
 		super().tearDownClass()
@@ -85,6 +89,10 @@ class TestReturnRefunds(FrappeTestCase):
 	def _set_rounding(self, rounded):
 		frappe.db.set_value("POS Profile", self.ctx.pos_profile, "disable_rounded_total", 0 if rounded else 1)
 		frappe.clear_document_cache("POS Profile", self.ctx.pos_profile)
+		# //// Neoffice — the amounts below are rounded to whole units, as a currency without centimes is: ERPNext's own test company has one, the company of a site where no other module has made
+		# //// that company yet does not (USD, 0.01), and these trials failed there whatever the code did (27.12.2026). To remove when upstream says the rounding it expects.
+		frappe.db.set_value("Currency", self.ctx.currency, "smallest_currency_fraction_value", 0)
+		frappe.db.value_cache.clear()  # what was read before it; the rollback of the trial clears it again
 
 	def _sale(self, lines, rounded=False, exclusive_tax=False, shift=None, paid=None, payments=None):
 		"""Submit a POS Sales Invoice through the POS API, paid in full (or ``paid``).
