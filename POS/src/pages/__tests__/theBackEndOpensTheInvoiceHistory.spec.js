@@ -115,6 +115,8 @@ describe("the back end of the till", () => {
 		await open([BAR]);
 		const button = wrapper.find('[data-test="manage-invoice-history"]');
 		expect(button.classes()).toContain("lg:hidden");
+		// Beside the name of the restaurant the two buttons are wider than a phone: they go under it
+		expect(button.element.closest("header").classList.contains("flex-wrap")).toBe(true);
 		await button.trigger("click");
 		expect(history().props("modelValue")).toBe(true);
 	});
