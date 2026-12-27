@@ -6,6 +6,11 @@
 import { mount } from "@vue/test-utils"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import TapBubble from "../TapBubble.vue"
+import { useToast } from "@/composables/useToast"
+
+vi.hoisted(() => {
+	globalThis.__ = (s) => s
+})
 
 let wrapper
 let place
@@ -55,5 +60,33 @@ describe("the words of a sign", () => {
 		place = { left: 40, right: 328 }
 		await wrapper.find("button").trigger("click")
 		expect(words().element.getBoundingClientRect()).toEqual({ left: 40, right: 328 })
+	})
+
+	it("go with Escape, which gives the sign the focus back, and with the focus that leaves them (27.12.2026: they stayed over the till at the keyboard)", async () => {
+		place = { left: 40, right: 328 }
+		await open()
+		await words().trigger("keydown", { key: "Escape" })
+		expect(words().exists()).toBe(false)
+		expect(document.activeElement).toBe(wrapper.find("button").element)
+
+		await wrapper.find("button").trigger("click")
+		await wrapper.find("button").trigger("focusout", { relatedTarget: document.body })
+		expect(words().exists()).toBe(false)
+	})
+
+	it("take the place of the message that said the same: on a phone it hangs where they do, over their button", async () => {
+		place = { left: 40, right: 328 }
+		useToast().showWarning("Offline", 10000)
+		await open()
+		expect(useToast().showToast.value).toBe(false)
+	})
+
+	it("stay while the focus goes to a button of theirs, or nowhere: a press on a text focuses nothing", async () => {
+		place = { left: 40, right: 328 }
+		await open()
+		for (const relatedTarget of [words().element, null]) {
+			await wrapper.find("button").trigger("focusout", { relatedTarget })
+			expect(words().exists()).toBe(true)
+		}
 	})
 })
