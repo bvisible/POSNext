@@ -391,6 +391,8 @@ def update_table_status(table_name: str | None, status):
 
 	# Expire guest order tokens when table is set to Empty
 	if status == "Empty":
+		# //// Neoffice — idem _put_table_back (27.12.2026)
+		paid_orders.the_party_has_left([table_name])
 		from pos_next.pos_next.doctype.guest_order_token.guest_order_token import GuestOrderToken
 		GuestOrderToken.expire_tokens_for_table(table_name)
 
@@ -998,6 +1000,8 @@ def _put_table_back(table_name):
 		return False
 
 	frappe.db.set_value("Restaurant Table", table_name, "status", "Empty")
+	# //// Neoffice — what the party before left unticked keeps the table no more (27.12.2026)
+	paid_orders.the_party_has_left([table_name])
 	# //// Neoffice — the overview of the space counts the tables with guests (#2163)
 	figures.figures_changed()
 
@@ -1141,9 +1145,10 @@ def reset_all_tables(restaurant=None):
 			{"tables": tuple(tables)},
 		)
 		# The floor is wiped: no table that is Empty now holds a QR code, those of the service that is over included
-		expire_codes_of_emptied_tables(
-			frappe.get_all("Restaurant Table", filters={"name": ["in", tables], "status": "Empty"}, pluck="name")
-		)
+		emptied = frappe.get_all("Restaurant Table", filters={"name": ["in", tables], "status": "Empty"}, pluck="name")
+		expire_codes_of_emptied_tables(emptied)
+		# //// Neoffice — nor waits for a dish of a party that is gone (27.12.2026)
+		paid_orders.the_party_has_left(emptied)
 	frappe.db.commit()
 	frappe.publish_realtime("kds_update")
 	frappe.publish_realtime("table_update")

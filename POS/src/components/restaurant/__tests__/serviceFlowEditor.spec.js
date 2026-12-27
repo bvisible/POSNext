@@ -466,3 +466,74 @@ describe("the stations of the restaurant", () => {
 		expect(wrapper.findComponent({ name: "OpenTabletDialog" }).props("start")).toEqual({ screen: "Runner", station: "Pass" });
 	});
 });
+
+// 27.12.2026: a salad of the card stood in a family no station has: it left with no ticket, and nothing on this screen said so
+describe("the dishes of the card no station prepares", () => {
+	const DISHES = [{ item: "SALAD", label: "Salad" }, { item: "CAKE", label: "Cake" }];
+	const box = () => at("[data-stationless]");
+	const choices = () => all("[data-stationless-dish] select");
+
+	it("says nothing when every dish has its station", async () => {
+		await open();
+		expect(box().exists()).toBe(false);
+
+		wrapper.unmount();
+		screen.without_station = [];
+		await open();
+		expect(box().exists()).toBe(false);
+	});
+
+	it("names them in one line, the first five and how many more, all of them on hover", async () => {
+		screen.without_station = [..."ABCDEFG"].map((letter) => ({ item: letter, label: `Dish ${letter}` }));
+		await open();
+
+		const line = box().find("summary");
+		expect(line.text()).toContain("Dish A, Dish B, Dish C, Dish D, Dish E, +2 more");
+		expect(line.text()).not.toContain("Dish F");
+		expect(line.attributes("title")).toBe("Dish A, Dish B, Dish C, Dish D, Dish E, Dish F, Dish G");
+	});
+
+	it("gives a dish its station on the spot: a station in service that prepares, never a pass; the till reads its stations again", async () => {
+		screen.without_station = DISHES;
+		screen.stations.push(station("Cellar", { active: 0 }));
+		answers.give_service_flow_dish = () => ({ ...screen, without_station: [DISHES[1]] });
+		await open();
+		expect(choices()[0].findAll("option").map((option) => option.element.value)).toEqual(["", "Kitchen", "Bar"]);
+
+		await choices()[0].setValue("Kitchen");
+		await flushPromises();
+
+		expect(sent("give_service_flow_dish")).toEqual([{ restaurant: "Chez Test", item: "SALAD", station: "Kitchen" }]);
+		expect(all("[data-stationless-dish]").map((dish) => dish.find("span").text())).toEqual(["Cake"]);
+		expect(store.fetchStationItemsMap).toHaveBeenCalled();
+	});
+
+	it("keeps the flow being drawn, and comes back to no station when the site refuses", async () => {
+		screen.without_station = DISHES;
+		answers.give_service_flow_dish = () => Promise.reject(new Error("no"));
+		await open();
+		await at("[data-flow-name]").setValue("Lunch");
+
+		await choices()[1].setValue("Bar");
+		await flushPromises();
+
+		expect(toast.showError).toHaveBeenCalled();
+		expect(choices()[1].element.value).toBe("");
+		expect(at("[data-flow-name]").element.value).toBe("Lunch");
+		expect(store.fetchStationItemsMap).not.toHaveBeenCalled();
+	});
+
+	it("says nothing in a flow that has a station for them, nor in one that prepares nothing", async () => {
+		screen.without_station = DISHES;
+		await open();
+		expect(box().exists()).toBe(true);
+
+		await at("[data-flow-fallback]").setValue("Bar");
+		expect(box().exists()).toBe(false);
+
+		await at("[data-flow-fallback]").setValue("");
+		expect(box().exists()).toBe(true);
+		for (const _station of ["Kitchen", "Bar"]) await all("[data-station-off]")[0].trigger("click");
+		expect(box().exists()).toBe(false);
+	});
+});

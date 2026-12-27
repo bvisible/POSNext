@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent). The endpoints of the « Stations and flows » screen of the management page
 # //// (asked on 21.12.2026); the reading and the writing are `pos_next.restaurant.service_flow`.
-"""« Stations and flows »: read it, save or delete a flow, make, switch or remove a station, try a dish."""
+"""« Stations and flows »: read it, save or delete a flow, make, switch or remove a station, give it a dish, try a dish."""
 
 import json
 
@@ -76,6 +76,20 @@ def set_service_flow_station(name: str | None, active=1, one_tap=None):
 	if one_tap is not None:
 		return service_flow.set_station_one_tap(name, cint(one_tap))
 	return service_flow.set_station_active(name, cint(active))
+
+
+@frappe.whitelist(methods=["POST"])
+def give_service_flow_dish(item: str | None, station: str | None):
+	"""Have a station prepare an article of the card that none prepared (27.12.2026); returns the screen read again."""
+	permissions.require("Preparation Station", "write")
+	permissions.require_right("manage_workflows")
+	if not item or not frappe.db.exists("Item", item):
+		frappe.throw(_("Pick a dish."))
+	if not station or not frappe.db.exists("Preparation Station", station):
+		frappe.throw(_("Pick a station."))
+	permissions.require("Preparation Station", "write", station)
+	_restaurant(frappe.db.get_value("Preparation Station", station, "restaurant"))
+	return service_flow.give_dish(item, station)
 
 
 @frappe.whitelist(methods=["POST"])

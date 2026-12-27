@@ -17,7 +17,8 @@
   "shape",
   "seat_layout",
   "direct_service",
-  "disabled"
+  "disabled",
+  "freed_at"
  ],
  "fields": [
   {
@@ -109,11 +110,21 @@
    "fieldname": "disabled",
    "fieldtype": "Check",
    "label": "Removed from the floor plan"
+  },
+  {
+   "description": "When the table was last put back in the room: a dish left to serve on a bill paid before then no longer keeps it occupied.",
+   "fieldname": "freed_at",
+   "fieldtype": "Datetime",
+   "hidden": 1,
+   "label": "Freed at",
+   "no_copy": 1,
+   "print_hide": 1,
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-23 23:30:00.000000",
+ "modified": "2026-12-27 07:30:00.000000",
  "modified_by": "Administrator",
  "module": "POS Next",
  "name": "Restaurant Table",

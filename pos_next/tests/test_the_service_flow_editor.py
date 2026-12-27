@@ -10,7 +10,8 @@ import frappe
 
 from pos_next.api import restaurant as restaurant_api
 from pos_next.api import service_flow as api
-from pos_next.restaurant import service_flow, station_steps
+from pos_next.restaurant import routing, service_flow, station_steps
+from pos_next.tests import test_till_writes_need_the_till as till_fixtures
 from pos_next.tests.test_table_and_station_edits import as_user
 from pos_next.tests.test_the_named_service_flows import FlowsOnTheSite
 
@@ -160,3 +161,80 @@ class TestTheServiceFlowEditor(FlowsOnTheSite):
 			api.delete_service_flow(saved)
 		with as_user("Guest"), self.assertRaises(frappe.PermissionError):
 			api.get_service_flow(self.restaurant)
+
+
+class TestTheDishesOfTheCardWithoutAStation(FlowsOnTheSite):
+	"""An article of the card that no station prepares is served as it is, with no ticket: right for a pack of gum, not for a salad the kitchen never saw (27.12.2026: its item
+	group was the site's usual one, which no station had). The screen names them, and gives each a station on the spot."""
+
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		with patch.object(till_fixtures, "ITEM", "_PNXT named flows salad"):
+			cls.salad = till_fixtures._item(cls.company)
+
+	def on_the_card(self, *dishes, **values):
+		rows = [{"item_type": "Category", "label": "_Test Starters"}]
+		rows += [{"item_type": "Item", "item": dish, "price": 5} for dish in dishes]
+		values = {"card_name": "_Test Flows Card", "is_active": 1, **values}
+		return self.insert("Restaurant Card", restaurant=self.restaurant, items=rows, **values)
+
+	def without(self):
+		return [dish["item"] for dish in service_flow.read(self.restaurant)["without_station"]]
+
+	def test_the_screen_names_the_dishes_of_the_cards_that_no_station_prepares(self):
+		self.assertEqual(self.without(), [], "nothing is said of an article that is on no card")
+
+		self.on_the_card(self.burger, self.salad)
+		self.on_the_card(self.salad, card_name="_Test Flows Second Card")
+
+		(dish,) = service_flow.read(self.restaurant)["without_station"]
+		self.assertEqual(dish, {"item": self.salad, "label": "_PNXT named flows salad"})
+
+	def test_a_card_out_of_service_and_a_dish_switched_off_say_nothing(self):
+		card = self.on_the_card(self.salad)
+		self.assertEqual(self.without(), [self.salad])
+
+		row = frappe.db.get_value("Restaurant Card Item", {"parent": card, "item": self.salad})
+		frappe.db.set_value("Restaurant Card Item", row, "disabled", 1)
+		self.assertEqual(self.without(), [])
+		frappe.db.set_value("Restaurant Card Item", row, "disabled", 0)
+		frappe.db.set_value("Restaurant Card", card, "is_active", 0)
+		self.assertEqual(self.without(), [])
+
+	def test_the_family_of_a_station_in_service_is_enough(self):
+		self.on_the_card(self.salad)
+		bar = frappe.get_doc("Preparation Station", self.bar)
+		bar.append("item_groups", {"item_group": frappe.db.get_value("Item", self.salad, "item_group")})
+		bar.save()
+		self.assertEqual(self.without(), [])
+
+		frappe.db.set_value("Preparation Station", self.bar, "is_active", 0)
+		self.assertEqual(self.without(), [self.salad], "a station out of service prepares nothing")
+
+	def test_a_dish_is_given_its_station_on_the_spot(self):
+		self.on_the_card(self.salad)
+		before = frappe.db.get_value("Item", self.salad, ["modified", "item_group"])
+		self.assertEqual(routing.route(self.salad, restaurant=self.restaurant)["status"], "no_station")
+
+		with as_user(self.manager):
+			for _twice in range(2):
+				screen = api.give_service_flow_dish(self.salad, self.kitchen)
+
+		self.assertEqual(screen["without_station"], [])
+		self.assertEqual(
+			routing.route(self.salad, restaurant=self.restaurant), {"station": self.kitchen, "status": "routed"}
+		)
+		held = frappe.get_all("Preparation Station Item", {"parent": self.kitchen}, pluck="item", order_by="idx")
+		self.assertEqual(held, [self.burger, self.salad], "once, after those it had")
+		self.assertEqual(frappe.db.get_value("Item", self.salad, ["modified", "item_group"]), before)
+
+	def test_who_may_give_a_dish_its_station(self):
+		self.on_the_card(self.salad)
+		with as_user(self.cashier), self.assertRaises(frappe.PermissionError):
+			api.give_service_flow_dish(self.salad, self.kitchen)
+		with as_user(self.manager):
+			for item, station in (("_Test no such dish", self.kitchen), (self.salad, "_Test no such station"), (None, None)):
+				with self.subTest(item=item, station=station), self.assertRaises(frappe.ValidationError):
+					api.give_service_flow_dish(item, station)
+		self.assertEqual(self.without(), [self.salad])
