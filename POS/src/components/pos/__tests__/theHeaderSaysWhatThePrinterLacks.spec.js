@@ -77,6 +77,14 @@ describe("the header of a till", () => {
 		for (const words of [/^v\S/, /^Front till$/]) expect(span(words).classes(), String(words)).toContain("max-lg:!hidden")
 	})
 
+	it("has the place of the time since the opening on a laptop, where the name of the till was cut to two letters", async () => {
+		header({ printerTroubles: [], shiftDuration: "4 Hours" })
+		const sinceTheOpening = () => wrapper.find('span[label="Shift Open:"]')
+		expect(sinceTheOpening().classes()).not.toContain("max-2xl:!hidden")
+		await wrapper.setProps({ printerTroubles: [lacks("paper")] })
+		expect(sinceTheOpening().classes()).toContain("max-2xl:!hidden")
+	})
+
 	it("says the printers of the stations too, the most pressing on the sign and all of them at a tap", async () => {
 		header({ printerTroubles: [lacks("paper", { printer: "p2", label: "Star kitchen", place: "Kitchen", receipts: false, drawer: false }), lacks("low")] })
 		expect(pill().text()).toContain("Kitchen · No more paper")

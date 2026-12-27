@@ -119,6 +119,18 @@ describe("the till's store of its printers", () => {
 		expect(readings()).toBe(2)
 	})
 
+	it("hurries again for the roll that ends while the drawer has been unplugged for days", async () => {
+		site.printer = { drawer_seen: 1, drawer_connected: 0 }
+		await opened()
+		await vi.advanceTimersByTimeAsync(300 * SECOND)
+		site.printer = { drawer_seen: 1, drawer_connected: 0, paper_empty: 1 }
+		await store.load("Till 1")
+		expect(store.receiptTrouble).toBe("paper")
+		site.printer = { drawer_seen: 1, drawer_connected: 0 }
+		await vi.advanceTimersByTimeAsync(5 * SECOND)
+		expect(store.receiptTrouble).toBe("drawer")
+	})
+
 	it("does not hurry for a printer that is off, nor for a roll that will last a while", async () => {
 		await opened()
 		for (const printer of [{ online: 0 }, { paper_low: 1 }]) {

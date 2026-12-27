@@ -24,7 +24,7 @@ export const useCloudPrntStore = defineStore("cloudPrnt", () => {
 	//// Neoffice — the readings planned after a ticket, and those made while somebody is at the printer
 	let looks = [];
 	let repair = null;
-	let repairSince = 0;
+	let underRepair = "";
 
 	const receiptPrinter = computed(() => {
 		const name = config.value?.receipt_printer;
@@ -70,13 +70,21 @@ export const useCloudPrntStore = defineStore("cloudPrnt", () => {
 		return config.value;
 	}
 
-	//// Neoffice — once something can be put right at the printer, it is read every few seconds; after three minutes nobody is at it, and the usual reading is enough
+	//// Neoffice — once something can be put right at the printer, it is read every few seconds; after three minutes nobody is at it, and the usual reading is enough. The three minutes begin
+	//// again with what is new: a drawer may stay unplugged for days, and the roll that ended meanwhile took half a minute to be seen changed
 	function watchTheRepair() {
-		if (!timer || !troubles.value.some(({ trouble }) => REPAIRED_BY_HAND.includes(trouble))) return endOfTheRepair();
-		if (repairSince) return;
-		repairSince = Date.now();
+		const toRepair = troubles.value
+			.filter(({ trouble }) => REPAIRED_BY_HAND.includes(trouble))
+			.map(({ printer, trouble }) => `${printer} ${trouble}`)
+			.sort()
+			.join();
+		if (timer && toRepair === underRepair) return;
+		endOfTheRepair();
+		if (!timer || !toRepair) return;
+		underRepair = toRepair;
+		const since = Date.now();
 		repair = setInterval(() => {
-			if (Date.now() - repairSince < REPAIR_FOR_MS) return load(profile.value);
+			if (Date.now() - since < REPAIR_FOR_MS) return load(profile.value);
 			clearInterval(repair);
 			repair = null;
 		}, REPAIR_MS);
@@ -85,7 +93,7 @@ export const useCloudPrntStore = defineStore("cloudPrnt", () => {
 	function endOfTheRepair() {
 		clearInterval(repair);
 		repair = null;
-		repairSince = 0;
+		underRepair = "";
 	}
 
 	//// Neoffice — asked right after a ticket (a sale, a receipt, a bill, a drawer)

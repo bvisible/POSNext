@@ -1,7 +1,7 @@
 <template>
 	<!-- //// Neoffice — added file (no upstream equivalent). A very short sign that explains itself at a tap (the pill of a till that is cut off, where an order comes from; 24.12.2026). -->
-	<div ref="root" class="relative">
-		<button type="button" v-bind="$attrs" :aria-expanded="open ? 'true' : 'false'" @click="open = !open">
+	<div ref="root" class="relative" @keydown.esc="closeByKey" @focusout="closeOnceLeft">
+		<button ref="sign" type="button" v-bind="$attrs" :aria-expanded="open ? 'true' : 'false'" @click="open = !open">
 			<slot />
 		</button>
 		<div
@@ -20,6 +20,7 @@
 
 <script setup>
 import { onBeforeUnmount, onMounted, ref, watch } from "vue"
+import { useToast } from "@/composables/useToast"
 
 defineOptions({ inheritAttrs: false })
 defineProps({
@@ -30,6 +31,7 @@ defineProps({
 })
 
 const root = ref(null)
+const sign = ref(null)
 const open = ref(false)
 const close = () => {
 	open.value = false
@@ -44,6 +46,8 @@ watch(
 	open,
 	(isOpen) => {
 		if (!isOpen) return (shift.value = 0)
+		// The message that announced it says the same, and hangs over them on a phone (Toast.vue)
+		useToast().hideToast()
 		const { left, right } = hung.value.getBoundingClientRect()
 		const end = document.documentElement.clientWidth - MARGIN
 		shift.value = left < MARGIN ? MARGIN - left : Math.min(0, end - right)
@@ -52,6 +56,16 @@ watch(
 )
 function closeElsewhere(event) {
 	if (!root.value?.contains(event.target)) close()
+}
+/** At the keyboard: Escape is for the words alone while they are open, and the focus that goes to something else leaves them. It goes nowhere at a press on a text. */
+function closeByKey(event) {
+	if (!open.value) return
+	event.stopPropagation()
+	close()
+	sign.value.focus()
+}
+function closeOnceLeft({ relatedTarget }) {
+	if (relatedTarget && !root.value.contains(relatedTarget)) close()
 }
 onMounted(() => document.addEventListener("pointerdown", closeElsewhere))
 onBeforeUnmount(() => document.removeEventListener("pointerdown", closeElsewhere))
