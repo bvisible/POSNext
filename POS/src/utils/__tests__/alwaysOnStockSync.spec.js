@@ -71,6 +71,16 @@ describe("the stock refresh of a till", () => {
 		}
 	})
 
+	it("says both before it waits for either: a worker that falls in between is followed by one that is told both", async () => {
+		const worker = aWorker()
+		worker.configureStockSync.mockImplementation(() => Promise.reject(new Error("Worker crashed")))
+		worker.startStockSync.mockImplementation(() => Promise.reject(new Error("Worker crashed")))
+
+		await expect(startAlwaysOnStockSync(worker, WHAT)).rejects.toThrow("Worker crashed")
+
+		expect(worker.startStockSync).toHaveBeenCalledTimes(1)
+	})
+
 	it("starts even where the browser's storage cannot be used", async () => {
 		const remove = vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
 			throw new Error("storage unavailable")
@@ -92,6 +102,12 @@ describe("the till's page", () => {
 		expect(sale).toMatch(/startAlwaysOnStockSync\(offlineWorker, \{ warehouse, itemCodes \}\)/)
 		expect(sale).not.toMatch(/localStorage\.\w+\(\s*["']pos_stock_sync_settings/)
 		expect(sale).not.toMatch(/syncEnabled|syncIntervalMs/)
+	})
+
+	it("listens to the refresh before it starts it: a start cut short is made good by the next worker, and the quantities still reach the screen", () => {
+		const setup = sale.slice(sale.indexOf("async function setupPeriodicStockSync"))
+		expect(setup.indexOf('addEventListener("stockSyncComplete"')).toBeGreaterThan(0)
+		expect(setup.indexOf('addEventListener("stockSyncComplete"')).toBeLessThan(setup.indexOf("await startAlwaysOnStockSync("))
 	})
 
 	it("leaves the others' reconfiguration (a new warehouse, new items) to the interval it already runs at", () => {

@@ -159,4 +159,82 @@ describe("the client of the worker", () => {
 
 		expect(workers.length).toBe(before + 1)
 	})
+
+	//// Neoffice — a till opened with the service worker of an earlier build: its door is not known (404), the worker is started a second time, and it had none of what the page had told the first one. Without the
+	//// page's token every reading of the stock was refused for half an hour (27.12.2026, a restaurant's till).
+	describe("started again", () => {
+		/** The page's words are lost with the worker: they reject, as they do in the page. */
+		const say = (...words) => words.forEach((word) => word.catch(() => {}))
+		const crash = async () => {
+			workers.at(-1).onerror({ message: "404" })
+			await vi.advanceTimersByTimeAsync(4000)
+		}
+		const told = (worker) => worker.posted.map(({ type, payload }) => [type, payload])
+
+		it("has the page's token, and is not refused the stock", async () => {
+			await openThePage()
+			say(client.setCSRFToken("token-1"))
+			await crash()
+
+			expect(workers).toHaveLength(2)
+			expect(told(workers[1])).toEqual([["SET_CSRF_TOKEN", { token: "token-1" }]])
+		})
+
+		it("has the last of each word: the renewed token first, then the items to follow at the interval they had, and their refresh", async () => {
+			await openThePage()
+			say(
+				client.configureStockSync({ warehouse: "W", itemCodes: ["A"], intervalMs: 60000 }),
+				client.startStockSync(),
+				client.setCSRFToken("token-1"),
+				client.configureStockSync({ warehouse: "W", itemCodes: ["A", "B"] }),
+				client.setCSRFToken("token-2")
+			)
+			await crash()
+
+			expect(told(workers[1])).toEqual([
+				["SET_CSRF_TOKEN", { token: "token-2" }],
+				["CONFIGURE_STOCK_SYNC", { warehouse: "W", itemCodes: ["A", "B"], intervalMs: 60000 }],
+				["START_STOCK_SYNC", {}],
+			])
+		})
+
+		it("has how the till shows its variants, and that it was put offline by hand", async () => {
+			await openThePage()
+			say(client.setShowVariantsAsItems(true), client.setManualOffline(true))
+			await crash()
+
+			expect(told(workers[1])).toEqual([
+				["SET_SHOW_VARIANTS_AS_ITEMS", { value: true }],
+				["SET_MANUAL_OFFLINE", { value: true }],
+			])
+		})
+
+		it("does not start a refresh the page has stopped", async () => {
+			await openThePage()
+			say(client.configureStockSync({ warehouse: "W", itemCodes: ["A"] }), client.startStockSync(), client.stopStockSync())
+			await crash()
+
+			expect(told(workers[1]).map(([type]) => type)).toEqual(["CONFIGURE_STOCK_SYNC"])
+		})
+
+		it("has the token the page has now, not the one a late second try brings back", async () => {
+			await openThePage({ held: null })
+			say(client.setCSRFToken("token-1"))
+			await vi.advanceTimersByTimeAsync(29000)
+			say(client.setCSRFToken("token-2"))
+			await vi.advanceTimersByTimeAsync(3000)
+			expect(told(workers[0]).filter(([, payload]) => payload.token === "token-1")).toHaveLength(2)
+			await crash()
+
+			expect(told(workers[1])).toEqual([["SET_CSRF_TOKEN", { token: "token-2" }]])
+		})
+
+		it("is told nothing of a sale or of a list: what failed was said to who asked for it", async () => {
+			await openThePage()
+			say(client.cacheCustomers([{ name: "C" }]), client.searchCachedItems("beer"))
+			await crash()
+
+			expect(told(workers[1])).toEqual([])
+		})
+	})
 })
