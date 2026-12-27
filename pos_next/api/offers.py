@@ -17,7 +17,7 @@ import frappe
 # //// Neoffice — recognize both gift-card families (POS flag + ERPNext-native coupon_type) so validate_coupon routes them correctly (45b52c86 "fix(gift-cards): a card bought online kept its full balance after being spent")
 from pos_next.api.gift_cards import is_gift_card
 from frappe import _
-from frappe.utils import flt, getdate, nowdate
+from frappe.utils import cint, flt, getdate, nowdate  # //// Neoffice — `cint` added
 
 from pos_next.api.security import ensure_desk_user, ensure_pos_user
 
@@ -110,6 +110,10 @@ class Offer:
 	# //// Neoffice — 1 when the articles of the cart are added up to earn the offer; otherwise ERPNext judges each line alone, and the till does the same (stores/posOffers.js,
 	# //// `theLineThatCounts`): « 20 % from two pieces » is not earned by one of each article. Upstream does not tell it, and its till adds them up in every case (24.12.2026).
 	mixed_conditions: int = 0
+	# //// Neoffice — the priority somebody wrote on the rule (0 for none) and what a piece of the article it gives is worth: of two offers of the same rank on an article the stronger counts, never both,
+	# //// and the till chooses without the network as the ERP does with it (utils/offerOfTheLine.js, 27.12.2026). Upstream tells neither, and its till takes the first that comes.
+	priority: int = 0
+	free_item_price: float = 0
 
 	def to_dict(self) -> dict:
 		"""Convert to dictionary for API response"""
@@ -285,10 +289,11 @@ class SlabFetcher:
 			return {}
 
 		results = frappe.db.sql(
-			# //// Neoffice — `name` is read too: a slab is found by its own name (see the return below)
+			# //// Neoffice — `name` is read too: a slab is found by its own name (see the return below); and `free_item_rate`, for what the
+			# //// article given is worth (`_worth_of_a_gift`)
 			"""
 			SELECT
-				name, parent, min_qty, max_qty, min_amount, max_amount,
+				name, parent, free_item_rate, min_qty, max_qty, min_amount, max_amount,
 				apply_multiple_pricing_rules,
 				free_item, free_qty, free_item_uom, same_item, is_recursive,
 				recurse_for, apply_recursion_over
@@ -494,6 +499,7 @@ def get_customer_one_time_redemptions(customer: str) -> list[str]:
 # //// whose customer has no group. What the till has no way to tell (a condition, a partner, the warehouse or the price list of another till) it leaves to the server.
 def _say_whom_it_is_for(offer: Offer, rule: dict, profile) -> None:
 	offer.customer = rule.get("customer") or None
+	offer.priority = cint(rule.get("priority"))  # //// Neoffice — see `Offer.priority`
 	# //// Neoffice — a cumulative rule counts past purchases too, which the server alone knows: the till asks for it as soon as the whole cart may earn it, as before
 	offer.mixed_conditions = int(bool(rule.get("mixed_conditions") or rule.get("is_cumulative")))
 	group, territory, warehouse = rule.get("customer_group"), rule.get("territory"), rule.get("warehouse")
@@ -575,9 +581,30 @@ def _get_promotional_scheme_offers(profile, date: str) -> list[Offer]:
 		eligibility = eligibility_map.get(scheme_name, OfferEligibility([], [], []))
 		offer = OfferBuilder.build_from_scheme_rule(rule, slab, eligibility)
 		_say_whom_it_is_for(offer, rule, profile)  # //// Neoffice
+		offer.free_item_price = _worth_of_a_gift(offer, slab, profile)  # //// Neoffice
 		offers.append(offer)
 
 	return offers
+
+
+# //// Neoffice — added function (no upstream equivalent), see `Offer.free_item_price`
+def _worth_of_a_gift(offer: Offer, slab: dict, profile) -> float:
+	"""What the till's list asks for a piece of the article an offer gives, less what the offer still asks for it; 0 when it gives the article bought, whose price the cart knows."""
+	if not offer.free_item or offer.same_item:
+		return 0
+	from erpnext.stock.get_item_details import get_conversion_factor, get_price_list_rate_for
+
+	stock_uom = frappe.get_cached_value("Item", offer.free_item, "stock_uom")
+	uom = offer.free_item_uom or stock_uom
+	asked = frappe._dict(
+		price_list=profile.selling_price_list,
+		uom=uom,
+		stock_uom=stock_uom,
+		conversion_factor=flt(get_conversion_factor(offer.free_item, uom).get("conversion_factor")) or 1,
+		qty=flt(offer.free_qty) or 1,
+		transaction_date=nowdate(),
+	)
+	return max(flt(get_price_list_rate_for(asked, offer.free_item)) - flt(slab.get("free_item_rate")), 0)
 
 
 # //// Neoffice — `profile` in place of the company alone (see `_say_whom_it_is_for`)

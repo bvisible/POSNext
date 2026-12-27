@@ -2817,6 +2817,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		}
 
 		try {
+			offersStore.setPricesWithoutAnswer(withoutAnswer); //// Neoffice — whom an offer is for is the till's to say, network or not (posOffers.js, decidesAlone)
 			// Build current cart snapshot
 			const cartSnapshot = buildCartSnapshot();
 			offersStore.updateCartSnapshot(cartSnapshot);
@@ -2837,6 +2838,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			}
 		} catch (error) {
 			console.error("Error applying offers offline:", error);
+		} finally {
+			offersStore.setPricesWithoutAnswer(false); //// Neoffice — the server is asked about every offer again
 		}
 	}
 
@@ -2860,8 +2863,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			// Find new offers to apply (both price and product discounts)
 			//// Neoffice — Biome reformat only, no behaviour change (458d81a9, 2026-03-20).
 			const appliedOfferCodes = new Set(appliedOffers.value.map((o) => o.code));
-			//// Neoffice — a customer with a discount of her own: each line takes it or what the house offers everybody, whichever leaves it cheaper (utils/offerOfTheLine.js). Upstream
-			//// gives a line the first offer that comes, and keeps it when a better one joins (the customer chosen after the articles).
+			//// Neoffice — each line takes one of the offers that cover it: the stronger of two of the same rank, or the discount this customer has of her own (utils/offerOfTheLine.js). Upstream
+			//// gives a line the first offer that comes, an article beside a discount, and keeps it when a better one joins (the customer chosen after the articles).
 			const leftOut = leaveTheWeakerOffers(eligibleOffers, setAside);
 			const newOffers = eligibleOffers.filter(
 				//// Neoffice — one already on the cart is given to a line added since, which upstream left at its full price while the offer was listed (24.12.2026)
@@ -2931,6 +2934,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				)
 					eligibleItems = eligibleItems.filter((item) => waitsForTheOffer(offer, item));
 
+				//// Neoffice — every line takes a stronger offer than the article this one gave: the gift leaves, and its offer with it
+				if (eligibleItems.length === 0 && countsItsGifts(offer)) takeBackTheOffers(appliedOffers.value.filter((entry) => entry.code === offer.name));
 				if (eligibleItems.length === 0) continue;
 
 				let offerApplied = false;
@@ -3152,17 +3157,19 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	const countsItsGifts = (offer) => offer.offer === "Give Product" && !getProductStrategyForOffer(offer);
 
 	/**
-	 * //// Neoffice — for a customer with a discount of her own: the offers each line leaves out (`of`: line → names) because another one makes it cheaper, and those already on the cart that a
+	 * //// Neoffice — the offers each line leaves out (`of`: line → names) because another one counts (the stronger of two of the same rank, 27.12.2026), and those already on the cart that a
 	 * //// line takes now (`again`). A line that held a weaker one is put back at its price first, and an offer that no line holds any more leaves the cart.
 	 */
 	function leaveTheWeakerOffers(eligibleOffers, setAside) {
 		const of = new Map();
 		const again = new Set();
 		const dropped = new Set();
+		//// Neoffice — without the network an article is given only when it is in the cart already (applyOfflineFreeItem)
+		const canGive = (code) => invoiceItems.value.some((item) => item.item_code === code);
 		for (const item of invoiceItems.value) {
 			if (isFixedRow(item) || item.is_free_item) continue;
 			//// Neoffice — among the offers this line earns by itself: one it does not earn would leave it without the discount it has
-			const stronger = strongerOfferOf(eligibleOffers.filter((offer) => earnsIt(offer, item) && !setAside(offer, item)), item);
+			const stronger = strongerOfferOf(eligibleOffers.filter((offer) => earnsIt(offer, item) && !setAside(offer, item)), item, canGive);
 			if (!stronger) continue;
 			of.set(item, stronger.others);
 			const held = Array.isArray(item.pricing_rules) ? item.pricing_rules : [];

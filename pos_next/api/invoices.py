@@ -6121,6 +6121,9 @@ def _apply_the_erp_offers(
 	# //// (`selected_offer_names`), and the customer would lose both. ERPNext itself does not read it.
 	if selected_offer_names:
 		pricing_args.only_rules = sorted(selected_offer_names)
+	# //// Neoffice — nobody is named: an offer given once to each customer is dropped below, so it is not the one to choose of two offers of the same rank (the theme's equal_offers.py)
+	if not customer or customer == profile.get("customer"):
+		pricing_args.without_one_time_offers = 1
 
 	# //// Neoffice — ours: the ERP's offers are one of the sources of the till's (the shop's and a customer's group come beside), so the body sits in its own function; the engine's calls are upstream's
 	# Call ERPNext pricing engine - it handles all conflicts based on priority

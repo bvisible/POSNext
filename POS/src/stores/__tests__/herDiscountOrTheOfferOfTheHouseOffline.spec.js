@@ -170,12 +170,4 @@ describe("her discount, or the offer of the house, without the network", () => {
 		await settle()
 		expect([cart.grandTotal, applied()]).toEqual([45, ["HERS CUT"]])
 	})
-
-	it("does as upstream does for a customer without a discount of her own: the first offer that comes", async () => {
-		offers(offer("ONE", { discount_percentage: 5 }), offer("TWO", { discount_percentage: 30 }))
-		await cart.setCustomer(SHE)
-		cart.addItem(line("CUT", 100))
-		await settle()
-		expect(paid()).toEqual([["CUT", 95]])
-	})
 })

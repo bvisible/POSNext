@@ -268,6 +268,36 @@ describe("a cart the server did not price", () => {
 		expect(cart.grandTotal).toBe(91.8);
 	});
 
+	// A server that restarts must not make the till generous (27.12.2026): « 10 % off the sale, for resellers » went to every passer-by, because the till only asks whom an offer is for once it is cut off
+	it.each([
+		["for the customers of one group", { customer_groups: ["Resellers"] }],
+		["for one territory", { territories: ["Geneva"] }],
+		["that only the server can judge", { only_online: 1 }],
+	])("gives nobody an offer %s while the server is away, on the sale or on a line", async (_what, reserved) => {
+		const everybodys = usePOSOffersStore().availableOffers;
+		const ofTheLine = { ...everybodys[0], name: "THEIRS", title: "THEIRS", discount_percentage: 50, ...reserved };
+		usePOSOffersStore().setAvailableOffers([...everybodys, offTheSale("SALE", 10, reserved), ofTheLine]);
+		server.refuses = nobody();
+		add();
+		await seconds(3);
+		expect([cart.grandTotal, cart.appliedOffers.map((entry) => entry.code)]).toEqual([ALONE, ["AUTUMN"]]);
+		// It is asked about them all the same once it is back: it is the one that knows
+		Object.assign(server, { refuses: null, names: ["AUTUMN", "SALE", "THEIRS"] });
+		await seconds(10.5);
+		expect([cart.grandTotal, cart.appliedOffers.map((entry) => entry.code).sort()]).toEqual([ASKED, ["AUTUMN", "SALE", "THEIRS"]]);
+	});
+
+	it("gives a reseller the offer of the resellers while the server is away", async () => {
+		usePOSOffersStore().setAvailableOffers([...usePOSOffersStore().availableOffers, offTheSale("SALE", 10, { customer_groups: ["Resellers"] })]);
+		server.refuses = nobody();
+		await cart.setCustomer({ name: "CUST-1", customer_name: "A shop", customer_group: "Resellers", territory: "Geneva" });
+		add();
+		await seconds(3);
+		expect([cart.grandTotal, cart.appliedOffers.map((entry) => entry.code)]).toEqual([53.55, ["AUTUMN", "SALE"]]);
+		server.refuses = null;
+		await seconds(10.5);
+	});
+
 	it("emptied meanwhile, is not asked about", async () => {
 		server.refuses = nobody();
 		add();
