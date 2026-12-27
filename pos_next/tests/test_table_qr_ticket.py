@@ -82,7 +82,8 @@ class QrTicketCase(Tablets):
 		# The role that makes the code (guest_order_token.json): a site that never named it has none until now
 		if not frappe.db.exists("Role", MAKES_THE_CODE):
 			frappe.get_doc({"doctype": "Role", "role_name": MAKES_THE_CODE}).insert(ignore_permissions=True)
-		_user(TILL, [CASHIER_ROLE, MAKES_THE_CODE], "System User")
+		# The role of the till alone, as a cashier's access gives it: it makes no Guest Order Token
+		_user(TILL, [CASHIER_ROLE], "System User")
 		_user(OTHER_TILL, ["Blogger"], "System User")
 		_user(NOT_ON_THE_TILL, [MAKES_THE_CODE], "System User")
 		_user(NO_ROLE, [], "System User")
@@ -174,6 +175,17 @@ class TestTheLinkIsTheServers(QrTicketCase):
 
 		self.assertEqual(app.asked[0].link, made["url"])
 
+	def test_whoever_is_shown_the_code_of_a_table_prints_it(self):
+		"""A cashier pressed QR, read the code on the till, then was refused its paper: Print still asked for the right to create a
+		Guest Order Token, which the press that shows the code does not ask for (27.12.2026)."""
+		self.assertFalse(frappe.has_permission("Guest Order Token", "create", user=TILL))
+		with listening(Printer()) as app, as_user(TILL):
+			shown = guest_ordering.create_table_token(self.table, PROFILE)
+			answer = call(token=shown["token"], pos_profile=PROFILE, table=self.table)
+
+		self.assertTrue(answer["printed"])
+		self.assertEqual([asked.link for asked in app.asked], [shown["url"]])
+
 	def test_the_table_the_dialog_may_name_must_be_the_tokens(self):
 		with listening(Printer()) as app, as_user(TILL):
 			call(token=self.token, pos_profile=PROFILE, table=self.table)
@@ -263,8 +275,8 @@ class TestWhoMayAsk(QrTicketCase):
 					call(token=self.token, pos_profile=PROFILE)
 				self.assertEqual(app.asked, [])
 
-	def test_an_account_that_cannot_make_the_code_cannot_print_it(self):
-		# on the till's user list, but with no right on the guest tokens
+	def test_an_account_the_code_is_not_shown_to_cannot_print_it(self):
+		# on the till's user list, but with no right to read a restaurant
 		profile = frappe.get_doc("POS Profile", PROFILE)
 		profile.append("applicable_for_users", {"user": NO_ROLE})
 		profile.save(ignore_permissions=True)

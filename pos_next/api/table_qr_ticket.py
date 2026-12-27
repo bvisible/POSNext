@@ -44,7 +44,7 @@ def print_table_qr_ticket(token, pos_profile, table=None):
 	browser as before; with `printed` the paper is on its way and `job_token` follows it (`cloudprnt` `ticket_status`).
 	The same table and link asked for again within a few seconds prints once (`duplicate`).
 
-	Whoever may work at the till, and make the table's code, may ask: not a visitor, a portal account or a paired tablet.
+	Whoever may work at the till, and is shown the table's code, may ask: not a visitor, a portal account or a paired tablet.
 	A refusal is a plain message the dialog shows.
 	"""
 	_require_the_till(pos_profile)
@@ -62,8 +62,10 @@ def print_table_qr_ticket(token, pos_profile, table=None):
 
 
 def _require_the_till(pos_profile):
-	"""Whoever works at the till `pos_profile` (a desk account on its user list, one that reads sales invoices as every cashier
-	does, or a till manager), and may make the code of a table, as create_table_token asks."""
+	"""Whoever works at the till `pos_profile`: a desk account on its user list, one that reads sales invoices as every cashier
+	does, or a till manager. Not asked on top: the right to create a Guest Order Token. The press that shows the code of a table
+	does not ask for it (create_table_token), and a cashier whose access is the till's role alone read the code on his screen,
+	then was refused its paper (27.12.2026)."""
 	from pos_next.api.cash_entry import require_system_user, require_till_access
 
 	# A visitor or a portal account is refused before anything is looked up
@@ -75,8 +77,6 @@ def _require_the_till(pos_profile):
 	):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	require_till_access(pos_profile)
-	if not frappe.has_permission("Guest Order Token", "create"):
-		frappe.throw(_("Not permitted"), frappe.PermissionError)
 
 
 def _table_of(token, table):
@@ -100,7 +100,8 @@ def _table_of(token, table):
 
 
 def _require_the_tills_restaurant(pos_profile, table):
-	"""A till prints the tables of its own restaurant only, and for whoever may read that restaurant."""
+	"""A till prints the tables of its own restaurant only, and for whoever may read that restaurant: the rule of the floor, which
+	the QR button of a table asks too (`permissions.require_floor_access`)."""
 	restaurant = scope.restaurant_of_record("Restaurant Table", table)
 	if restaurant != restaurant_for_profile(pos_profile):
 		frappe.throw(_("This till does not serve this table"), frappe.PermissionError)
