@@ -236,6 +236,9 @@ def create_customer(
 	custom_first_name=None,
 	custom_last_name=None,
 	custom_is_publish=1,
+	# //// Neoffice — the person to ask for in a company: the form asked for the name and nothing kept it (27.12.2026)
+	contact_first_name: str | None = None,
+	contact_last_name: str | None = None,
 ):
 	"""
 	Create a new customer from POS.
@@ -254,6 +257,7 @@ def create_customer(
 	    custom_first_name (str): First name for Magento sync (required when masar_miraaya installed)
 	    custom_last_name (str): Last name for Magento sync (required when masar_miraaya installed)
 	    custom_is_publish (int): Publish customer to Magento (default 1)
+	    contact_first_name (str), contact_last_name (str): The person of a company, whose name its contact carries (optional)
 
 	Returns:
 	    dict: Created customer document
@@ -373,6 +377,15 @@ def create_customer(
 	)
 
 	# //// Neoffice — ▲▲▲ end of the create_customer localization fallbacks.
+
+	# //// Neoffice — ERPNext gives these names to the contact it makes on the insert (make_contact); a person is their own contact (27.12.2026)
+	if customer_type == "Company":
+		customer.update(
+			{
+				"first_name": (contact_first_name or "").strip(),
+				"last_name": (contact_last_name or "").strip(),
+			}
+		)
 
 	sync_external_customer = prepare_customer_doc(
 		customer,

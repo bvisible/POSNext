@@ -16,3 +16,10 @@ export function askedFields({ company = false, editing = false }) {
 export function isComplete(customer, form) {
 	return askedFields(form).every((field) => String(customer[field] || "").trim());
 }
+
+/** The person typed, as the site takes it: the customer themself, or the one to ask for in a company, whose contact carries the name (nothing kept it before). */
+export function personTyped(customer, { company = false }) {
+	const [first, last] = [customer.first_name, customer.last_name].map((name) => String(name || "").trim());
+	if (!company) return { custom_first_name: first, custom_last_name: last };
+	return { custom_first_name: "", custom_last_name: "", contact_first_name: first, contact_last_name: last };
+}

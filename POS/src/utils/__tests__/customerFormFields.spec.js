@@ -1,6 +1,6 @@
 //// Neoffice — added file (no upstream equivalent). What the customer form of the till asks before it saves: the fields it marks with a star are the ones it waits for.
 import { describe, expect, it } from "vitest";
-import { askedFields, isComplete } from "../customerFormFields";
+import { askedFields, isComplete, personTyped } from "../customerFormFields";
 import formSource from "../../components/sale/CustomerFormDialog.vue?raw";
 
 const PERSON = { first_name: "Ada", last_name: "Martin", mobile_no: "+41 79 000 00 00", email_id: "essais+till@neoemail.ch" };
@@ -30,6 +30,22 @@ describe("a customer who exists", () => {
 	});
 });
 
+describe("the person typed", () => {
+	it("is the customer themself", () => {
+		expect(personTyped({ first_name: " Ada ", last_name: "Martin" }, {})).toEqual({ custom_first_name: "Ada", custom_last_name: "Martin" });
+	});
+
+	it("is the contact of a company: the name was thrown away", () => {
+		expect(personTyped({ first_name: "Ada", last_name: " Martin" }, { company: true })).toEqual({
+			custom_first_name: "",
+			custom_last_name: "",
+			contact_first_name: "Ada",
+			contact_last_name: "Martin",
+		});
+		expect(personTyped(COMPANY, { company: true })).toMatchObject({ contact_first_name: "", contact_last_name: "" });
+	});
+});
+
 describe("the form", () => {
 	it("marks with a star the fields it waits for, and those only", () => {
 		expect(askedFields({ company: true })).toEqual(["company_name", "email_id"]);
@@ -37,5 +53,10 @@ describe("the form", () => {
 			expect(formSource, field).toMatch(new RegExp(`:placeholder="__\\('[^']+'\\) \\+ star\\('${field}'\\)"`));
 		}
 		expect(formSource).not.toMatch(/v-model="customerData\.[a-z_]+"[^>]*\+ ' \*'"/);
+	});
+
+	it("sends the person typed, and does not ask one again of a company that exists: nothing would keep it", () => {
+		expect(formSource).toContain("...personTyped(customerData.value, formKind.value),");
+		expect(formSource.match(/v-if="!\(isCompany && isEditMode\)"/g)).toHaveLength(2);
 	});
 });
