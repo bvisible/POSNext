@@ -46,6 +46,9 @@
 					</Button>
 				</div>
 
+				<!-- //// Neoffice — what a correction made from a row did, or why the ticket tapped is not corrected, and the closing's correction window (asked on 2026-12-27) -->
+				<HistoryCorrection :model="corrections" />
+
 				<!-- Invoices List -->
 				<div v-if="invoicesResource.loading" class="text-center py-8">
 					<div
@@ -117,17 +120,24 @@
 										{{ rooms[invoice.name].released ? __("Taken off the room") : __("On room {0}: {1} to collect at the desk", [rooms[invoice.name].room_number, formatCurrency(rooms[invoice.name].owed)]) }}
 									</span>
 								</div>
-								<p class="text-xs text-gray-600 text-start">
-									{{ invoice.customer_name }}
-								</p>
-								<p class="text-xs text-gray-500 text-start">
-									{{
-										formatDateTime(invoice.posting_date, invoice.posting_time)
-									}}
-								</p>
-								<p class="text-xs text-gray-500 text-start">
-									{{ formatPaymentModes(invoice) }}
-								</p>
+								<!-- //// Neoffice — the three lines share their row with « Correct », beside the payment it corrects, at the same x on every row; the row keeps its height (asked on 2026-12-27) -->
+								<div class="flex items-end justify-between gap-2">
+									<div class="min-w-0 flex-1">
+										<p class="text-xs text-gray-600 text-start">
+											{{ invoice.customer_name }}
+										</p>
+										<p class="text-xs text-gray-500 text-start">
+											{{
+												formatDateTime(invoice.posting_date, invoice.posting_time)
+											}}
+										</p>
+										<p class="text-xs text-gray-500 text-start">
+											{{ formatPaymentModes(invoice) }}
+										</p>
+									</div>
+									<!-- //// Neoffice — how this ticket was paid, corrected from here (asked on 2026-12-27) -->
+									<CorrectPaymentButton :ticket="corrections.ticketOf(invoice)" @correct="corrections.correct" />
+								</div>
 							</div>
 
 							<!-- //// Neoffice — what the ticket holds, at a glance: its first three dishes, one per line, then « +n items »; the eye icon -->
@@ -285,6 +295,10 @@ import { call } from "@/utils/apiWrapper";
 import { Button, Dialog, Input, createResource } from "frappe-ui";
 import { computed, ref, watch } from "vue";
 import ReturnInvoiceDialog from "./ReturnInvoiceDialog.vue";
+//// Neoffice — how a ticket was paid is corrected from the history too, not from the closing only (asked on 2026-12-27; added files)
+import CorrectPaymentButton from "@/components/invoices/CorrectPaymentButton.vue";
+import HistoryCorrection from "@/components/invoices/HistoryCorrection.vue";
+import { useHistoryCorrections } from "@/composables/useHistoryCorrections";
 
 //// Neoffice — showSuccess: said once a meal put on a room was moved or taken off
 const { showError, showSuccess } = useToast();
@@ -323,6 +337,15 @@ const invoices = ref([]);
 const rooms = ref({});
 const roomCorrectionOpen = ref(false);
 const roomCorrection = ref({ mode: "move", invoice: "", pinRequired: false });
+//// Neoffice — the ticket sold again takes the row of the cancelled one, where the person is looking: the list is not read again from its first page (asked on 2026-12-27)
+const corrections = useHistoryCorrections(() => props.posProfile, {
+	onCorrected({ cancelled, corrected, payments }) {
+		invoices.value = invoices.value.map((invoice) =>
+			invoice.name === cancelled ? { ...invoice, name: corrected, payments } : invoice
+		);
+		corrections.ask(invoices.value.filter((invoice) => invoice.name === corrected));
+	},
+});
 const searchTerm = ref("");
 const page = ref(0);
 const pageSize = 20;
@@ -367,6 +390,8 @@ const invoicesResource = createResource({
 
 			//// Neoffice — which of these sales are on a hotel room (nothing where no hotel is on)
 			loadRooms(newInvoices.map((inv) => inv.name))
+			//// Neoffice — and which of them the person may correct (asked on 2026-12-27)
+			corrections.ask(newInvoices);
 
 			// Check if there are more results
 			hasMore.value = data.length === pageSize;
@@ -399,6 +424,7 @@ watch(show, (val) => {
 		page.value = 0;
 		invoices.value = [];
 		hasMore.value = true;
+		corrections.forget(); //// Neoffice — see corrections above (asked on 2026-12-27)
 	}
 });
 
