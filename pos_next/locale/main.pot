@@ -34761,4 +34761,104 @@ msgstr ""
 #: pos_next/templates/emails/customer_email_otp.html:1
 #, python-brace-format
 msgid "Your verification code for {0} is:"
+#: POS/src/utils/printerTrouble.js
+msgid "Printer cover open"
+msgstr ""
+
+#: POS/src/utils/printerTrouble.js
+msgid "No more paper"
+msgstr ""
+
+#: POS/src/utils/printerTrouble.js
+msgid "Drawer unplugged"
+msgstr ""
+
+#: POS/src/utils/printerTrouble.js
+msgid "Little paper left"
+msgstr ""
+
+#: POS/src/utils/printerTrouble.js
+#, python-brace-format
+msgid "The cash drawer is no longer plugged into the printer {0}"
+msgstr ""
+
+#: POS/src/utils/printerTrouble.js
+msgid "Look at its cable, behind the printer. Until then, open it with its key."
+msgstr ""
+
+#: POS/src/utils/printerTrouble.js
+#, python-brace-format
+msgid "Little paper left in the printer {0}"
+msgstr ""
+
+#: POS/src/utils/printerTrouble.js
+msgid "Keep a new roll at hand."
+msgstr ""
+
+#: POS/src/utils/printerTrouble.js
+#, python-brace-format
+msgid "The printer {0} does not answer"
+msgstr ""
+
+#: POS/src/utils/printerTrouble.js
+msgid "See that it is switched on, and that its network cable is plugged in."
+msgstr ""
+
+#: POS/src/utils/printerTrouble.js
+#, python-brace-format
+msgid "The cover of the printer {0} is open"
+msgstr ""
+
+#: POS/src/utils/printerTrouble.js
+msgid "Shut it."
+msgstr ""
+
+#: POS/src/utils/printerTrouble.js
+#, python-brace-format
+msgid "No more paper in the printer {0}"
+msgstr ""
+
+#: POS/src/utils/printerTrouble.js
+msgid "Put a new roll in."
+msgstr ""
+
+#: POS/src/utils/printerTrouble.js
+#, python-brace-format
+msgid "The receipts of the last {0} minutes come out by themselves."
+msgstr ""
+
+#: POS/src/utils/printerTrouble.js
+msgid "What waits comes out by itself."
+msgstr ""
+
+#: POS/src/utils/printerTrouble.js
+msgid "Until then the cash drawer stays shut: open it with its key."
+msgstr ""
+
+#: POS/src/utils/printerTrouble.js
+#, python-brace-format
+msgid "Printer cover open: the ticket will come out once it is shut ({0} min)"
+msgstr ""
+
+#: POS/src/utils/printerTrouble.js
+#, python-brace-format
+msgid "No more paper: the ticket will come out once the roll is changed ({0} min)"
+msgstr ""
+
+#: POS/src/utils/printerTrouble.js
+msgid "The drawer is unplugged: open it with its key."
+msgstr ""
+
+#: POS/src/utils/printerTrouble.js
+msgid "The drawer stays shut: open it with its key."
+msgstr ""
+
+#: POS/src/components/settings/CloudPrntTillSettings.vue
+#, python-brace-format
+msgid "No cash drawer is plugged into {0}"
+msgstr ""
+
+#: POS/src/pages/POSSale.vue
+#, python-brace-format
+msgid "Invoice {0} created"
 msgstr ""

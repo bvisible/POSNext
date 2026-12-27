@@ -32,6 +32,8 @@ const toCanvas = vi.hoisted(() => vi.fn(async () => {}))
 // jsdom has no canvas: the library that draws the code is replaced by a spy
 vi.mock("qrcode", () => ({ default: { toCanvas } }))
 // The Print button reaches the server through these (task 53); the phone never shows it, and the tablet cases never tap it
+// The dialog of a table's code reads what the till's printer lacks (27.12.2026)
+vi.mock("@/stores/cloudPrnt", () => ({ useCloudPrntStore: () => ({ receiptTrouble: null }) }))
 vi.mock("@/stores/posSettings", () => ({
 	usePOSSettingsStore: () => ({ settings: { pos_profile: "Restaurant till" } }),
 }))

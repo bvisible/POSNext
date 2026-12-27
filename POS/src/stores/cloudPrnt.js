@@ -6,13 +6,25 @@
 import { call } from "frappe-ui";
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
+//// Neoffice — what the printers lack, in words (asked on 2026-12-27)
+import { troublesOf } from "@/utils/printerTrouble";
 
 const REFRESH_MS = 30000;
+//// Neoffice — a roll ends on a ticket, never between two: the printer is looked at again twice just after one, when it has had the time to say so (asked on 2026-12-27)
+const AFTER_A_TICKET_MS = [3000, 9000];
+//// Neoffice — and while there is something to put right at the printer, so that the sign goes with the new roll: often, and for a few minutes only
+const REPAIR_MS = 5000;
+const REPAIR_FOR_MS = 3 * 60 * 1000;
+const REPAIRED_BY_HAND = ["cover", "paper", "drawer"];
 
 export const useCloudPrntStore = defineStore("cloudPrnt", () => {
 	const config = ref(null);
 	const profile = ref(null);
 	let timer = null;
+	//// Neoffice — the readings planned after a ticket, and those made while somebody is at the printer
+	let looks = [];
+	let repair = null;
+	let repairSince = 0;
 
 	const receiptPrinter = computed(() => {
 		const name = config.value?.receipt_printer;
@@ -36,6 +48,9 @@ export const useCloudPrntStore = defineStore("cloudPrnt", () => {
 		if (printer.paper_low) return "warning";
 		return "ready";
 	});
+	//// Neoffice — what the printers this till counts on lack, the most pressing first, and what its own lacks (utils/printerTrouble.js, asked on 2026-12-27)
+	const troubles = computed(() => troublesOf(config.value));
+	const receiptTrouble = computed(() => troubles.value.find(({ receipts }) => receipts)?.trouble || null);
 
 	// The till the config was read for: a refresh that fails (the till is offline for a moment) keeps what was read
 	// for the same till, so the till does not suddenly believe it has no printer; another till's config is dropped.
@@ -51,7 +66,32 @@ export const useCloudPrntStore = defineStore("cloudPrnt", () => {
 		} catch {
 			if (loadedFor !== posProfile) config.value = null;
 		}
+		watchTheRepair();
 		return config.value;
+	}
+
+	//// Neoffice — once something can be put right at the printer, it is read every few seconds; after three minutes nobody is at it, and the usual reading is enough
+	function watchTheRepair() {
+		if (!timer || !troubles.value.some(({ trouble }) => REPAIRED_BY_HAND.includes(trouble))) return endOfTheRepair();
+		if (repairSince) return;
+		repairSince = Date.now();
+		repair = setInterval(() => {
+			if (Date.now() - repairSince < REPAIR_FOR_MS) return load(profile.value);
+			clearInterval(repair);
+			repair = null;
+		}, REPAIR_MS);
+	}
+
+	function endOfTheRepair() {
+		clearInterval(repair);
+		repair = null;
+		repairSince = 0;
+	}
+
+	//// Neoffice — asked right after a ticket (a sale, a receipt, a bill, a drawer)
+	function lookAgain() {
+		looks.forEach(clearTimeout);
+		looks = timer && receiptPrinter.value ? AFTER_A_TICKET_MS.map((ms) => setTimeout(() => load(profile.value), ms)) : [];
 	}
 
 	function follow(posProfile) {
@@ -60,13 +100,20 @@ export const useCloudPrntStore = defineStore("cloudPrnt", () => {
 			config.value = null;
 			return;
 		}
-		load(posProfile);
+		//// Neoffice — the printer of another till says nothing of this one: what it lacked must not be taken for what this one lacks
+		if (loadedFor !== posProfile) config.value = null;
+		//// Neoffice — the timer first: a reading counts on it (watchTheRepair)
 		timer = setInterval(() => load(posProfile), REFRESH_MS);
+		load(posProfile);
 	}
 
 	function stop() {
 		if (timer) clearInterval(timer);
 		timer = null;
+		//// Neoffice — nor what was planned after a ticket, or beside somebody at the printer
+		looks.forEach(clearTimeout);
+		looks = [];
+		endOfTheRepair();
 	}
 
 	async function save(values) {
@@ -78,6 +125,7 @@ export const useCloudPrntStore = defineStore("cloudPrnt", () => {
 	}
 
 	function printReceipt(invoiceName) {
+		lookAgain(); //// Neoffice — this ticket may be the last of the roll
 		return call("cloudprnt.api.print_receipt", {
 			doctype: "Sales Invoice",
 			name: invoiceName,
@@ -88,6 +136,7 @@ export const useCloudPrntStore = defineStore("cloudPrnt", () => {
 	// the server without saving anything and queued for the receipt printer of the till it names. It never opens the
 	// cash drawer, and the caller cannot choose the printer (NeoResto task 28a).
 	function printProvisionalTicket(order) {
+		lookAgain(); //// Neoffice — this ticket may be the last of the roll
 		return call("cloudprnt.provisional_ticket.print_provisional_ticket", {
 			order: JSON.stringify(order),
 		});
@@ -120,6 +169,9 @@ export const useCloudPrntStore = defineStore("cloudPrnt", () => {
 		secondDrawerMode,
 		canConfigure,
 		printerStatus,
+		troubles, //// Neoffice — asked on 2026-12-27
+		receiptTrouble,
+		lookAgain,
 		load,
 		follow,
 		stop,

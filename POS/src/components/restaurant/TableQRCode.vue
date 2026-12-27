@@ -124,6 +124,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import QRCode from "qrcode"
 import { useBackClosesDialog } from "@/composables/useBackClosesDialog"
 import { usePrintTableQr } from "@/composables/usePrintTableQr"
+import { useCloudPrntStore } from "@/stores/cloudPrnt"
 import { usePOSSettingsStore } from "@/stores/posSettings"
 // //// Neoffice — the table's name and the link are escaped before `document.write`: a window of
 // //// the same origin runs what it is given (maintenance#2296)
@@ -277,6 +278,7 @@ function printInBrowser() {
 // //// Neoffice — Print asks the server for a ticket on the till's receipt printer (usePrintTableQr); the browser prints only when the
 // //// server says the till has no printer. The server works the link out from the token: the browser sends none.
 const settingsStore = usePOSSettingsStore()
+const cloudPrntStore = useCloudPrntStore()
 const {
 	state: printState,
 	label: printLabel,
@@ -285,6 +287,8 @@ const {
 } = usePrintTableQr({
 	token: () => props.token,
 	posProfile: () => props.posProfile || settingsStore.settings?.pos_profile || "",
+	// //// Neoffice — without paper, the button says so instead of « Printing… » (asked on 2026-12-27)
+	lacks: () => cloudPrntStore.receiptTrouble,
 	printInBrowser,
 })
 </script>

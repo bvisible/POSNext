@@ -95,6 +95,22 @@ const chosen = (wrapper) =>
 		.filter((radio) => radio.attributes("aria-checked") === "true")
 		.map((radio) => radio.text())
 
+//// Neoffice — the printer says whether a drawer is plugged into it: the screen said it only when there was one (asked on 2026-12-27)
+describe("the drawer of a till", () => {
+	const with_ = (printer, draft = DRAFT) => receiptPart({ draft, printing: { ...PRINTING, printers: [{ ...PRINTING.printers[0], ...printer }] } })
+
+	it("is said to be plugged in, or not", async () => {
+		expect((await with_({ drawer_connected: 1 })).text()).toContain("A cash drawer is plugged into Counter")
+		const without = await with_({ drawer_connected: 0 })
+		expect(without.find("[data-test=no-drawer]").text()).toBe("No cash drawer is plugged into Counter")
+	})
+
+	it("is not missed where the till never opens one, nor on a printer that is off", async () => {
+		expect((await with_({ drawer_connected: 0 }, { ...DRAFT, open_drawer: "Never" })).find("[data-test=no-drawer]").exists()).toBe(false)
+		expect((await with_({ drawer_connected: 0, online: 0 })).find("[data-test=no-drawer]").exists()).toBe(false)
+	})
+})
+
 describe("the second cash drawer of a till", () => {
 	beforeEach(() => {
 		toast.showSuccess.mockReset()

@@ -118,3 +118,22 @@ describe("which drawer is opened without a sale", () => {
 		expect(call.mock.calls[0][1].drawer_no).toBe(1)
 	})
 })
+
+//// Neoffice — the printer opens the drawer: without paper it opens nothing, and the window said « Sent » for more than a minute (asked on 2026-12-27)
+describe("a drawer that cannot open from here", () => {
+	const window = async (trouble) => {
+		const wrapper = await dialog()
+		await wrapper.setProps({ trouble })
+		return wrapper.find("[data-test=drawer-stays-shut]")
+	}
+
+	it("says why before anybody presses, and that its key opens it", async () => {
+		expect((await window("paper")).text()).toBe("No more paper. The drawer stays shut: open it with its key.")
+		expect((await window("drawer")).text()).toBe("The drawer is unplugged: open it with its key.")
+	})
+
+	it("says nothing when the printer has all it needs, or little paper left", async () => {
+		expect((await window(null)).exists()).toBe(false)
+		expect((await window("low")).exists()).toBe(false)
+	})
+})

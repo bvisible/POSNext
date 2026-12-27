@@ -9,6 +9,10 @@
 				<p class="text-sm text-gray-600">
 					{{ __("Without a sale: say why. The opening is recorded under your name.") }}
 				</p>
+				<!-- It is the printer that opens the drawer: without paper it opens nothing, and this window said « Sent » for more than a minute (asked on 2026-12-27) -->
+				<p v-if="staysShut" data-test="drawer-stays-shut" role="status" class="rounded-lg bg-red-100 px-3 py-2 text-[15px] font-semibold text-red-900">
+					{{ staysShut }}
+				</p>
 				<!-- Which drawer, by the money it holds: asked only where the printer has two -->
 				<div v-if="drawers.length > 1" class="flex flex-col gap-1" data-field="drawer">
 					<span class="text-sm font-medium text-gray-700">{{ __("Which drawer?") }}</span>
@@ -101,6 +105,7 @@
 import { Button, Dialog, call } from "frappe-ui";
 import { computed, ref, watch } from "vue";
 import { useToast } from "@/composables/useToast";
+import { whyShut } from "@/utils/printerTrouble";
 
 const props = defineProps({
 	modelValue: { type: Boolean, default: false },
@@ -109,6 +114,8 @@ const props = defineProps({
 	printerLabel: { type: String, default: "" },
 	// The drawers of the till's printer when it has two: [{ value: 1 or 2, label: the money it holds }]
 	drawers: { type: Array, default: () => [] },
+	// What the till's printer lacks (stores/cloudPrnt.js), or null
+	trouble: { type: String, default: null },
 });
 const emit = defineEmits(["update:modelValue"]);
 const { showSuccess, showError } = useToast();
@@ -117,6 +124,7 @@ const { showSuccess, showError } = useToast();
 const POLL_MS = 1500;
 const POLL_TRIES = 50;
 
+const staysShut = computed(() => whyShut(props.trouble));
 const open = computed({
 	get: () => props.modelValue,
 	set: (value) => emit("update:modelValue", value),

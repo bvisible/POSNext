@@ -158,6 +158,27 @@ describe("where the paper stands", () => {
 		expect(button.state.phase).toBe("printed")
 	})
 
+	//// Neoffice — a printer without paper goes on answering: the button said « Printing… » for a minute (asked on 2026-12-27)
+	it("says that there is no more paper, and goes on once the roll is changed", async () => {
+		const lacks = ref("paper")
+		setUp({ lacks })
+		server.print = printed()
+		server.status = [{ status: "Pending", printer_online: true }, { status: "Pending", printer_online: true }, { status: "Printed" }]
+
+		await button.print()
+
+		expect(button.state.phase).toBe("offline")
+		expect(button.label.value).toBe("No more paper")
+		expect(button.state.text).toBe("No more paper: the ticket will come out once the roll is changed (15 min)")
+		await vi.advanceTimersByTimeAsync(POLL_MS)
+		expect(button.state.phase).toBe("offline")
+		lacks.value = null
+		await vi.advanceTimersByTimeAsync(POLL_MS)
+		expect(button.state.phase).toBe("printing")
+		await vi.advanceTimersByTimeAsync(POLL_MS)
+		expect(button.state.phase).toBe("printed")
+	})
+
 	it("says Not printed, and why, when the printer fails or the paper expires", async () => {
 		for (const status of ["Failed", "Expired"]) {
 			setUp()

@@ -143,6 +143,7 @@
 				:cloud-printer-label="cloudPrntStore.receiptPrinter?.label || ''"
 				:cloud-printer-status="cloudPrntStore.printerStatus || ''"
 				:drawer-available="cloudPrntStore.drawerAvailable"
+				:printer-troubles="cloudPrntStore.troubles"
 				@drawer-click="showCashDrawer = true"
 				@sync-click="handleSyncClick"
 				@printer-click="openHistoryDialog"
@@ -1600,6 +1601,7 @@
 				:pos-profile="shiftStore.profileName"
 				:pos-opening-shift="cartStore.posOpeningShift"
 				:printer-label="cloudPrntStore.receiptPrinter?.label || ''"
+				:trouble="cloudPrntStore.receiptTrouble"
 				:drawers="cashDrawers"
 			/>
 
@@ -1999,6 +2001,10 @@
 						<!-- //// Neoffice — what the guests had already paid from their phone is given back with it (utils/offline/moneyToGiveBack.js, 25.12.2026) -->
 						<p v-if="paidTwiceSaid" data-test="success-paid-twice" class="mt-3 rounded-lg bg-amber-100 px-3 py-2 text-[15px] font-semibold text-amber-900">
 							{{ paidTwiceSaid }}
+						</p>
+						<!-- //// Neoffice — no receipt came out, or the drawer stayed shut: why, and what to do (asked on 2026-12-27) -->
+						<p v-if="paidWindow.canBeMailed && saidAfterTheSale" data-test="success-printer" role="status" class="mt-3 rounded-lg bg-red-100 px-3 py-2 text-[15px] font-semibold text-red-900">
+							{{ saidAfterTheSale }}
 						</p>
 						<!-- //// Neoffice — what became of what the customer had paid online beyond the sale: said where the cashier reads what she tells her, not in a toast the next one replaces (voie 4, 19.11.2026). -->
 						<p
@@ -2450,6 +2456,9 @@ import CashDrawerDialog from "@/components/pos/CashDrawerDialog.vue";
 import HeldTicketsNotice from "@/components/pos/HeldTicketsNotice.vue";
 import WaitsForTheNetwork from "@/components/pos/WaitsForTheNetwork.vue"; //// Neoffice — said at the sign-out
 import { useCloudPrntStore } from "@/stores/cloudPrnt";
+//// Neoffice — asked on 2026-12-27
+import { usePrinterNotices } from "@/composables/usePrinterNotices";
+import { TIME_TO_ACT_MS } from "@/utils/printerTrouble";
 //// Neoffice — « Stations and flows » replaces the workflows' list here too (21.12.2026)
 import ServiceFlowEditor from "@/components/restaurant/ServiceFlowEditor.vue";
 import ProductOptionsEditor from "@/components/restaurant/ProductOptionsEditor.vue";
@@ -3233,6 +3242,8 @@ const showCashInOut = ref(false);
 //// printer's state for the header, and whether a cash drawer can be opened (maintenance#1935).
 const cloudPrntStore = useCloudPrntStore();
 const showCashDrawer = ref(false);
+//// Neoffice — what the printer lacks is told when it happens, and after a sale whose receipt did not come out (asked on 2026-12-27)
+const { saleBooked, saidAfterTheSale } = usePrinterNotices(cloudPrntStore);
 //// Neoffice — the drawers of the till's Star printer, by the money each one holds, when it has two (asked on 2026-12-22)
 const cashDrawers = computed(() =>
 	cloudPrntStore.secondDrawerMode
@@ -5941,7 +5952,11 @@ async function processPayment(paymentData, replaceTheCorrectedSale) {
 
 				//// Neoffice — a till whose CloudPRNT printer prints receipts by itself has the server print
 				//// this one at submission: the till prints nothing more (maintenance#1935).
-				if (cloudPrntStore.printsOnSubmit) {
+				//// Neoffice — unless the printer lacks something: the till said « receipt on … » while nothing came out and the drawer stayed shut (asked on 2026-12-27)
+				const nothingCameOut = saleBooked(paymentData);
+				if (cloudPrntStore.printsOnSubmit && nothingCameOut) {
+					showWarning(`${__("Invoice {0} created", [invoiceName])}. ${nothingCameOut}`, TIME_TO_ACT_MS);
+				} else if (cloudPrntStore.printsOnSubmit) {
 					showSuccess(
 						__("Invoice {0} created, receipt on {1}", [
 							invoiceName,

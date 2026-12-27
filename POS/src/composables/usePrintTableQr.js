@@ -10,6 +10,7 @@ import { computed, getCurrentInstance, onBeforeUnmount, reactive, unref } from "
 import { useToast } from "@/composables/useToast"
 import { call } from "@/utils/apiWrapper"
 import { logger } from "@/utils/logger"
+import { inAWord, nothingPrints, waitingFor } from "@/utils/printerTrouble"
 import { POLL_MS, POLL_TRIES, SHOWN_MS } from "@/utils/provisionalTicket"
 
 const log = logger.create("PrintTableQr")
@@ -36,20 +37,19 @@ function reasonOf(error) {
 		.trim()
 }
 
-const offlineText = (minutes) => __("Printer offline: the ticket will come out when it is back ({0} min)", [minutes])
-
 /**
  * @param {object} options
  * @param {*} options.token - the guest token of the table's code (a value, a ref or a getter)
  * @param {*} options.posProfile - the till the ticket prints for (a value, a ref or a getter)
  * @param {*} [options.table] - the table's record name when the caller knows it: it must be the token's table
+ * @param {*} [options.lacks] - what the till's printer lacks (stores/cloudPrnt.js): without paper it goes on answering, and prints nothing (27.12.2026)
  * @param {() => void} options.printInBrowser - what prints the code from the browser, used only when the till has no printer
  * @returns {{ state: { phase: string, text: string }, label: import("vue").ComputedRef<string>, busy: import("vue").ComputedRef<boolean>, print: () => Promise<string> }}
  *   `print` never throws and answers "queued", "busy", "refused", "failed", "browser" or "none".
  */
-export function usePrintTableQr({ token, posProfile, table = null, printInBrowser }) {
+export function usePrintTableQr({ token, posProfile, table = null, lacks = null, printInBrowser }) {
 	/** What the button shows: `phase` is idle, sending, printing, printed, offline or failed; `text` what the waiter reads under it. */
-	const state = reactive({ phase: "idle", text: "" })
+	const state = reactive({ phase: "idle", text: "", heldBy: null })
 	let clearTimer = null
 	let following = 0
 	let inFlight = null
@@ -59,6 +59,14 @@ export function usePrintTableQr({ token, posProfile, table = null, printInBrowse
 		clearTimeout(clearTimer)
 		state.phase = phase
 		state.text = text
+	}
+
+	/** On its way, or held by a printer that is offline, that has no paper or whose cover is open. */
+	function showWhereItStands(status, minutes) {
+		const trouble = status?.printer_online === false ? "off" : read(lacks)
+		state.heldBy = nothingPrints(trouble) ? trouble : null
+		if (state.heldBy) show("offline", waitingFor(trouble, minutes))
+		else show("printing", __("Printing…"))
 	}
 
 	function showFor(phase, text) {
@@ -72,7 +80,7 @@ export function usePrintTableQr({ token, posProfile, table = null, printInBrowse
 				sending: __("Sending…"),
 				printing: __("Printing…"),
 				printed: __("Printed"),
-				offline: __("Printer offline"),
+				offline: state.heldBy && inAWord({ trouble: state.heldBy }),
 			})[state.phase] || __("Print"),
 	)
 	const busy = computed(() => BUSY_PHASES.includes(state.phase))
@@ -101,8 +109,7 @@ export function usePrintTableQr({ token, posProfile, table = null, printInBrowse
 				useToast().showError(text)
 				return
 			}
-			if (status?.printer_online === false) show("offline", offlineText(minutes))
-			else show("printing", __("Printing…"))
+			showWhereItStands(status, minutes)
 		}
 		// Not followed to its end: the button keeps what it said for a while, then goes back to Print
 		if (!gone && mine === following) showFor(state.phase, state.text)
@@ -151,8 +158,7 @@ export function usePrintTableQr({ token, posProfile, table = null, printInBrowse
 			return "none"
 		}
 		const minutes = answer.valid_minutes || 15
-		if (answer.printer_online === false) show("offline", offlineText(minutes))
-		else show("printing", __("Printing…"))
+		showWhereItStands(answer, minutes)
 		if (answer.job_token) follow(answer.job_token, minutes)
 		return "queued"
 	}

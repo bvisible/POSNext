@@ -310,6 +310,25 @@ describe("the provisional ticket prints where the till prints its receipts, and 
 		expect(window.open).not.toHaveBeenCalled();
 	});
 
+	//// Neoffice — a printer without paper goes on answering: the button said « Printing… » for a minute, then nothing (asked on 2026-12-27)
+	it("the button says that there is no more paper, or that the cover is open, not that it prints", async () => {
+		vi.useFakeTimers();
+		const lacks = (printer) => {
+			cloudPrnt.config = { receipt_printer: "p1r2n3t4r5", printers: [{ name: "p1r2n3t4r5", label: "Star Bar", online: 1, ...printer }] };
+		};
+		lacks({ paper_empty: 1 });
+
+		await print();
+
+		expect(ticketState).toMatchObject({ phase: "offline", text: "No more paper: the ticket will come out once the roll is changed (15 min)" });
+		lacks({ cover_open: 1 });
+		await vi.advanceTimersByTimeAsync(POLL_MS);
+		expect(ticketState.text).toBe("Printer cover open: the ticket will come out once it is shut (15 min)");
+		lacks({});
+		await vi.advanceTimersByTimeAsync(POLL_MS);
+		expect(ticketState.phase).toBe("printing");
+	});
+
 	it("the button says when the printer did not print it, and why", async () => {
 		vi.useFakeTimers();
 		server.statuses = [

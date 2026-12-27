@@ -211,6 +211,8 @@
 					<OfflinePill v-if="pillShown" :offline="isOffline" :waiting="pendingInvoicesCount + ordersToSend" :short="twoSigns" @show="$emit('sync-click')" />
 					<!-- //// Neoffice — what guests paid twice, from their phone and here, until it is given back (utils/offline/moneyToGiveBack.js, 25.12.2026) -->
 					<MoneyToGiveBack :short="twoSigns" />
+					<!-- //// Neoffice — what the printer lacks, in words: it was the red dot of its icon, below, which a phone does not even show (asked on 2026-12-27) -->
+					<PrinterPill :troubles="printerSaid" :short="twoSigns" />
 					<!-- WiFi/Offline Status -->
 					<!-- //// Neoffice — Neoffice theme tokens on the sync button below: upstream uses rounded-lg -->
 					<!-- //// and opaque hover greys, the fork uses rounded-neo-sm and the translucent /70 greys -->
@@ -615,6 +617,8 @@ import SoundUnlockChip from "@/components/restaurant/SoundUnlockChip.vue";
 import OfflinePill from "./OfflinePill.vue";
 //// Neoffice — what guests paid twice, see its place in the template (25.12.2026)
 import MoneyToGiveBack from "./MoneyToGiveBack.vue";
+//// Neoffice — asked on 2026-12-27
+import PrinterPill from "./PrinterPill.vue";
 import { toGiveBack } from "@/utils/offline/moneyToGiveBack";
 import LanguageSwitcher from "@/components/common/LanguageSwitcher.vue";
 import { DEFAULT_LOCALE } from "@/utils/currency";
@@ -845,6 +849,11 @@ const props = defineProps({
 		type: Boolean,
 		default: false,
 	},
+	//// Neoffice — what the printers the till counts on lack (stores/cloudPrnt.js, asked on 2026-12-27)
+	printerTroubles: {
+		type: Array,
+		default: () => [],
+	},
 });
 
 //// Neoffice — what the printer button says and which colour its dot takes for a CloudPRNT
@@ -858,8 +867,11 @@ const CLOUD_PRINTER_STATES = {
 //// Neoffice — see the pill of the network, in the template. The header of a phone has the room of one sign in words, or of two that say their number alone; a tablet held upright, of two in words:
 //// the user's menu, at the end of the row, must not be pushed off the screen
 const pillShown = computed(() => Boolean(props.isOffline || props.ordersToSend || props.salesRefused));
-const signed = computed(() => pillShown.value || toGiveBack.value.length > 0);
-const twoSigns = computed(() => pillShown.value && toGiveBack.value.length > 0);
+//// Neoffice — in a cut the till knows nothing new of its printer: it says nothing of it (27.12.2026)
+const printerSaid = computed(() => (props.isOffline ? [] : props.printerTroubles));
+const signs = computed(() => [pillShown.value, toGiveBack.value.length, printerSaid.value.length].filter(Boolean).length);
+const signed = computed(() => signs.value > 0);
+const twoSigns = computed(() => signs.value > 1);
 const givesWay = computed(() => (signed.value ? "max-sm:!hidden" : ""));
 const givesWayToTwo = computed(() => (twoSigns.value ? "max-lg:!hidden" : givesWay.value));
 const cloudPrinterTitle = computed(() => {
