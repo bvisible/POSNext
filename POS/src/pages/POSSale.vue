@@ -2557,6 +2557,7 @@ import { cardItemToCartItem, menuItemToCartItem, withKnownUnits } from "@/utils/
 //// Neoffice — « Commander la suite » / « Tout commander » release the courses a table holds back (service families, NeoResto lot 1).
 import { orderHeldLines } from "@/composables/useHeldCourses";
 import { storedRowTerms } from "@/utils/linePriceTerms";
+import { lineBeyondTheLimit } from "@/utils/lineBeyondTheLimit"; //// Neoffice — the discount typed on a line and the limit of the till (27.12.2026)
 //// Neoffice — the cart line an item stands for, for the price dialog (NeoResto lot 1, task 22, fix round 2).
 import { cartLineOf } from "@/utils/cartRow";
 import OffersDialog from "@/components/sale/OffersDialog.vue";
@@ -4782,6 +4783,11 @@ const isProcessingPayment = ref(false);
 async function handleSendToKitchen(putBack) {
 	if (cartStore.invoiceItems.length === 0) return false;
 	if (isSendingToKitchen.value) return false;
+	//// Neoffice — not sent: the marks the caller put on the lines go back, as for a send the server refuses
+	if (aDiscountIsBeyondTheLimit()) {
+		putBack?.();
+		return false;
+	}
 	isSendingToKitchen.value = true;
 
 	try {
@@ -5200,6 +5206,14 @@ function handleEditCustomer(customer) {
 	showEditCustomerDialog.value = true;
 }
 
+//// Neoffice — added function (no upstream equivalent). Whether a discount typed on a line is beyond the limit of the till, which is then said: the server would refuse the sale once it is paid
+//// (utils/lineBeyondTheLimit.js, 27.12.2026).
+function aDiscountIsBeyondTheLimit() {
+	const refused = lineBeyondTheLimit(cartStore.invoiceItems, settingsStore.maxDiscountAllowed);
+	if (refused) showError(refused);
+	return Boolean(refused);
+}
+
 function handleProceedToPayment() {
 	//// Neoffice — the cart as the cashier sees it, see commitTypedQuantity (fix round 3). F9 and Ctrl/Cmd+Enter come here.
 	commitTypedQuantity();
@@ -5207,6 +5221,7 @@ function handleProceedToPayment() {
 		showWarning(__("Please add items to cart before proceeding to payment"));
 		return;
 	}
+	if (aDiscountIsBeyondTheLimit()) return; //// Neoffice
 
 	//// Neoffice — the Sales Order guard added just below: an order is fulfilled later, for a
 	//// named customer, so creating one under the POS Profile's default / walk-in customer

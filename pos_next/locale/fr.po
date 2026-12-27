@@ -20284,8 +20284,12 @@ msgid "Maximum discount (%)"
 msgstr "Remise maximale (%)"
 
 #: pos_next/till_settings/registry.py:897
-msgid "The largest discount a cashier can give, in percent. 0: no limit."
-msgstr "La plus forte remise qu'un caissier peut accorder, en pourcentage. 0 : pas de limite."
+msgid ""
+"The largest discount a cashier can give, in percent, on a line as on the "
+"whole sale. 0: no limit."
+msgstr ""
+"La plus forte remise qu'un caissier peut accorder, en pourcentage, sur une "
+"ligne comme sur l'ensemble de la vente. 0 : pas de limite."
 
 #: pos_next/till_settings/registry.py:906
 msgid "Barcode rules"
@@ -36470,3 +36474,11 @@ msgstr "Seul le responsable de caisse peut corriger un ticket : adressez-vous à
 #: POS/src/pages/POSManage.vue
 msgid "The ticket could not be printed."
 msgstr "Le ticket n'a pas pu être imprimé."
+
+#: pos_next/line_discount_limit.py:54
+msgid ""
+"Row {0}: item {1} is reduced from {2} to {3} ({4}%), above the maximum "
+"allowed discount of {5}%."
+msgstr ""
+"Ligne {0} : l'article {1} est réduit de {2} à {3} ({4} %), au-delà de la "
+"remise maximale autorisée de {5} %."

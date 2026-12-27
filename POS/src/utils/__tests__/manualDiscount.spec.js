@@ -25,9 +25,13 @@ describe("manualDiscountError", () => {
 		expect(manualDiscountError(line({}))).toBeNull();
 	});
 
-	it("refuses a 100% discount, by percentage or amount", () => {
-		expect(manualDiscountError(line({ discountPercentage: 100 }))).toContain("less than 100%");
-		expect(manualDiscountError(line({ discountAmount: 50 }))).toContain("less than 100%");
+	//// Neoffice — upstream refuses 100 % whatever the limit; here the limit alone decides, and 0 is no limit (see the function)
+	it("takes a 100% discount where there is no limit, and refuses it beyond one", () => {
+		expect(manualDiscountError(line({ discountPercentage: 100 }))).toBeNull();
+		expect(manualDiscountError(line({ discountAmount: 50 }))).toBeNull();
+		expect(manualDiscountError(line({ discountPercentage: 100, maxDiscount: 100 }))).toBeNull();
+		expect(manualDiscountError(line({ discountPercentage: 100, maxDiscount: 10 }))).toContain("100.00% exceeds");
+		expect(manualDiscountError(line({ discountAmount: 50, maxDiscount: 10 }))).toContain("100.00% exceeds");
 	});
 
 	it("allows any discount below 100% when there is no limit", () => {

@@ -1471,7 +1471,7 @@ SETTINGS = (
 		"max_discount_allowed",
 		"discounts",
 		_lt("Maximum discount (%)"),
-		_lt("The largest discount a cashier can give, in percent. 0: no limit."),
+		_lt("The largest discount a cashier can give, in percent, on a line as on the whole sale. 0: no limit."),
 		"percent",
 		doctype=POS_SETTINGS,
 		min=0,

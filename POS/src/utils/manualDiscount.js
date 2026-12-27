@@ -59,9 +59,7 @@ export function manualDiscountError({
 			? (subtotal * Number(discountPercentage)) / 100
 			: Number(discountAmount) || 0;
 	if (discount <= 0) return null;
-	if (discount >= subtotal) {
-		return __("Item discount must be less than 100%");
-	}
+	//// Neoffice — not taken: upstream refuses 100 % whatever the limit (« Item discount must be less than 100% »). Our tills take it today; with a limit, the limit refuses it below.
 	const listTotal = (Number(listPrice) || 0) * (Number(qty) || 0);
 	const limit = Number(maxDiscount) || 0;
 	if (limit > 0 && listTotal > 0) {
