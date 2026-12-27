@@ -36,6 +36,23 @@ async function openMenu(props = {}) {
 const logoutButton = (wrapper) =>
 	wrapper.findAll("button").find((button) => button.text() === "Logout");
 
+// Seen on 27.12.2026: of two people of the same name, one carries her e-mail address after it: 355 px of a header of 1280, and the name of the till beside
+// the logo was cut to a few letters. jsdom draws nothing: the widths are read here, and seen on a screen by scripts/e2e of neoffice-devops.
+describe("the name of a person leaves the header its room", () => {
+	const long = "Marie-Antoinette (marie-antoinette.de-rougemont@example.ch)";
+
+	it("is cut, by the width of the screen, and whole at the pointer and in the menu", async () => {
+		const wrapper = await openMenu({ userName: long });
+		const name = wrapper.get("[data-test='user-name']");
+
+		expect(name.classes()).toEqual(expect.arrayContaining(["truncate", "max-w-28", "lg:max-w-40", "min-[1536px]:max-w-72"]));
+		expect(name.attributes("title")).toBe(long);
+		const inTheMenu = wrapper.get("div.absolute").findAll("p").find((p) => p.text() === long);
+		expect(inTheMenu.classes()).not.toContain("truncate");
+		expect(inTheMenu.classes()).toContain("[overflow-wrap:anywhere]");
+	});
+});
+
 describe("the user menu keeps Logout on screen", () => {
 	it("is capped to the height of the screen", async () => {
 		const wrapper = await openMenu();

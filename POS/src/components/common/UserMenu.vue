@@ -18,7 +18,9 @@
 			class="flex items-center gap-3 px-3 py-2 hover:bg-gray-50 rounded-lg transition-colors"
 		>
 			<div class="text-end mx-1 hidden sm:block">
-				<p class="text-sm font-semibold text-gray-900">{{ userName }}</p>
+				<!-- //// Neoffice — a long name is cut, by the width of the screen (upstream: as long as it is): of two people of the same name one carries her -->
+				<!-- //// e-mail address, 355 px, and the name of the till was cut to a few letters (27.12.2026). Whole at the pointer, and in the menu. -->
+				<p class="truncate max-w-28 lg:max-w-40 min-[1536px]:max-w-72 text-sm font-semibold text-gray-900" :title="userName" data-test="user-name">{{ userName }}</p>
 			</div>
 			<Avatar :image="profileImage" :name="userName" :initials="userInitials" size="sm" />
 			<svg
@@ -54,7 +56,8 @@
 					size="md"
 				/>
 				<div class="flex-1 mx-2 min-w-0">
-					<p class="text-sm font-semibold text-gray-900 truncate">{{ userName }}</p>
+					<!-- //// Neoffice — on as many lines as it needs (upstream: cut): the one place that says it whole on a tablet. -->
+					<p class="text-sm font-semibold text-gray-900 [overflow-wrap:anywhere]">{{ userName }}</p>
 					<p v-if="profileName" class="text-xs text-gray-500 mt-0.5 truncate">
 						{{ profileName }}
 					</p>
