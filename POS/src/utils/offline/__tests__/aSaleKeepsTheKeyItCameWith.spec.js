@@ -16,18 +16,20 @@ vi.mock("../offlineState", () => ({ offlineState: { isOffline: true } }))
 vi.mock("../db", () => ({
 	getSetting: vi.fn(),
 	setSetting: vi.fn(),
-	db: { invoice_queue: { add: async (row) => queue.push(row) }, stock: { get: async () => null, put: async () => {} } },
+	db: { invoice_queue: { add: async (row) => queue.push(row), where: () => ({ equals: (key) => ({ first: async () => queue.find((row) => row.offline_id === key) }) }) }, stock: { get: async () => null, put: async () => {} } },
 }))
 
 const { saveOfflineInvoice } = await import("../sync")
+const { queuedOfflineId } = await import("../uuid")
 
 /** The same function of the worker, which writes the queue in a till: taken out of its source, for a worker cannot be loaded here. */
 function ofTheWorker() {
 	const source = readFileSync(path.resolve(__dirname, "../../../workers/offline.worker.js"), "utf8")
 	const start = source.indexOf("async function saveOfflineInvoice(")
 	const end = source.indexOf("\n}\n", start) + 2
-	const db = { table: () => ({ add: async (row) => queue.push(row) }) }
-	return new Function("initDB", "generateOfflineId", "log", `return ${source.slice(start, end)}`)(async () => db, () => "pos_offline_new", { info: () => {}, error: () => {} })
+	const byKey = (key) => ({ first: async () => queue.find((row) => row.offline_id === key) })
+	const db = { table: () => ({ add: async (row) => queue.push(row), where: () => ({ equals: byKey }) }) }
+	return new Function("initDB", "queuedOfflineId", "log", `return ${source.slice(start, end)}`)(async () => db, queuedOfflineId, { info: () => {}, error: () => {} })
 }
 
 beforeEach(() => {

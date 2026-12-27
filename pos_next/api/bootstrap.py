@@ -35,6 +35,7 @@ from pos_next.api.constants import POS_SETTINGS_FIELDS, merge_pos_settings
 
 # //// Neoffice — where the desk's agenda is, for a till that takes appointments (the way back from the till)
 from pos_next.integrations.registry import agenda_url
+from pos_next.api.security import ensure_desk_user
 
 
 @frappe.whitelist()
@@ -62,6 +63,7 @@ def get_initial_data():
 	Raises:
 		AuthenticationError: If user is not logged in (Guest)
 	"""
+	ensure_desk_user()
 	if frappe.session.user == "Guest":
 		frappe.throw(_("Authentication required"), frappe.AuthenticationError)
 

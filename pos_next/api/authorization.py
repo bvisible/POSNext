@@ -18,6 +18,7 @@ from frappe import _
 # //// Neoffice — Frappe's rate_limit gave way to rate_limit_by_peer, imported below (maintenance#2296).
 from frappe.utils import flt
 
+from pos_next.api.security import ensure_desk_user, ensure_pos_user
 from pos_next.authorization import gate, grants, log, policy, registry
 from pos_next.authorization import pin as pin_store
 
@@ -89,12 +90,9 @@ def _parse_context(context) -> dict:
 
 @frappe.whitelist()
 def get_authorization_policy(pos_profile: str | None = None) -> dict:
-	# //// Neoffice — the till's own endpoint: only its users pass, a desk account with access to the POS
-	# //// Profile when one is named (cash_entry.require_till_access). The bootstrap asks it for the
-	# //// cashier's own open shift, so the till itself is never refused.
-	from pos_next.api.cash_entry import require_till_access
-
-	require_till_access(pos_profile, profile_optional=True)
+	ensure_desk_user()
+	if pos_profile:
+		ensure_pos_user(pos_profile)
 	policy_map = {}
 	for action in registry.all_actions():
 		if gate.is_required(action.name, pos_profile):
@@ -105,11 +103,11 @@ def get_authorization_policy(pos_profile: str | None = None) -> dict:
 
 @frappe.whitelist()
 def get_authorizers(action: str, pos_profile: str | None = None, context=None) -> list[dict]:
-	# //// Neoffice — the approvers' user ids and full names, for the till: only its users pass, a desk
-	# //// account with access to the POS Profile the rule is resolved for (the context's wins, as below).
-	from pos_next.api.cash_entry import require_till_access
-
-	require_till_access(_parse_context(context).get("pos_profile", pos_profile), profile_optional=True)
+	ensure_desk_user()
+	# //// Neoffice — the till the rule is resolved for: the context's wins over the argument, as below. Upstream checks the argument alone.
+	till = _parse_context(context).get("pos_profile", pos_profile)
+	if till:
+		ensure_pos_user(till)
 	action_def = registry.get(action)
 	if not action_def:
 		return []
@@ -141,6 +139,7 @@ def get_authorizers(action: str, pos_profile: str | None = None, context=None) -
 
 @frappe.whitelist()
 def get_authorization_readiness(action: str, pos_profile: str | None = None) -> dict:
+	ensure_desk_user()
 	# //// Neoffice — the client's administrator too (APPROVAL_ADMIN_ROLES, maintenance#3283).
 	frappe.only_for(APPROVAL_ADMIN_ROLES)
 
@@ -165,12 +164,7 @@ RATE_LIMIT_PER_MINUTE = 20
 # //// Neoffice — by the address nginx accepted: a PIN is guessed here (maintenance#2296).
 @rate_limit_by_peer(key="approver", limit=RATE_LIMIT_PER_MINUTE, seconds=60)
 def request_grant(action: str, approver: str, pin: str, context=None) -> dict:
-	# //// Neoffice — it tries an approver's PIN and logs the attempt. Its callers are the till's
-	# //// authorization dialog and cancel_pos_expense, run by desk accounts, so a desk account is
-	# //// required (cash_entry.require_system_user).
-	from pos_next.api.cash_entry import require_system_user
-
-	require_system_user()
+	ensure_desk_user()
 	approver = (approver or "").strip()
 	if not approver:
 		return {"authorized": False, "message": _("Select an approver")}
@@ -258,6 +252,7 @@ def request_grant(action: str, approver: str, pin: str, context=None) -> dict:
 
 @frappe.whitelist()
 def set_authorization_pin(user: str, new_pin: str, current_pin: str | None = None) -> dict:
+	ensure_desk_user()
 	user = user or frappe.session.user
 	pin_store.validate_format(new_pin)
 	# //// Neoffice — one's own account, whatever the case it is written in (see _the_account)
@@ -284,6 +279,7 @@ def set_authorization_pin(user: str, new_pin: str, current_pin: str | None = Non
 @frappe.whitelist()
 def clear_authorization_pin(user: str) -> dict:
 	"""Remove a user's PIN. System Manager or the client's administrator — this revokes their ability to approve."""
+	ensure_desk_user()
 	# //// Neoffice — the client's administrator too, never on a System Manager's account (maintenance#3283).
 	frappe.only_for(APPROVAL_ADMIN_ROLES)
 	# //// Neoffice — the account as the database names it, before the check (see _the_account)
@@ -298,11 +294,7 @@ def clear_authorization_pin(user: str) -> dict:
 
 @frappe.whitelist()
 def has_authorization_pin(user: str | None = None) -> dict:
-	# //// Neoffice — its caller is the desk's User form (public/js/user.js), so a desk account is
-	# //// required (cash_entry.require_system_user).
-	from pos_next.api.cash_entry import require_system_user
-
-	require_system_user()
+	ensure_desk_user()
 	user = user or frappe.session.user
 	if user != frappe.session.user:
 		frappe.has_permission("User", ptype="read", doc=user, throw=True)

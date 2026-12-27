@@ -5,10 +5,9 @@ This repository is **Neoffice's fork** of `BrainWise-DEV/POSNext` (Frappe app `p
 - **Upstream**: `BrainWise-DEV/POSNext`. Its releases are tags on `develop`; its `version-15` branch
   stopped on 2026-06-17. We merge release tags; the merge of 2026-10-28 took `develop` itself, at a
   frozen commit.
-- **Last upstream merge**: tag **`v3.0.0`** (`c1d2de05`), merged whole on 2026-12-12 (see *Merged from upstream v3.0.0* below); it
-  replaces the targeted picks of 2026-12-11. Before it came upstream `develop` at **`f7c55a30`** (2026-10-28, past the `v2.0.0` tag)
-  and tag **`v2.0.0`**
-  (`e0a52c54`, 2026-09-08), merged on 2026-10-04, and before that `97a4e833` (2026-05-14).
+- **Last upstream merge**: `develop` at **`74d22c81`** (127 commits after `v3.0.0`, no newer tag), merged whole on 2026-12-27 (see
+  *Merged from upstream develop 74d22c81* below). Before it: tag **`v3.0.0`** (`c1d2de05`), 2026-12-12; `develop` at **`f7c55a30`**,
+  2026-10-28; tag **`v2.0.0`** (`e0a52c54`), 2026-10-04; `97a4e833`, 2026-05-14.
 - **Divergence after the v2.0.0 merge** (2026-10-04): 394 files, ~74 700 inserted lines (committed SPA build and
   catalogues excluded). The v2.0.0 merge also gave 32 files back to upstream as committed, because
   our side had only reformatted them, and moved our customer form into a file of its own (see
@@ -289,7 +288,7 @@ The decisions a later merge will meet again. Each one is also marked in the code
 | Upstream v2.0.0 | Here | Why |
 |---|---|---|
 | Governorate / district on Customer | hidden (`custom/customer.json`), not in the till | Middle-East address model; ours is the Swiss structured address. |
-| Customer creation dialog changes (Selling Settings defaults, governorate, mobile required) | `CustomerFormDialog.vue`, ours; upstream's `CreateCustomerDialog.vue` kept, unused at runtime (v3.0.0: with our phone-field line) | Our form (type toggle, address, edit mode) is a full rewrite; a separate file keeps upstream's later changes conflict-free. |
+| Customer creation dialog changes (Selling Settings defaults, governorate, mobile required) | `CustomerFormDialog.vue`, ours; upstream's `CreateCustomerDialog.vue` kept as it comes, unused at runtime | Our form (type toggle, address, edit mode) is a full rewrite; a separate file keeps upstream's later changes conflict-free. |
 | Mobile number required when editing a customer | not taken | Legacy customers without a mobile could no longer be saved (fixed here in `8c59b735`); ours requires mobile + e-mail on creation. |
 | `nexus_demo` countdown loader in `POS/index.html` | not taken | Upstream's private demo app; it exists on none of our instances. |
 | `pypdf>=6.12.0` in `pyproject.toml` | not taken | Nothing in the app imports pypdf; our frappe pins `pypdf~=6.1.3`. |
@@ -346,7 +345,7 @@ name; every feature of ours that rode on the old payload was put back on the new
 | `standardize_pricing_rules`, `_pricing_rule_to_string`, `get_payment_account`, `_set_payment_accounts`, `_validate_*` payment checks, `_apply_pos_item_accounting_dimensions`, `_should_block`, `validate_cart_items` removed | **kept** in `api/invoices.py` (each with a `kept` marker) | Our callers still use them (`guest_ordering.py`, `shop_scan/control.py`, the stock block, `test_pos_sales_team_resolution.py`). |
 | POS Coupon usage counted after the submit | **not taken**: a coupon or a gift card is ERPNext's own (`validate_coupon`, `posa_coupon_code`); the POS Coupon doctype does not exist here | Same as at v2.0.0. |
 | `_resolve_leaf_customer_group` / `_resolve_leaf_territory` | **taken for `update_customer` only**; `create_customer` keeps ours | Upstream's `update_customer` calls them. |
-| Customer e-mail verification, Magento and Friends & Family flows (`CreateCustomerDialog.vue`, `email_verification.py`, `enable_customer_email_verification`) | **taken**, but the till's customer window is our `CustomerFormDialog.vue`, which has no verification panel: the e-mail code is not reachable at our till (it needs a Magento Setting this fleet does not have); `CreateCustomerDialog.vue` is upstream's with our phone-field line and is unused at runtime | Kept because our `PhoneField` spec and upstream's new spec both test it. |
+| Customer e-mail verification, Magento and Friends & Family flows (`CreateCustomerDialog.vue`, `email_verification.py`, `enable_customer_email_verification`) | **taken**, but the till's customer window is our `CustomerFormDialog.vue`, which has no verification panel: the e-mail code is not reachable at our till (it needs a Magento Setting this fleet does not have); `CreateCustomerDialog.vue` is upstream's as it comes and is unused at runtime | Kept because upstream's own specs test it. |
 | `print_multiple_sales_persons`, `enable_customer_email_verification` (new settings) | taken in `pos_settings.json`; **set aside** in `till_settings/registry.py` (`NOT_LISTED`) | No screen of ours offers them; the receipt in force prints no sales person. |
 | Test-site-only perf collector (`pos_next_collect_perf`) removed from `perf.py` | **taken**; our `TestStepTimer` reads the log line as upstream's test does (marked) | |
 | #456 (`78a00f56`): rights of the cashier role | **taken in part**: three cashier rows (Batch select; Selling Settings select/read/export; Serial No select/read) go to `setup/custom_docperm.json`, which `install.grant_cashier_permissions()` grants; POS Governorate and POS District get the cashier's select and read in their JSON. **Not taken**: the Sales Person row (select/read/export: the till reads its sellers by name through `get_sales_persons`, with no right on the doctype, and a test pins that the cashier still cannot list it, neoffice-maintenance#3165; a select right would let her read the commission rates), the Custom DocPerm fixture, `keep_standard_permissions` (before_migrate), the Role Profile fixture, the `POS User` rows, and the `Customer` role row on Territory | A DocPerm fixture is imported at each migrate whatever the hooks filter says (see `hooks.py`); the `Customer` role is the one portal accounts hold, and its Territory export would widen what a portal account reads. |
@@ -422,6 +421,89 @@ the 47 "taken from upstream develop" markers (`api/invoices.py` 45 → 6, `api/w
 | A whole cart keeps its own retry keys (`offline_id`, `client_request_id`) | `api/invoices.py` | upstream's whole-cart path (offline sync) carries its own retry key |
 | Tests of upstream adapted to our rules (history, expenses, credit-linked returns, the lock test of the performance suite, the paid-table test) | `pos_next/tests/…`, `pos_next/api/test_*.py` (each hunk marked) | the behaviour each one follows is removed |
 | A paid table whose line never went to the kitchen stays occupied until the line is served (12 h at most) | upstream's v3.0.0 behaviour, kept by default on 2026-12-12 (`update_invoice` saves every line as `Pending`, and the payment now reads the draft) | the kitchen status of a line the till never sent is kept empty by `update_invoice`: it changes what the kitchen and pass screens show, so it needs a restaurant journey first |
+
+## Merged from upstream develop `74d22c81` (2026-12-27) — a full merge: what we kept of ours on top, and why
+
+Upstream `develop` at `74d22c81` is merged whole, with a second parent. Two thirds of it is a hardening of the server (a till profile
+asked on every endpoint, forged payloads refused) and « Friends & Family », a benefit programme that lives in the satellite app
+`posnext_promotions`, which no site of ours installs. The hardening is taken wherever our own rule was not already as strict; the price
+layer that serves the programme is not, because it refuses sales our tills take today.
+
+**Our access rule stays the rule**: `cash_entry.require_till_access` (assigned to the till, or allowed to read sales invoices and not kept
+from this till by a User Permission) and `TILL_MANAGER_ROLES`. Upstream's guards (`ensure_desk_user`, `ensure_pos_user`,
+`ensure_pos_supervisor`, `validate_pos_profile_access`) are in `api/security.py` and answer by that rule.
+
+| Upstream develop `74d22c81` | Here | Why |
+|---|---|---|
+| Prices, free rows, header discounts and one-time offers decided again by the server at each save (`api/pricing.py`, the F&F stamps, `_enforce_sales_orders_only`, the seals of a paid draft, `_strip_server_managed_fields`) | **not taken**; `api/pricing.py` and its suites are not in the tree | It knows the price list and the pricing rules only: a restaurant card, a happy hour, a takeaway price, a customer's price list, an offered line, a package, a gift card and a shared table would be refused. Our own controls stay (`_require_a_paid_sale`, the offers, `till_rights.py`). |
+| `idempotency_key` of a sale, `submitTieIn`, `pendingSubmit` | **not taken**: `offline_id`, `client_request_id` and `duplicate_prevented` (#2296) do it | Two keys for one sale is one too many. |
+| Returns: `_set_return_refund`, `return_payable_target`, `_return_refundable_cash`, `_apply_return_rounding`, `_apply_return_header_discount` | **ours kept** (`return_discount.py`, `overrides/sales_invoice.py`); **taken**: the change given is taken off the money rows, what earlier returns refunded by mode (`refunded`), the split of a refund over the modes | Ours also serves the returns made at the desk, the shop and a room. |
+| Returns: a return carries its sale's tax rows (`_apply_return_taxes`, Ruling 147) | **taken, written in ours** (`restaurant/takeaway_tax.py`, `_take_the_tax_rows_of_the_sale`) | The till's template changed since the sale (a rate, an account): the return credited another VAT than was charged. Nothing changes when the rows are the same. A charge of a fixed amount is not brought back, upstream brings it. `tests/test_an_exclusive_price_return_credits_its_sale.py`. |
+| Returns: a returned free line stays a free line (`_mirror_return_free_rows`) | taken as it is | |
+| The return of a sale of a tax-exclusive till with a discount on the whole sale | corrected on the way in `return_discount.py` (the refund was the discount's VAT short); `tests/test_a_return_carries_the_discount_of_its_sale.py`, `tests/test_an_exclusive_till_refunds_a_discounted_sale_whole.py` | A defect of ours, older than the merge: it refunded too little. |
+| Closing: « Money taken » counts the payments received during the session for older invoices (PN-146) | **taken** (`summary["collected_total"] += amount`) | The cash line of the same screen already counted them: the two figures of one closing disagreed. No entry is changed, only this figure. |
+| Closing: the server takes only the counted amounts from the window | **taken**, written our way (`_take_the_figures_from_the_server`) | The window's document carries what upstream's does not know (count of the notes, withdrawal, tips, drawers in another currency). |
+| Closing: the drafts still open are listed | **taken**; the tables' and takeaway orders are left out (`_kept_draft_exclusions`) | They are the room's, not a cashier's oversight. |
+| Customers read at the server (search, 50 kept in the browser), `get_customers` with a limit | the **endpoint** and its indexes are taken; the till still reads its customers whole | The offline till, the room and the salon read that list. `limit = 0` is every customer. |
+| `customer_groups` of a POS Profile limits the customers of a till | **not taken** | The table is filled on our sites and has never limited the list: customers would disappear from the tills. |
+| Coupons: `POS Coupon` counted per customer, `coupon_code` of the sale limited to one Link | **not taken**: a coupon and a gift card are ERPNext's own (`posa_coupon_code`); the `POS Coupon` doctype has no row here | Same as at v2.0.0. |
+| One-time offers: `check_one_time_offers` hooked on Sales Invoice | **not hooked**: the check is made where our submit gives the offer | The hook refuses a desk invoice and an offline sale already paid. The guard against a whole-ticket offer given twice is taken. |
+| Limit of a hand discount on a line (`manualDiscountError`, refusal of 100 %) | **not taken** | Our line discount has no limit today but the right to give one; the owner of the product decides. |
+| A percentage typed on the whole sale (`invoiceDiscountBase`) counts on the subtotal less the line discounts | **not taken**: it counts on the subtotal, as at our tills today | On an article of 100.00 already 20 % off, « 10 % » would go from 10.00 to 8.00 the day of the update. The owner of the product decides. |
+| The price list of the till leaves out the Item Price rows of ONE customer, supplier or batch (`_item_price_general_conditions`) | **taken** | The latest of these rows was shown to everybody, a wrong price; ERPNext's own `get_item_price` leaves them out. None on our reference site (0 of 61,660 selling prices, 27.12.2026). |
+| Without the network, offers older than `offline_offer_validity_hours` (POS Settings, 24) give nothing any more, and the offers window says why | **taken** | An offer ended on the server went on being given by a till that could not ask. A till with a network reads its offers again each hour, so it never comes to this. |
+| `enable_pos_returns` (patch: opens returns on every POS Profile) | **not in `patches.txt`** | It would open returns on tills where a manager closed them. |
+| `preserve_standard_permissions`, fixtures `Custom DocPerm` and `Role Profile` | **not taken** | Our rights are granted by `install.grant_cashier_permissions()`; a fixture freezes a doctype on its author's snapshot (#456). |
+| `api/branding.py`, doctype `BrainWise Branding` | **stay removed** | Removed at v2.0.0. |
+| Wallet (`api/wallet.py`, `wallet_transaction.py`) | **ours kept**, with upstream's right to read the customer | Ours closes the credit a return opened and refuses a payment beside the wallet; the wallet stays off by default. |
+| OTP providers (`integrations/otp*.py`), e-mail verification, `Default Phone Country`, first and last name asked apart | **taken**; the till's window is our `CustomerFormDialog.vue`, which has no verification panel. The new settings are set aside in `till_settings/registry.py` | No screen of ours offers them. |
+| `integrations/contract_gate.py` in `before_migrate` | **taken** | It says a satellite app does not match; it does nothing where none is installed. |
+| `Sales Invoice Reference` (child table of the closing) | **one table for two apps**: ours, with the two fields ERPNext 16's own table of that name carries (`is_return`, `return_against`) | ERPNext 16 ships a doctype of the same name; the last app migrated writes it. Both read the same columns now. `tests/test_the_table_of_a_closings_sales_serves_erpnext_too.py`. |
+| Playwright suite (`POS/e2e`) | the files are kept as they come, **not run**; `POS/package.json` has no `@playwright/test` | Our screens are tried by the e2e of the fleet's own tools. |
+| `.github/workflows/ci.yml`, `linter.yml` | upstream's, **switched off** in this repository; ours are `tests.yml`, `tests-16.yml`, `frontend-tests.yml`, `fork-markers.yml` | They install satellite apps this fork does not have. |
+| `pos_next/pos_next/custom/sales_invoice.json` ships a `coupon_code` field of the author's site | not taken (the file is JSON, no marker can sit in it) | Frappe 16 has the field of ERPNext, and `install.py` makes it on Frappe 15 only; shipped here it would freeze ERPNext's own (contract below) |
+
+Upstream files not in the tree (their code is not taken): `pos_next/api/pricing.py` and its suites (`test_pricing_security.py`, `test_ff_capped_unit_rate.py`,
+`test_header_discount.py`, `test_free_rows.py`, `test_offline_ended_offer.py`, `test_submit_idempotency.py`, `test_discount_enforcement.py`,
+`test_manual_discount_rounding.py`, `test_mixed_gwp.py`, `test_fnf_submit_evidence.py`, `test_payment_open_recheck.py`, `test_one_time_offer.py`,
+`test_sales_orders_only.py`, `test_coupon_stacking.py`, `test_coupon_usage.py`, `test_invoices_security.py`, `tests/test_coupon_header_discount.py`,
+`tests/test_cashier_permissions.py`), `patches/v2_5_0/enable_pos_returns.py`, and 16 specs of `POS/src` that try the same layer.
+
+Upstream files present and **not wired** in our till (kept as they come, so that the next merge is quiet): `POS/src/utils/offline/openCart.js`,
+`composables/usePaymentOpenCheck.js`,
+`components/sale/CreateCustomerDialog.vue` and its helpers, `components/sale/CustomerIdentityStrip.vue`.
+
+Removed from our side because upstream carries it now: our marker on a return's money at the closing (upstream counts what was refunded, Ruling 147),
+`require_shift_payload_access` (its `_ensure_opening_shift_access` calls our rule), our copies of the credit, expense and offer guards it took over.
+
+| Contract | Rule | Pattern | Why |
+| --- | --- | --- | --- |
+| `pos_next/hooks.py` | absent | `^\s*"pos_next\..*check_one_time_offers` | hooked on Sales Invoice it refuses a desk invoice and an offline sale already paid (develop 74d22c81, 12.2026) |
+| `pos_next/patches.txt` | absent | `^pos_next\..*enable_pos_returns` | it would open returns on every POS Profile, also where a manager closed them (develop 74d22c81, 12.2026) |
+| `pos_next/api/*.py` | absent | `^from pos_next\.api\.pricing import` | the price layer of Friends & Family refuses restaurant cards, happy hours, packages and offered lines (develop 74d22c81, 12.2026) |
+| `pos_next/pos_next/custom/*.json` | absent | `"Sales Invoice-coupon_code"` | ERPNext's own field, frozen on the author's site (develop 74d22c81, 12.2026) |
+| `pos_next/api/customers.py` | absent | `POS Customer Group` | the table is filled on our sites and has never limited the list of a till (develop 74d22c81, 12.2026) |
+| `pos_next/pos_next/doctype/sales_invoice_reference/sales_invoice_reference.json` | present | `"fieldname": "is_return"` | ERPNext 16 reads this column in the table of the same name (12.2026) |
+| `pos_next/pos_next/doctype/sales_invoice_reference/sales_invoice_reference.json` | present | `"fieldname": "return_against"` | the same (12.2026) |
+| `pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.py` | present | `^\s*_take_the_figures_from_the_server\(closing_shift_doc\)` | the expected amounts of a closing come from the books, never from the window (develop 74d22c81, 12.2026) |
+| `pos_next/hooks.py` | present | `^\s*"POS Settings": "pos_next\.pos_next\.doctype\.pos_settings` | upstream assigns `has_permission` a second time, which drops our three rules: one dict holds them all (12.2026) |
+
+Files this merge adds or changes that cannot carry a comment:
+
+| File | Why |
+|---|---|
+| `pos_next/pos_next/doctype/sales_invoice_reference/sales_invoice_reference.json` | `is_return` and `return_against` added at the end (see the row above) |
+| `pos_next/pos_next/doctype/pos_settings/pos_settings.json` | upstream's new fields (verification, phone country, offline offers, coupon over its limit) after our block; `modified` moved so that the sync applies them |
+| `pos_next/pos_next/custom/customer.json` | upstream's three verification fields added to ours |
+| `POS/package.json` | ours: upstream's `@playwright/test` and its `e2e` script are not taken |
+
+**The parts we keep from this merge, and when each one goes:**
+
+| Part kept | Where | Condition to remove it |
+|---|---|---|
+| The tests of upstream adapted to our two-step checkout and our access rule | `pos_next/api/test_*.py` (each hunk marked) | the behaviour each one follows is removed |
+| `require_till_access` behind upstream's guards | `api/security.py` | upstream's own rule reads the User Permissions and the companies of an account |
+| `is_return`, `return_against` in our `Sales Invoice Reference` | the JSON above | the closing's table takes a name of its own |
 
 ## Role names — the till manager is `POSNext Manager`, not upstream's `Nexus POS Manager` (09.11.2026)
 

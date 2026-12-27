@@ -16,7 +16,9 @@ import {
 	hasFixedCouponDiscount,
 	isCouponLine,
 	preCouponDiscount,
+	//// Neoffice — not taken: it serves functions of upstream's that are not here
 	restorePreCouponDiscount,
+	//// Neoffice — not taken: it serves functions of upstream's that are not here
 	stashPreCouponDiscount,
 } from "@/utils/couponLines";
 import { getPrecision } from "@/utils/currency";
@@ -45,6 +47,7 @@ import {
 	rowStockQty,
 } from "@/utils/stockValidator";
 import {
+	//// Neoffice — not taken: it serves functions of upstream's that are not here
 	resolveFreeItemMinQty,
 	syncCartFreeItems,
 	withCarvedQtyRestored,
@@ -91,6 +94,7 @@ import { useToast } from "@/composables/useToast";
 import { call } from "@/utils/apiWrapper";
 import { isPromotionsAppInstalled, promoApi } from "@/utils/promoApi";
 import {
+	//// Neoffice — not taken: it serves functions of upstream's that are not here
 	annotateFnfLine,
 	clearFnfAnnotations,
 	indexFnfLines,
@@ -98,6 +102,7 @@ import {
 	isFnfLine,
 	mergeServerLine,
 	fnfEmailBlockMessage,
+	//// Neoffice — not taken: it serves functions of upstream's that are not here
 	normalizeEligibility,
 	normalizeFnfResult,
 	pickLocalizedMessage,
@@ -182,6 +187,7 @@ function createAsyncQueue() {
 	};
 }
 
+//// Neoffice — not taken: it serves functions of upstream's that are not here
 export const usePOSCartStore = defineStore("posCart", () => {
 	// Use the existing invoice composable for core functionality
 	const {
@@ -265,6 +271,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		//// Neoffice — the discount basis the till computes with, which the offline payment sends too (Ruling 70).
 		applyDiscountOn,
 		loadTaxRules,
+		taxRulesNeedReload,
 		setTaxInclusive,
 		setDefaultCustomer,
 		applyDiscount,
@@ -276,6 +283,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		recalculateItem,
 		rebuildIncrementalCache,
 		formatItemsForSubmission,
+		//// Neoffice — not taken: it serves functions of upstream's that are not here
 	} = useInvoice();
 
 	const offersStore = usePOSOffersStore();
@@ -304,6 +312,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	const selectionMode = ref("uom"); // 'uom' or 'variant'
 	const currentDraftId = ref(null);
 	const targetDoctype = ref("Sales Invoice");
+	//// Neoffice — not taken: upstream's « Create Only Sales Order » goes with its recomputed prices
 
 	// Friends & Family (PN-130). The server decides everything; the cart only
 	// mirrors its last answer for badges, breakdowns and cashier messages.
@@ -406,6 +415,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	}
 
 	// Toast composable
+	//// Neoffice — not taken: it serves functions of upstream's that are not here
 	const { showSuccess, showError, showWarning } = useToast();
 
 	// Computed
@@ -920,8 +930,10 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		syncOfferSnapshot();
 	}
 
+	//// Neoffice — not taken: upstream's « Create Only Sales Order » goes with its recomputed prices
 	function setTargetDoctype(doctype) {
 		targetDoctype.value = doctype;
+		//// Neoffice — not taken: upstream's « Create Only Sales Order » goes with its recomputed prices
 	}
 
 	const deliveryDate = ref("");
@@ -1006,6 +1018,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		loyaltyData.value = data || null;
 	}
 
+	//// Neoffice — added function of ours (tables); upstream keeps its unanswered payments here: not taken: upstream keeps an unanswered payment in the browser; ours asks the server for the sale by its request key (#2296)
 	function setRestaurantTable(table) {
 		restaurantTable.value = table;
 		baseRestaurantTable.value = table;
@@ -1027,14 +1040,17 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		restaurantNote.value = effectiveRank(rank);
 	}
 
+	//// Neoffice — added function of ours (tables); upstream keeps its unanswered payments here: not taken: upstream keeps an unanswered payment in the browser; ours asks the server for the sale by its request key (#2296)
 	function setRestaurantNoteName(name) {
 		restaurantNoteName.value = cleanNoteName(name);
 	}
 
+	//// Neoffice — added function of ours (tables); upstream keeps its unanswered payments here: not taken: upstream keeps an unanswered payment in the browser; ours asks the server for the sale by its request key (#2296)
 	function setRestaurantNotes(notes) {
 		serverNotes.value = normalizeNotes(notes);
 	}
 
+	//// Neoffice — added function of ours (tables); upstream keeps its unanswered payments here: not taken: upstream keeps an unanswered payment in the browser; ours asks the server for the sale by its request key (#2296)
 	/** Changes what the cart knows of a note the server has (its name after a rename): the list is the server's, only its entry for that rank moves. */
 	function patchRestaurantNote(rank, patch) {
 		const wanted = effectiveRank(rank);
@@ -1247,6 +1263,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	 */
 	/** POS Profile "Allow F&F" — off means no F&F calls, badges or stamps on this profile. */
 	function friendsAndFamilyAllowed() {
+		//// Neoffice — not taken: what upstream's « Friends & Family » keeps under a coupon needs the answers of its recomputed prices
 		return isFnfAllowedForProfile(usePOSShiftStore().currentProfile);
 	}
 
@@ -1258,6 +1275,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			fnfEligibilityKey = customerName;
 			return null;
 		}
+		//// Neoffice — not taken: what upstream's « Friends & Family » keeps under a coupon needs the answers of its recomputed prices
 		if (!force && fnfEligibilityKey === customerName) {
 			return fnfEligibility.value;
 		}
@@ -1303,6 +1321,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		return eligibility;
 	}
 
+	//// Neoffice — not taken: upstream's price check before the payment window reads the draft its server priced again; ours opens on the draft's own totals
 	async function setCustomer(selectedCustomer) {
 		const previous = currentCustomerName();
 		customer.value = selectedCustomer;
@@ -1326,13 +1345,18 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			syncOneTimeContextForCurrentCustomer(),
 			refreshFriendsAndFamilyEligibility(true),
 		]);
+		//// Neoffice — not taken: upstream's price check before the payment window reads the draft its server priced again; ours opens on the draft's own totals
 		const emailBlock = fnfEmailBlockMessage(eligibility);
+		//// Neoffice — not taken: upstream's price check before the payment window reads the draft its server priced again; ours opens on the draft's own totals
 		if (emailBlock && currentCustomerName() !== previous) {
+			//// Neoffice — not taken: upstream's price check before the payment window reads the draft its server priced again; ours opens on the draft's own totals
 			showWarning(emailBlock);
 		}
 		if (eligibility?.eligible && currentCustomerName() !== previous) {
+			//// Neoffice — not taken: upstream's price check before the payment window reads the draft its server priced again; ours opens on the draft's own totals
 			showSuccess(
 				pickLocalizedMessage(eligibility.customerMessage, currentUiLocale()) ||
+					//// Neoffice — not taken: upstream's price check before the payment window reads the draft its server priced again; ours opens on the draft's own totals
 					__("Friends & Family customer — {0}% discount", [
 						String(eligibility.discountPercentage),
 					])
@@ -1420,6 +1444,20 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		showSuccess(__("{0} applied successfully", [discount.name]));
 	}
 
+	/**
+	 * The grand total a held cart charges when resumed, or null when it is not this one:
+	 * a hold keeps the lines and a line coupon, and offers re-apply their own order
+	 * discount, but an order-level coupon or a manual header discount is not kept, so
+	 * the draft list must sum the lines instead (review R1-m1).
+	 */
+	function resumableGrandTotal() {
+		if (isWholeCartCoupon(appliedCoupon.value)) return null;
+		//// Neoffice — the discount of a rule lives apart (ruleHeaderDiscount): what is left in additionalDiscount is typed by hand, and a rule set aside for this ticket or a shop code is not kept either
+		if ((Number(additionalDiscount.value) || 0) > 0 || bypassRuleDiscount.value) return null;
+		if (shopOrderDiscount.value > 0) return null;
+		return grandTotal.value;
+	}
+
 	//// restore draggable divider functionality in POS layout — 2aafa99
 	function removeDiscountFromCart() {
 		const hadFnfOverride = Boolean(fnfCouponOverride.value);
@@ -1437,10 +1475,32 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		if (hadFnfOverride) forceRefreshOffers();
 	}
 
+	/**
+	 * The server refused the cart's coupon at Checkout (Coupon Not Applicable, e.g. used
+	 * up by another cashier since it was applied, D-R3-08): drop it and re-price.
+	 * Returns whether a coupon was dropped.
+	 */
+	function dropRefusedCoupon() {
+		const coupon = appliedCoupon.value;
+		if (!coupon && !couponCode.value) return false;
+		if (isLineLevelCoupon(coupon)) {
+			clearCouponLines();
+			couponCode.value = null;
+		} else {
+			removeDiscount();
+		}
+		appliedCoupon.value = null;
+		fnfCouponOverride.value = null;
+		forceRefreshOffers();
+		return true;
+	}
+
 	/** Drop every F&F stamp in the cart (coupon won, program ended, customer changed…). */
+	//// Neoffice — not taken: what upstream's « Friends & Family » keeps under a coupon needs the answers of its recomputed prices
 	function stripAllFriendsAndFamily({ keepAnnotations = false } = {}) {
 		let changed = false;
 		for (const item of invoiceItems.value) {
+			//// Neoffice — not taken: what upstream's « Friends & Family » keeps under a coupon needs the answers of its recomputed prices
 			if (stripFnfLine(item)) {
 				changed = true;
 				recalculateItem(item);
@@ -1458,6 +1518,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	function applyFriendsAndFamilyOnlyResult(result) {
 		const lines = indexFnfLines(result);
 		invoiceItems.value.forEach((item, index) => {
+			//// Neoffice — not taken: what upstream's « Friends & Family » keeps under a coupon needs the answers of its recomputed prices
 			const line = lines.get(index);
 			if (line?.applies && !fnfCouponOverride.value) {
 				stampFnfLine(item, line);
@@ -1478,6 +1539,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	async function evaluateFriendsAndFamilyOnly(currentProfile, signal = null, generation = 0) {
 		const hasFnfLines = invoiceItems.value.some(isFnfLine);
 		const eligible = Boolean(fnfEligibility.value?.eligible);
+		//// Neoffice — not taken: what upstream's « Friends & Family » keeps under a coupon needs the answers of its recomputed prices
 		const method = promoApi.applyFriendsAndFamilyDiscount();
 
 		if (!method || invoiceItems.value.length === 0 || !friendsAndFamilyAllowed()) {
@@ -1501,6 +1563,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		if (!eligible && !hasFnfLines) return;
 
 		const payload = buildOfferEvaluationPayload(currentProfile);
+		//// Neoffice — not taken: what upstream's « Friends & Family » keeps under a coupon needs the answers of its recomputed prices
 		const response = await call(method, {
 			customer: payload.customer,
 			items: payload.items,
@@ -1508,6 +1571,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			pos_profile: posProfile.value || undefined,
 		});
 		if (signal?.aborted || (generation > 0 && generation < cartGeneration)) return;
+		//// Neoffice — not taken: what upstream's « Friends & Family » keeps under a coupon needs the answers of its recomputed prices
 
 		const result = normalizeFnfResult(response);
 		fnfResult.value = result?.eligible ? result : null;
@@ -1534,7 +1598,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				brand: item.brand,
 				qty: item.quantity,
 				uom: item.uom,
-				price_list_rate: item.price_list_rate || item.rate,
+				// At currency precision, as the invoice row sends it (a UOM change leaves 10/3)
+				price_list_rate: roundCurrency(item.price_list_rate || item.rate),
 				rate: item.rate,
 				amount: item.amount,
 				discount_percentage: pre.discount_percentage || 0,
@@ -1544,6 +1609,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				is_already_discounted: pre.is_already_discounted || 0,
 				discount_source: pre.discount_source || "",
 				coupon_code: "",
+				//// Neoffice — not taken: what upstream's « Friends & Family » keeps under a coupon needs the answers of its recomputed prices
 			};
 		});
 	}
@@ -1553,6 +1619,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		item.coupon_code = null;
 		item.coupon_fixed_discount = null;
 		item.coupon_percentage_cap = null;
+		//// Neoffice — not taken: what upstream's « Friends & Family » keeps under a coupon needs the answers of its recomputed prices
 		recalculateItem(item);
 	}
 
@@ -1586,15 +1653,18 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				percentage > 0 ? 0 : Number.parseFloat(update.discount_amount) || 0;
 			// A stacked line's discount includes what it already had, so the coupon % is no cap for it.
 			const stacked = Boolean(update.stacked);
+			//// Neoffice — not taken: what upstream's « Friends & Family » keeps under a coupon needs the answers of its recomputed prices
 			stashPreCouponDiscount(item);
 			item.discount_percentage = percentage;
 			item.discount_amount = fixedAmount;
 			item.coupon_fixed_discount = percentage > 0 ? null : fixedAmount;
+			//// Neoffice — not taken: what upstream's « Friends & Family » keeps under a coupon needs the answers of its recomputed prices
 			item.coupon_percentage_cap =
 				percentage > 0 || stacked ? null : couponPercentage || null;
 			item.discount_source = COUPON_DISCOUNT_SOURCE;
 			item.coupon_code = code;
 			recalculateItem(item);
+			//// Neoffice — not taken: what upstream's « Friends & Family » keeps under a coupon needs the answers of its recomputed prices
 			// The server names the coupon's own share coupon_only_discount (older builds: coupon_discount_amount)
 			const couponPart = Number.parseFloat(
 				update.coupon_only_discount ?? update.coupon_discount_amount
@@ -1602,7 +1672,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			total += Number.isFinite(couponPart) ? couponPart : item.discount_amount;
 		}
 		rebuildIncrementalCache();
-		return total;
+		return roundCurrency(total);
 	}
 
 	// Keep fixed coupon lines within their allocation after a local quantity/UOM change.
@@ -1685,13 +1755,16 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				company: usePOSShiftStore().currentProfile?.company,
 				pos_profile: posProfile.value || undefined,
 				items: JSON.stringify(buildCouponItemsPayload()),
+				//// Neoffice — not taken: what upstream's « Friends & Family » keeps under a coupon needs the answers of its recomputed prices
 			});
 			if (seq !== couponRevalidateSeq || appliedCoupon.value?.code !== coupon.code) return;
 
 			if (!result?.valid) {
+				//// Neoffice — not taken: what upstream's « Friends & Family » keeps under a coupon needs the answers of its recomputed prices
 				clearCouponLines();
 				couponCode.value = null;
 				appliedCoupon.value = null;
+				//// Neoffice — not taken: what upstream's « Friends & Family » keeps under a coupon needs the answers of its recomputed prices
 				showWarning(
 					__("Coupon {0} removed: {1}", [
 						coupon.code,
@@ -1833,6 +1906,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		const rawItems = withCarvedQtyRestored(toRaw(invoiceItems.value));
 
 		return {
+			//// Neoffice — ours: the offers are asked for the cart as the till shows it; not taken: what upstream's « Friends & Family » keeps under a coupon needs the answers of its recomputed prices
 			doctype: "Sales Invoice",
 			pos_profile: posProfile.value,
 			customer: customer.value?.name || customer.value || currentProfile?.customer,
@@ -1896,7 +1970,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 					menu_supplement: item.menu_supplement || 0,
 					//// Neoffice — the mark of a line sent ahead of its course (the kitchen prepares ahead) goes with it; the server keeps it only for a food line it would have sent ahead itself, and stamps the call alone (NeoResto lot 1, the service rhythm)
 					kds_ahead: item.kds_ahead ? 1 : 0,
-					price_list_rate: item.price_list_rate || item.rate,
+					// At currency precision, as the invoice row sends it (a UOM change leaves 10/3)
+					price_list_rate: roundCurrency(item.price_list_rate || item.rate),
 					discount_percentage: pre.discount_percentage || 0,
 					discount_amount: pre.discount_amount || 0,
 					//// Neoffice — a table's draft holds the fixed price of an offer to the cent, as the payment sends it (useInvoice.formatItemsForSubmission)
@@ -1905,6 +1980,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 					is_already_discounted: pre.is_already_discounted || 0,
 					discount_source: pre.discount_source || "",
 					coupon_code: "",
+					//// Neoffice — ours: the offers are asked for the cart as the till shows it; not taken: what upstream's « Friends & Family » keeps under a coupon needs the answers of its recomputed prices
 					item_group: item.item_group,
 					brand: item.brand,
 					amount: item.amount,
@@ -1991,6 +2067,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		// line applies. Without a block (ineligible customer) the server echoes
 		// the request lines back — an old F&F % must not survive as "manual".
 		const fnfLines = indexFnfLines(friendsAndFamily);
+		//// Neoffice — ours: the offers are asked for the cart as the till shows it; not taken: what upstream's « Friends & Family » keeps under a coupon needs the answers of its recomputed prices
 		const fnfSuppressed = Boolean(fnfCouponOverride.value);
 		fnfResult.value = friendsAndFamily?.eligible && !fnfSuppressed ? friendsAndFamily : null;
 
@@ -2022,7 +2099,9 @@ export const usePOSCartStore = defineStore("posCart", () => {
 					});
 				}
 				item.pricing_rules = normalizePricingRules(serverItem.pricing_rules);
+				//// Neoffice — ours: the offers are asked for the cart as the till shows it; not taken: what upstream's « Friends & Family » keeps under a coupon needs the answers of its recomputed prices
 				item.free_qty = Number.parseFloat(serverItem.free_qty) || 0;
+				//// Neoffice — ours: the offers are asked for the cart as the till shows it; not taken: what upstream's « Friends & Family » keeps under a coupon needs the answers of its recomputed prices
 				item.gwp_free_qty = Number.parseFloat(serverItem.gwp_free_qty) || 0;
 				item.is_accumulative_discount =
 					serverItem.discount_source === "accumulative_promotion" ? 1 : 0;
@@ -2233,6 +2312,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				offerProcessingState.value.error = null;
 
 				const invoiceData = buildOfferEvaluationPayload(currentProfile);
+				//// Neoffice — ours: an answer for a cart that changed meanwhile is thrown away whole (`sentHash`); upstream sorts its lines one by one
+				const sentHash = generateCartHash();
 				const offerNames = [...new Set([...existingCodes, offerCode])];
 
 				const response = await applyOffersResource.submit({
@@ -2242,6 +2323,15 @@ export const usePOSCartStore = defineStore("posCart", () => {
 
 				// Check if cancelled during API call
 				if (signal?.aborted) return;
+
+				// The cart changed while the request was in flight: the answer prices a cart
+				// that is gone, so it is dropped, as the auto pass drops a stale answer (I-1r).
+				if (generateCartHash() !== sentHash) {
+					showWarning(__("The cart changed while the offer was being applied. Please apply it again."));
+					offersDialogRef?.resetApplyingState();
+					result = false;
+					return;
+				}
 
 				//// Neoffice — headerDiscount added to the destructuring: the apply-offer path has to read the
 				//// transaction-rule amount back out of the response and push it into ruleHeaderDiscount, or
@@ -2317,6 +2407,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				});
 				appliedOffers.value = updatedEntries;
 				removedOfferSignatures.delete(offerCode);
+				//// Neoffice — ours: an answer for a cart that changed meanwhile is thrown away whole (`sentHash`); upstream sorts its lines one by one
 
 				offerProcessingState.value.lastProcessedAt = Date.now();
 
@@ -2483,6 +2574,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				offerProcessingState.value.error = null;
 
 				const invoiceData = buildOfferEvaluationPayload(currentProfile);
+				//// Neoffice — ours: an answer for a cart that changed meanwhile is thrown away whole (`sentHash`); upstream sorts its lines one by one
+				const sentHash = generateCartHash();
 
 				const response = await applyOffersResource.submit({
 					invoice_data: invoiceData,
@@ -2490,6 +2583,21 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				});
 
 				if (signal?.aborted) return;
+
+				// The cart changed while the request was in flight: the answer is dropped, and
+				// the offer comes off the list and off its lines (so it cannot stay on them, or
+				// come back offline); the next pass, the one the change queued, prices the cart
+				// with the offers left (I-1r, m-r2-1).
+				if (generateCartHash() !== sentHash) {
+					//// Neoffice — by our own helper: it takes the sale's header discount back too, and remembers the removal
+					takeBackTheOffers(appliedOffers.value.filter((entry) => entry.code === offerCode));
+					rememberRemovedOffers([{ code: offerCode }]);
+					offerProcessingState.value.lastCartHash = null;
+					debouncedProcessOffers();
+					offersDialogRef?.resetApplyingState();
+					result = true;
+					return;
+				}
 
 				//// Neoffice — parseOfferResponse now also returns the server's header discount
 				//// (discount_amount / apply_discount_on), which upstream's response shape ignored
@@ -2543,6 +2651,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	 * @returns {boolean} True if any offers were removed
 	 */
 	async function reapplyOffer(currentProfile, signal = null) {
+		//// Neoffice — ours: the pass runs inside the offers' queue, so two of them never cross
 		const run = async (activeSignal) => {
 			// Clear offers if cart is empty
 			if (invoiceItems.value.length === 0 && appliedOffers.value.length) {
@@ -2552,14 +2661,17 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				return true;
 			}
 
+			//// Neoffice — ours: the pass runs inside the offers' queue, so two of them never cross
 			// Only validate if there are applied offers
 			if (appliedOffers.value.length === 0 || invoiceItems.value.length === 0) {
 				return false;
 			}
 
+			//// Neoffice — ours: the pass runs inside the offers' queue, so two of them never cross
 			// Check if operation was cancelled
 			if (activeSignal?.aborted) return false;
 
+			//// Neoffice — ours: the pass runs inside the offers' queue, so two of them never cross
 			try {
 				// Build current cart snapshot for validation
 				const cartSnapshot = buildCartSnapshot();
@@ -2581,7 +2693,9 @@ export const usePOSCartStore = defineStore("posCart", () => {
 						});
 					}
 				}
+				//// Neoffice — ours: the pass runs inside the offers' queue, so two of them never cross
 
+				//// Neoffice — ours: the pass runs inside the offers' queue, so two of them never cross
 				// Check for cancellation
 				if (activeSignal?.aborted) return false;
 
@@ -2610,6 +2724,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 							selected_offers: validOfferCodes,
 						});
 
+						//// Neoffice — ours: the pass runs inside the offers' queue, so two of them never cross
 						if (activeSignal?.aborted || generateCartHash() !== sentHash) return false;
 
 						const {
@@ -2633,6 +2748,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 						offerProcessingState.value.lastProcessedAt = Date.now();
 					}
 
+					//// Neoffice — ours: the pass runs inside the offers' queue, so two of them never cross
 					// Wait for Vue to update before showing toast
 					await nextTick();
 
@@ -2640,6 +2756,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 					rememberRemovedOffers(invalidOffers);
 					return true;
 				}
+				//// Neoffice — ours: the pass runs inside the offers' queue, so two of them never cross
 				return false;
 			} catch (error) {
 				if (activeSignal?.aborted) return false;
@@ -2649,10 +2766,12 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			}
 		};
 
+		//// Neoffice — ours: the pass runs inside the offers' queue, so two of them never cross
 		if (signal) {
 			return await run(signal);
 		}
 
+		//// Neoffice — ours: the pass runs inside the offers' queue, so two of them never cross
 		debouncedProcessOffers.cancel();
 		let removed = false;
 		await offerQueue.enqueue(async (queuedSignal) => {
@@ -2664,6 +2783,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			} finally {
 				offerProcessingState.value.isProcessing = false;
 			}
+			//// Neoffice — ours: the pass runs inside the offers' queue, so two of them never cross
 		});
 		return removed;
 	}
@@ -2754,6 +2874,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			);
 
 			if (newOffers.length === 0) {
+				//// Neoffice — ours: without the network the shop's offers and the hand discounts are worked out here too
 				return;
 			}
 
@@ -3017,6 +3138,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				item.pricing_rules = others;
 				continue;
 			}
+			//// Neoffice — ours: without the network the shop's offers and the hand discounts are worked out here too
 			if (item.is_rate_manually_edited !== 1) item.rate = item.price_list_rate || item.rate;
 			Object.assign(item, { discount_percentage: 0, discount_amount: 0, discount_source: "", is_already_discounted: 0, pricing_rules: [] });
 			recalculateItem(item);
@@ -3068,6 +3190,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	function applyOfflinePriceDiscount(offer, eligibleItems) {
 		const strategy = getStrategyForOffer(offer);
 		if (strategy) {
+			//// Neoffice — ours: without the network the shop's offers and the hand discounts are worked out here too
 			return strategy.apply(offer, eligibleItems, { recalculateItem });
 		}
 
@@ -3077,6 +3200,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		const rate = Number.parseFloat(offer.rate) || 0;
 
 		let applied = false;
+		//// Neoffice — ours: without the network the shop's offers and the hand discounts are worked out here too
 
 		for (const item of eligibleItems) {
 			const stacks =
@@ -3146,6 +3270,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		return applied;
 	}
 
+	//// Neoffice — ours: without the network the shop's offers and the hand discounts are worked out here too
 	/**
 	 * Apply free item (product discount) offer offline
 	 * Handles: same_item (free item = purchased item) or specific free_item
@@ -3778,8 +3903,11 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			if (updates.discount_percentage !== undefined && !packageKeeps && !isFnf)
 				cartItem.discount_percentage = updates.discount_percentage;
 			//// Neoffice — the amount and the price the same way (G11, the audit of 18.11).
-			if (updates.discount_amount !== undefined && !packageKeeps && !isFnf)
+			if (updates.discount_amount !== undefined && !packageKeeps && !isFnf) {
 				cartItem.discount_amount = updates.discount_amount;
+				// What the cashier typed is the request, even the figure the line showed (G8).
+				cartItem._unit_discount_amount = null;
+			}
 			//// Neoffice — idem: a line a package pays keeps its price.
 			if (updates.rate !== undefined && !packageKeeps) cartItem.rate = updates.rate;
 			//// Neoffice — a gift card is sold as a zero-price line whose amount the cashier types in, so
@@ -4042,6 +4170,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		// Skip offer processing if POS Profile has ignore_pricing_rule enabled
 		const shiftStore = usePOSShiftStore();
 		if (shiftStore.currentProfile?.ignore_pricing_rule) {
+			//// Neoffice — ours: an answer for a cart that changed meanwhile is thrown away whole (`sentHash`); upstream sorts its lines one by one
 			return;
 		}
 
@@ -4084,6 +4213,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		// Update offer snapshot for eligibility checking
 		syncOfferSnapshot();
 
+		//// Neoffice — ours: an answer for a cart that changed meanwhile is thrown away whole (`sentHash`); upstream sorts its lines one by one
 		// === OFFLINE MODE ===
 		// When offline, use cached offers and apply discounts client-side
 		if (offlineState.isOffline) {
@@ -4167,6 +4297,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				}
 			} else if (combinedCodes.length > 0) {
 				const invoiceData = buildOfferEvaluationPayload(currentProfile);
+				//// Neoffice — ours: an answer for a cart that changed meanwhile is thrown away whole (`sentHash`); upstream sorts its lines one by one
 				const response = await applyOffersResource.submit({
 					invoice_data: invoiceData,
 					selected_offers: combinedCodes,
@@ -4440,6 +4571,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		}
 	};
 
+	//// Neoffice — not taken: upstream's « Create Only Sales Order » goes with its recomputed prices
 	// Watch for ANY cart changes that might affect offer eligibility
 	// This includes: items, quantities, customer, subtotal, etc.
 	watch(
@@ -4509,9 +4641,11 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		}
 	);
 
+	//// Neoffice — not taken: it serves functions of upstream's that are not here
 	// Re-check a whole-cart coupon for the new customer; say why when it is dropped
 	watch(
 		() => customer.value?.name || customer.value || null,
+		//// Neoffice — not taken: it serves functions of upstream's that are not here
 		async (name, oldName) => {
 			const coupon = appliedCoupon.value;
 			if (!coupon || isLineLevelCoupon(coupon) || name === oldName) return;
@@ -4536,8 +4670,10 @@ export const usePOSCartStore = defineStore("posCart", () => {
 					coupon.code,
 					result.message || __("Cart no longer meets requirements"),
 				])
+				//// Neoffice — not taken: upstream keeps the open cart in the browser and prices it again; ours holds a cart as a draft or on its table. not taken: upstream's price check before the payment window reads the draft its server priced again; ours opens on the draft's own totals
 			);
 		}
+		//// Neoffice — not taken: upstream keeps the open cart in the browser and prices it again; ours holds a cart as a draft or on its table. not taken: upstream's price check before the payment window reads the draft its server priced again; ours opens on the draft's own totals
 	);
 
 	// Additional watcher for applied offers changes (to handle removal edge cases)
@@ -4609,6 +4745,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		fnfEligibility, // PN-130: F&F eligibility of the current customer
 		fnfResult, // PN-130: last server F&F decision for the cart
 		fnfCouponOverride, // PN-130: coupon that replaced F&F, if any
+		//// Neoffice — not taken: it serves functions of upstream's that are not here
 
 		// Computed
 		itemCount,
@@ -4616,6 +4753,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		hasCustomer,
 		isProcessingOffers, // True when any offer operation is in progress
 		isSubmitting, // True when invoice submission is in progress (mutex protected)
+		//// Neoffice — not taken: it serves functions of upstream's that are not here
 
 		// Actions
 		addItem,
@@ -4639,6 +4777,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		setPendingItem,
 		clearPendingItem,
 		loadTaxRules,
+		//// Neoffice — not taken: it serves functions of upstream's that are not here
+		taxRulesNeedReload,
 		setTaxInclusive,
 		submitInvoice,
 		begunCheckout, //// Neoffice — see useInvoice
@@ -4649,6 +4789,9 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		setPosOpeningShift,
 		applyDiscountToCart,
 		removeDiscountFromCart,
+		dropRefusedCoupon,
+		//// Neoffice — not taken: it serves functions of upstream's that are not here
+		resumableGrandTotal,
 		buildCouponItemsPayload,
 		restoreLineCoupon,
 		applyOffer,
@@ -4667,6 +4810,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		// Sales Order feature
 		targetDoctype,
 		setTargetDoctype,
+		//// Neoffice — not taken: it serves functions of upstream's that are not here
 		createSalesOrder,
 		deliveryDate,
 		setDeliveryDate,

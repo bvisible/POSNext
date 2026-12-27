@@ -15,6 +15,8 @@ from frappe.utils import (  # //// Neoffice — getdate: the price in force toda
 from pos_next import article_search  # //// Neoffice — an article is found in every way it is written (asked on 25.12.2026)
 from pos_next import system_records  # //// Neoffice — the articles the site keeps for itself (asked on 26.12.2026)
 from pos_next.api.items import _get_pos_profile_allowed_item_groups
+from pos_next.api.security import ensure_desk_user
+from pos_next.utils import validate_pos_profile_access as _validate_pos_profile_access
 
 # //// Neoffice — what an article is called, costs and is allowed to be read
 from pos_next.restaurant import item_prices, item_references, item_texts, permissions
@@ -50,27 +52,10 @@ SAFE_IMAGE_PREFIXES = ("/", "http://", "https://")
 LOCAL_FILE_PREFIXES = ("/files/", "/private/files/")
 
 
-def _validate_pos_profile_access(pos_profile: str) -> None:
-	"""Ensure the session user may act through this POS Profile.
-
-	Every endpoint here scopes what the caller can read or change to the
-	profile's allowed item groups, so an unvalidated profile name would let a
-	caller pick any profile — including one with no group restriction at all,
-	which disables the scoping entirely. Mirrors the check used in
-	`api/invoices.py` and `api/credit_sales.py`.
-	"""
-	if not pos_profile:
-		frappe.throw(_("POS Profile is required"))
-
-	is_assigned = frappe.db.exists("POS Profile User", {"parent": pos_profile, "user": frappe.session.user})
-	# Users who can administer POS Profiles are not constrained by them.
-	if not is_assigned and not frappe.has_permission("POS Profile", "write"):
-		frappe.throw(_("You don't have access to this POS Profile"))
-
-
 @frappe.whitelist()
 def get_product_management_permissions() -> dict:
 	"""Return permissions required to show and use POS Product Management."""
+	ensure_desk_user()
 	can_read_item = frappe.has_permission("Item", "read")
 	can_create_item = frappe.has_permission("Item", "create")
 	can_write_item = frappe.has_permission("Item", "write")
@@ -107,6 +92,7 @@ def get_product_image_settings() -> dict:
 	Hardcoding these client-side lets the picker accept a file the server will
 	then reject, so they are read rather than assumed.
 	"""
+	ensure_desk_user()
 	allowed = cstr(frappe.get_system_settings("allowed_file_extensions") or "").strip()
 
 	if allowed:
@@ -128,6 +114,7 @@ def get_product_image_settings() -> dict:
 @frappe.whitelist()
 def get_item_groups(pos_profile: str) -> list:
 	"""Get leaf item groups allowed for product management in this POS Profile."""
+	ensure_desk_user()
 	if not frappe.has_permission("Item", "read"):
 		frappe.throw(_("Not permitted to read Item"))
 
@@ -156,6 +143,7 @@ def get_products(
 	limit: int = DEFAULT_PAGE_LENGTH,
 ) -> list:
 	"""Get products for management"""
+	ensure_desk_user()
 	if not frappe.has_permission("Item", "read"):
 		frappe.throw(_("Not permitted to read Item"))
 
@@ -335,6 +323,7 @@ def get_product_texts(item_code: str | None = None) -> dict:
 @frappe.whitelist(methods=["POST"])
 def save_product(pos_profile: str, data: str) -> dict:
 	"""Create or update a product for POS"""
+	ensure_desk_user()
 	data = json.loads(data)
 	item_name = (data.get("item_name") or "").strip()
 	item_group = (data.get("item_group") or "").strip()
@@ -459,6 +448,7 @@ def save_product(pos_profile: str, data: str) -> dict:
 @frappe.whitelist()
 def update_product_image(pos_profile: str, item_code: str, file_url: str) -> dict:
 	"""Update only the image, enforcing the same profile boundary as product saves."""
+	ensure_desk_user()
 	_validate_pos_profile_access(pos_profile)
 	item = frappe.get_doc("Item", item_code)
 	system_records.refuse_a_change_of_the_article(item)  # //// Neoffice — see `get_products`

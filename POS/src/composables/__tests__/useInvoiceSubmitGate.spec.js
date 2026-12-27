@@ -1,3 +1,4 @@
+//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -20,23 +21,29 @@ vi.mock("frappe-ui", () => ({
 		};
 	},
 	call: vi.fn(),
+	//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 }));
 vi.mock("@/utils/apiWrapper", () => ({ call: (...args) => call(...args) }));
 vi.mock("@/utils/offline", () => ({
 	isOffline: () => offline.value,
 	getCachedItem: vi.fn(),
+	//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 }));
 vi.mock("@/stores/serialNumber", () => ({
 	useSerialNumberStore: () => ({ returnSerials: vi.fn() }),
+	//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 }));
 
+//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 const { useInvoice } = await import("../useInvoice");
 const { checkoutAttempts } = await import("@/utils/checkoutAttempts");
 
+//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 const DRAFT = { name: "ACC-SINV-DRAFT", docstatus: 0 };
 const SUBMITTED = { name: "ACC-SINV-1", status: 1, grand_total: 20, paid_amount: 20 };
 
 function newInvoiceWithCart() {
+	//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 	const invoice = useInvoice();
 	invoice.posProfile.value = "P1";
 	invoice.customer.value = { name: "C1", customer_name: "C1" };
@@ -50,15 +57,18 @@ function newInvoiceWithCart() {
 			uom: "Nos",
 			warehouse: "W1",
 		},
+		//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 	];
 	invoice.payments.value = [{ mode_of_payment: "Cash", amount: 20, type: "Cash" }];
 	return invoice;
 }
 
+//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 const submitCalls = () => resources["pos_next.api.invoices.submit_invoice"].mock.calls;
 const requestIdOf = (callArgs) =>
 	JSON.parse(callArgs[0].data ? JSON.stringify(callArgs[0].data) : "{}").client_request_id;
 
+//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 // A failure with no answer from the server makes the screen ask the server whether the sale exists.
 // The server has no such sale, so the checkout ends with the original error and the cart stays.
 const failsUnresolved = async (invoice, error) => {
@@ -81,14 +91,17 @@ describe("useInvoice submit gate and timeout recovery", () => {
 	});
 
 	afterEach(() => {
+		//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 		vi.useRealTimers();
 	});
 
 	it("a double-click is dropped, not re-run against the cleared cart", async () => {
+		//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 		let finish;
 		resources["pos_next.api.invoices.submit_invoice"] = vi.fn(
 			() =>
 				new Promise((resolve) => {
+					//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 					finish = () => resolve(SUBMITTED);
 				})
 		);
@@ -127,10 +140,12 @@ describe("useInvoice submit gate and timeout recovery", () => {
 		call.mockResolvedValue({ synced: true, sales_invoice: "ACC-SINV-1", invoice: SUBMITTED });
 		const invoice = newInvoiceWithCart();
 
+		//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 		const pending = invoice.submitInvoice();
 		await vi.advanceTimersByTimeAsync(60000);
 		const result = await pending;
 
+		//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 		expect(result).toEqual(SUBMITTED);
 		expect(call).toHaveBeenCalledWith("pos_next.api.invoices.check_offline_invoice_synced", {
 			offline_id: expect.stringMatching(/^pos_online_/),
@@ -139,6 +154,7 @@ describe("useInvoice submit gate and timeout recovery", () => {
 		expect(invoice.isSubmitting.value).toBe(false);
 	});
 
+	//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 	it("when the sale is not found, keeps the cart and a retry reuses the same key", async () => {
 		resources["pos_next.api.invoices.submit_invoice"] = vi.fn(() => new Promise(() => {}));
 		call.mockResolvedValue({ synced: false });
@@ -166,6 +182,7 @@ describe("useInvoice submit gate and timeout recovery", () => {
 	});
 
 	it("an abandoned first request finishing later does not wipe a new cart", async () => {
+		//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 		let finishFirst;
 		resources["pos_next.api.invoices.submit_invoice"] = vi
 			.fn()
@@ -193,8 +210,10 @@ describe("useInvoice submit gate and timeout recovery", () => {
 
 describe("useInvoice deadlock retry", () => {
 	const deadlock = () =>
+		//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 		Object.assign(new Error("Internal Server Error"), { exc_type: "QueryDeadlockError" });
 
+	//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 	beforeEach(() => {
 		setActivePinia(createPinia());
 		useInvoice().resetInvoice();
@@ -206,6 +225,7 @@ describe("useInvoice deadlock retry", () => {
 	});
 
 	afterEach(() => {
+		//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 		vi.useRealTimers();
 	});
 
@@ -213,12 +233,15 @@ describe("useInvoice deadlock retry", () => {
 		resources["pos_next.api.invoices.submit_invoice"] = vi
 			.fn()
 			.mockRejectedValueOnce(deadlock())
+			//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 			.mockResolvedValue(SUBMITTED);
 		const invoice = newInvoiceWithCart();
 
+		//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 		const pending = invoice.submitInvoice();
 		await vi.advanceTimersByTimeAsync(2000);
 
+		//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 		expect(await pending).toEqual(SUBMITTED);
 		expect(submitCalls()).toHaveLength(2);
 		expect(requestIdOf(submitCalls()[1])).toBe(requestIdOf(submitCalls()[0]));
@@ -226,21 +249,26 @@ describe("useInvoice deadlock retry", () => {
 		expect(invoice.invoiceItems.value).toHaveLength(0);
 	});
 
+	//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 	it("a deadlock while creating the draft is retried too", async () => {
 		resources["pos_next.api.invoices.update_invoice"] = vi
 			.fn()
 			.mockRejectedValueOnce(deadlock())
+			//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 			.mockResolvedValue(DRAFT);
 		const invoice = newInvoiceWithCart();
 
+		//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 		const pending = invoice.submitInvoice();
 		await vi.advanceTimersByTimeAsync(2000);
 
+		//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 		expect(await pending).toEqual(SUBMITTED);
 		expect(resources["pos_next.api.invoices.update_invoice"]).toHaveBeenCalledTimes(2);
 	});
 
 	it("keeps failing deadlocks visible after 3 attempts and keeps the cart", async () => {
+		//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 		resources["pos_next.api.invoices.submit_invoice"] = vi.fn().mockRejectedValue(deadlock());
 		const invoice = newInvoiceWithCart();
 
@@ -261,10 +289,12 @@ describe("useInvoice deadlock retry", () => {
 		call.mockResolvedValue({ synced: false });
 		resources["pos_next.api.invoices.submit_invoice"] = vi
 			.fn()
+			//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 			.mockRejectedValueOnce(networkError)
 			.mockResolvedValue(SUBMITTED);
 		const invoice = newInvoiceWithCart();
 
+		//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 		const pending = invoice.submitInvoice();
 		pending.catch(() => {});
 		await vi.advanceTimersByTimeAsync(4 * 2500); // the server is asked, and has no sale
@@ -273,13 +303,16 @@ describe("useInvoice deadlock retry", () => {
 		expect(invoice.invoiceItems.value).toHaveLength(1); // cart intact
 		expect(invoice.isSubmitting.value).toBe(false);
 
+		//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 		expect(await invoice.submitInvoice()).toEqual(SUBMITTED); // the cashier presses pay again
 		expect(requestIdOf(submitCalls()[1])).toBe(requestIdOf(submitCalls()[0]));
 	});
 
+	//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 	it("a second click while a deadlock retry is waiting is dropped, not sent", async () => {
 		resources["pos_next.api.invoices.submit_invoice"] = vi
 			.fn()
+			//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 			.mockRejectedValueOnce(deadlock())
 			.mockResolvedValue(SUBMITTED);
 		const invoice = newInvoiceWithCart();
@@ -652,6 +685,7 @@ describe("useInvoice clearing the cart ends the checkout in progress", () => {
 		const netError = new Error("Failed to fetch");
 		resources["pos_next.api.invoices.submit_invoice"] = vi
 			.fn()
+			//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 			.mockRejectedValueOnce(netError)
 			.mockResolvedValue(SUBMITTED);
 		const invoice = newInvoiceWithCart();
@@ -705,6 +739,7 @@ describe("useInvoice remembers sales whose outcome is unknown", () => {
 	const unsettled = async () => (await checkoutAttempts.list("P1")).map((a) => a.key);
 
 	beforeEach(async () => {
+		//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 		setActivePinia(createPinia());
 		useInvoice().resetInvoice();
 		vi.useFakeTimers();
@@ -823,6 +858,7 @@ describe("useInvoice remembers sales whose outcome is unknown", () => {
 			const invoice = newInvoiceWithCart();
 			await expect(invoice.submitInvoice()).rejects.toBe(error);
 		}
+		//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 
 		expect(await unsettled()).toEqual([]);
 	});
@@ -943,6 +979,7 @@ describe("useInvoice an edited cart meets a sale that already exists", () => {
 		const netError = new Error("Failed to fetch");
 		resources["pos_next.api.invoices.submit_invoice"] = vi
 			.fn()
+			//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 			.mockRejectedValueOnce(netError)
 			.mockResolvedValue(DUPLICATE(25)); // the server's total differs (rounding, taxes)
 		const invoice = newInvoiceWithCart();
@@ -984,6 +1021,7 @@ describe("useInvoice an edited cart meets a sale that already exists", () => {
 	it("the recovery check finding the sale for an unchanged cart finishes it as before", async () => {
 		resources["pos_next.api.invoices.submit_invoice"] = vi
 			.fn()
+			//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 			.mockRejectedValue(new Error("Failed to fetch"));
 		call.mockResolvedValue({
 			synced: true,
@@ -1030,6 +1068,7 @@ describe("useInvoice draft key", () => {
 		const netError = new Error("Failed to fetch");
 		resources["pos_next.api.invoices.submit_invoice"] = vi
 			.fn()
+			//// Neoffice — ours: the same trials, against our payment (the draft, then its name, and the sale asked by its request key, #2296)
 			.mockRejectedValueOnce(netError)
 			.mockResolvedValue(SUBMITTED);
 		const invoice = newInvoiceWithCart();

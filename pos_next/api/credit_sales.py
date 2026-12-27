@@ -13,8 +13,8 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, get_datetime, nowdate, today
 
+from pos_next.api.security import ensure_desk_user, ensure_pos_user, is_pos_supervisor
 from pos_next.utils import cancel_or_undo  # //// Neoffice — #951
-
 # Invoices whose negative outstanding counts as customer credit. Linked returns
 # with update_outstanding_for_self = 0 are excluded: their credit is on the original invoice.
 CUSTOMER_CREDIT_OR_FILTERS = {
@@ -124,6 +124,7 @@ def get_customer_balance(customer: str | None, company: str | None = None):
 			'net_balance': float (positive = customer owes, negative = customer has credit)
 		}
 	"""
+	ensure_desk_user()
 	# //// Neoffice — a customer's outstanding balance, for the till (PaymentDialog): only the till's
 	# //// users may call it (cash_entry.require_till_user).
 	from pos_next.api.cash_entry import require_till_user
@@ -131,6 +132,7 @@ def get_customer_balance(customer: str | None, company: str | None = None):
 	require_till_user()
 	if not customer:
 		frappe.throw(_("Customer is required"))
+	frappe.has_permission("Customer", "read", customer, throw=True)
 
 	# //// Neoffice — the balance of the companies the caller is bound to, if he is (maintenance#2838): a company he names
 	# //// outside them is refused, and with none named the invoices of the others are left out.
@@ -226,6 +228,7 @@ def get_available_credit(customer: str | None, company: str | None, pos_profile=
 	Returns:
 		list: Available credit sources with amounts and modified timestamps
 	"""
+	ensure_desk_user()
 	# //// Neoffice — a customer's credit notes and advances, for the till (PaymentDialog): only the
 	# //// till's users may call it (cash_entry.require_till_user).
 	from pos_next.api.cash_entry import require_till_user
@@ -233,6 +236,7 @@ def get_available_credit(customer: str | None, company: str | None, pos_profile=
 	require_till_user(pos_profile)
 	if not customer:
 		frappe.throw(_("Customer is required"))
+	frappe.has_permission("Customer", "read", customer, throw=True)
 
 	if not company:
 		frappe.throw(_("Company is required"))
@@ -318,6 +322,7 @@ def redeem_customer_credit(invoice_name: str | None, customer_credit_dict):
 	Returns:
 		list: Created journal entry names
 	"""
+	ensure_desk_user()
 	import json
 
 	if isinstance(customer_credit_dict, str):
@@ -331,6 +336,10 @@ def redeem_customer_credit(invoice_name: str | None, customer_credit_dict):
 
 	# Get invoice document
 	invoice_doc = frappe.get_doc("Sales Invoice", invoice_name)
+	if invoice_doc.get("pos_profile"):
+		ensure_pos_user(invoice_doc.pos_profile)
+	if not is_pos_supervisor() and not frappe.has_permission("Sales Invoice", "write", invoice_name):
+		frappe.throw(_("You don't have permission to redeem credit on this invoice"), frappe.PermissionError)
 
 	# //// Neoffice — only an account that may work at the invoice's till (cash_entry.require_till_access).
 	from pos_next.api.cash_entry import require_till_access
@@ -785,13 +794,7 @@ def get_credit_sale_summary(pos_profile):
 	Returns:
 		dict: Summary statistics
 	"""
-	# //// Neoffice — a till's credit sales figures: one of the till's endpoints (nothing in the app calls
-	# //// it), so only the till's users may call it (cash_entry.require_till_user).
-	from pos_next.api.cash_entry import require_till_user
-
-	require_till_user(pos_profile)
-	if not pos_profile:
-		frappe.throw(_("POS Profile is required"))
+	ensure_pos_user(pos_profile)
 
 	# Get credit sales (outstanding > 0)
 	summary = frappe.db.sql(
@@ -825,23 +828,13 @@ def get_credit_invoices(pos_profile: str | None, limit=100):
 
 	Args:
 		pos_profile: POS Profile name
-		limit: Maximum number of invoices to return
+		limit: Maximum number of invoices to return (clamped to 1..100)
 
 	Returns:
 		list: Credit sale invoices
 	"""
-	if not pos_profile:
-		frappe.throw(_("POS Profile is required"))
-
-	# Check if user has access to this POS Profile
-	has_access = frappe.db.exists("POS Profile User", {"parent": pos_profile, "user": frappe.session.user})
-
-	if not has_access and not frappe.has_permission("Sales Invoice", "read"):
-		frappe.throw(_("You don't have access to this POS Profile"))
-	# //// Neoffice — the till of a company the caller is bound to, if he is (maintenance#2838)
-	from pos_next.api.cash_entry import require_bound_company
-
-	require_bound_company(frappe.db.get_value("POS Profile", pos_profile, "company"))
+	ensure_pos_user(pos_profile)
+	limit = min(max(cint(limit) or 100, 1), 100)
 
 	# Query for credit invoices
 	invoices = frappe.db.sql(

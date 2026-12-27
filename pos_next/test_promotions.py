@@ -802,6 +802,7 @@ class TestPromotions(FrappeTestCase):
 		self.assertEqual(final.status, "Paid")
 		self.assertAlmostEqual(flt(final.grand_total), 0, places=2)
 		self.assertAlmostEqual(flt(final.items[0].rate), 0, places=2)
+	# //// Neoffice — ours: a line brought to zero by an offer stays a paid line, without the offer's name (its discount fields carry it)
 
 	def test_discount_equal_to_price(self):
 		"""Discount Amount = price — final rate goes to 0 cleanly."""
@@ -819,6 +820,7 @@ class TestPromotions(FrappeTestCase):
 
 		self.assertEqual(final.status, "Paid")
 		self.assertAlmostEqual(flt(final.grand_total), 0, places=2)
+	# //// Neoffice — ours: a line brought to zero by an offer stays a paid line, without the offer's name (its discount fields carry it)
 
 	def test_multi_qty_percentage(self):
 		"""Discount Percentage with qty > 1: total discount must scale."""
@@ -926,6 +928,7 @@ class TestPromotions(FrappeTestCase):
 		self.assertAlmostEqual(flt(final.items[0].discount_percentage), 15, places=2)
 		self.assertAlmostEqual(flt(final.items[0].discount_amount), 7.5, places=2)
 		self.assertAlmostEqual(flt(final.items[0].rate), 42.5, places=2)
+		# //// Neoffice — ours: a line brought to zero by an offer stays a paid line, without the offer's name (its discount fields carry it)
 		# POS Next clears item.pricing_rules pre-save to avoid the ERPNext
 		# removal branch; the rule is still effectively applied via the
 		# discount fields.

@@ -16,7 +16,7 @@ import { keepWhatWasPaidTwice } from "./moneyToGiveBack";
 import { takeInHand } from "./saleInHand";
 //// Neoffice — the rules of the cash movements, for the expenses paid from the same drawer: whose they are, what is a refusal, what is only a session that ended (25.12.2026)
 import { isRefusal as isRefusalOfTheMoney, isSessionEnded, receiptError, sessionUserId } from "./cashMovements";
-import { generateOfflineExpenseId, generateOfflineId } from "./uuid";
+import { generateOfflineExpenseId, generateOfflineId, queuedOfflineId } from "./uuid";
 //// Neoffice — see deleteOfflineExpense
 import { whyNotHersToDelete, whyNotHerSale } from "./whoseExpense";
 //// Neoffice — a till never comes back online across the border of a training (utils/trainingBorder.js).
@@ -105,9 +105,15 @@ export const saveOfflineInvoice = async (invoiceData) => {
 
 	// Clean data (remove reactive properties) and add offline_id
 	const cleanData = JSON.parse(JSON.stringify(invoiceData));
-	//// Neoffice — a payment the network left in the middle comes with the key it had begun with: the site may have booked it (24.12.2026)
-	const offlineId = cleanData.offline_id || generateOfflineId();
+	const offlineId = queuedOfflineId(cleanData);
 	cleanData.offline_id = offlineId;
+
+	// The same cart paid again (a restored cart, Ruling 136 (d)): it is already queued.
+	const existing = await db.invoice_queue.where("offline_id").equals(offlineId).first();
+	if (existing) {
+		log.info("Invoice already in the offline queue", { offline_id: offlineId });
+		return { success: true, id: existing.id, offline_id: offlineId, duplicate: true };
+	}
 
 	const id = await db.invoice_queue.add({
 		offline_id: offlineId,

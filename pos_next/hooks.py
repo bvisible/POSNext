@@ -279,6 +279,7 @@ fixtures = [
 	# //// migrate whatever these filters say, and a Custom DocPerm fixture either freezes a doctype
 	# //// on the author's snapshot or lands next to a site's own rules as duplicates. The cashier's
 	# //// rules are granted by install.grant_cashier_permissions() from setup/custom_docperm.json.
+	# //// Neither upstream's Role Profile « POSNext Cashier »: it gives a till's account the role Customer, which is the portal's (contract: no Role Profile fixture).
 	{"dt": "Menu Badge"},
 	{"dt": "Menu Design Template"},
 ]
@@ -288,6 +289,9 @@ fixtures = [
 
 # before_install = "pos_next.install.before_install"
 after_install = "pos_next.install.after_install"
+# Version gate: stops a migrate when a companion app is too old (runs on every migrate).
+# //// Neoffice — upstream's three other steps go with its Custom DocPerm and Role Profile fixtures, which we do not take (see `fixtures` above)
+before_migrate = ["pos_next.integrations.contract_gate.before_migrate"]
 # //// Neoffice — a second step after the first: the cards of buttons of NeoResto's page (neoresto.after_migrate), which needs the
 # //// page install.after_migrate makes. A list: Frappe runs them in this order.
 after_migrate = ["pos_next.install.after_migrate", "pos_next.restaurant.neoresto.after_migrate"]
@@ -448,6 +452,9 @@ doc_events = {
 			# //// Neoffice — a payment in another currency is one the session can take, at a rate it had (asked on 2026-12-21).
 			"pos_next.currency_payments.write_the_payments",
 		],
+		# //// Neoffice — upstream (develop 74d22c81) adds check_one_time_offers here, which refuses a sale already paid when its customer has used a
+		# //// one-time offer meanwhile (a sale made without network, a second till). Ours is recorded and never refused: the money is in the drawer.
+		# //// Nor its POS Coupon counters on submit and cancel: our coupons are ERPNext's Coupon Code, counted by update_coupon_usage_on_submit below.
 		"before_submit": "pos_next.authorization.gate.enforce_document",
 		# //// Neoffice — before_cancel became a list: the return whose money the customer has spent is not cancelled (26.12.2026, pos_next/spent_returns.py).
 		"before_cancel": [
@@ -749,6 +756,9 @@ has_permission = {
 	# //// Neoffice — the same for one shift opened by its name, and for cancelling or amending it (pos_next.shift_permissions)
 	"POS Opening Shift": "pos_next.shift_permissions.may_work_on_shift",
 	"POS Closing Shift": "pos_next.shift_permissions.may_work_on_shift",
+	# //// Neoffice — upstream's own entry (develop 74d22c81), in our dict: it assigns `has_permission` a second time, which would drop the three rules above
+	# POS Settings rows are per POS Profile: write only on the profiles a user works in.
+	"POS Settings": "pos_next.pos_next.doctype.pos_settings.pos_settings.has_permission",
 }
 
 # auth_hooks = [
@@ -846,6 +856,8 @@ pos_next_customer_prepare = []
 pos_next_customer_after_insert = []
 pos_next_customer_after_update = []
 pos_next_customer_resolve_existing = []
+pos_next_email_otp_providers = ["pos_next.integrations.otp_frappe_email.get_provider"]
+pos_next_customer_benefit_providers = []
 
 
 website_route_rules = [

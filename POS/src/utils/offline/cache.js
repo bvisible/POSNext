@@ -179,9 +179,11 @@ export const cacheItemsFromServer = async (posProfile) => {
 	}
 };
 
+//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 // Load customers from server (returns data for worker to cache)
 export const cacheCustomersFromServer = async (posProfile) => {
 	try {
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 		console.log("Fetching customers from server...");
 
 		const response = await call("pos_next.api.customers.get_customers", {
@@ -193,6 +195,7 @@ export const cacheCustomersFromServer = async (posProfile) => {
 			limit: 0, // Get all customers
 		});
 
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 		if (response.message && Array.isArray(response.message)) {
 			const customers = response.message;
 
@@ -200,6 +203,7 @@ export const cacheCustomersFromServer = async (posProfile) => {
 			return { customers };
 		}
 
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 		return { customers: [] };
 	} catch (error) {
 		console.error("Error fetching customers from server:", error);

@@ -2627,6 +2627,8 @@ _RESTAURANT_FORM = "set on the restaurant's own form, not a setting of a till"
 # //// Neoffice — the key of the shop's QR code is set by the system the first time it is asked for (scanning in the shop)
 _SET_BY_THE_SYSTEM = "set by the system the first time the shop's QR code is asked for: nobody types it"
 _MADE_WITH_THE_TIPS = "made by the system when tips are switched on (pos_next.till_tips.provision): the tip item and its transit account"
+# //// Neoffice — upstream's develop sends the code itself since 27.12.2026 (a provider of its own, no Magento needed any more): not offered before somebody asks for it
+_EMAIL_CODE = "part of the check of a customer's e-mail address by a code, set aside until somebody asks for it: on the desk's form meanwhile"
 NOT_LISTED = {
 	POS_SETTINGS: {
 		"enabled": (
@@ -2663,7 +2665,17 @@ NOT_LISTED = {
 		# //// Neoffice — the banner is gone (Daniel, 01.11), so are its seconds: the ticket flashes until the kitchen starts it. The field stays in the doctype, hidden, for the rows already stored.
 		"kitchen_popup_seconds": "no longer used: the banner of the kitchen screen is gone, the ticket flashes until the kitchen starts it",
 		# //// Neoffice — two settings that came with upstream v3.0.0 (merge of 12.12.2026), set aside until somebody asks for them on the till's screen (neoffice-devops, note 492)
-		"enable_customer_email_verification": "the e-mail code of a customer synced from Magento: needs a Magento Setting this fleet does not have",
+		"enable_customer_email_verification": _EMAIL_CODE,
+		# //// Neoffice — nine settings that came with upstream's develop (merge of 27.12.2026)
+		"verification_provider": _EMAIL_CODE,
+		"otp_ttl_seconds": _EMAIL_CODE,
+		"otp_resend_cooldown": _EMAIL_CODE,
+		"otp_max_sends_per_hour": _EMAIL_CODE,
+		"default_phone_country": _EMAIL_CODE,
+		"placeholder_email_domain": _EMAIL_CODE,
+		"require_split_name": _EMAIL_CODE,
+		"offline_coupon_overshoot": "read by upstream's counting of the POS Coupon: our coupons are ERPNext's Coupon Codes, which count themselves",
+		"offline_offer_validity_hours": "how long the offers read last still apply without a network: 24 hours, changed on the desk's form until somebody asks for it here",
 		"print_multiple_sales_persons": "read by the front end's printInvoice.js only: the receipt of the till prints no sales person (fixtures/print_format.json)",
 		# //// Neoffice — two fields of ERPNext 16's own POS Settings, kept hidden and empty on ours: its accounting reads them there
 		"invoice_type": "read by ERPNext 16 only, which looks for it on this doctype; the till books Sales Invoices",
@@ -2689,8 +2701,8 @@ NOT_LISTED = {
 		"allow_partial_payment": "a duplicate: the till reads POS Settings.allow_partial_payment",
 		"update_stock": "the till books the stock of every sale whatever it says (invoices set update_stock)",
 		"customer_groups": (
-			"not read by this till: api.customers.get_customers filters by a `customer_group` field POS Profile does"
-			" not have, so every customer is offered whatever the table says; only ERPNext's own POS page reads it"
+			"not read by this till, on purpose (api.customers._get_allowed_customer_groups): every customer is offered"
+			" whatever the table says; only ERPNext's own POS page reads it"
 		),
 		"posa_allow_pos_expense": (
 			"switched off on purpose by the merge of 28.10.2026: the till's cash in / out is the one system"

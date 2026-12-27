@@ -60,6 +60,7 @@ POS_SETTINGS_FIELDS = [
 	"customer_display_show_address_fields",
 	"enable_session_lock",
 	"session_lock_timeout",
+	"offline_offer_validity_hours",
 	"show_variants_as_items",
 	# //// Neoffice — same whitelist: how long the till keeps its staff signed in (pos_next.api.session, NeoResto
 	# //// lot 1, 01.11.2026). The till does not read it, the settings dialog edits it.
@@ -117,6 +118,13 @@ POS_SETTINGS_FIELDS = [
 	"floor_guest_sound",
 	"kitchen_alert_volume",
 	"enable_customer_email_verification",
+	"verification_provider",
+	"otp_ttl_seconds",
+	"otp_resend_cooldown",
+	"otp_max_sends_per_hour",
+	"default_phone_country",
+	"placeholder_email_domain",
+	"require_split_name",
 ]
 
 # Default POS Settings values
@@ -132,7 +140,6 @@ DEFAULT_POS_SETTINGS = {
 	"disable_rounded_total": 0,  # Derived from POS Profile
 	"allow_credit_sale": 0,
 	"allow_customer_credit_payment": 0,
-	# //// Neoffice — a till with no settings of its own takes returns, as every till did before the switch was wired (bvisible/neoffice-maintenance#3063, decision of 01.12.2026)
 	"allow_return": 1,
 	"allow_write_off_change": 0,  # Derived from POS Profile
 	"allow_partial_payment": 0,
@@ -170,6 +177,7 @@ DEFAULT_POS_SETTINGS = {
 	"customer_display_show_address_fields": 0,
 	"enable_session_lock": 0,
 	"session_lock_timeout": 5,
+	"offline_offer_validity_hours": 24,
 	"show_variants_as_items": 0,
 	# //// Neoffice — mirrors POS_SETTINGS_FIELDS: 0 = the site's session length (pos_next.api.session).
 	"keep_signed_in_days": 0,
@@ -199,7 +207,6 @@ DEFAULT_POS_SETTINGS = {
 	"auto_create_wallet": 1,
 	"loyalty_to_wallet": 1,
 	"magento_loyalty_available": 0,
-	"miraaya_installed": 0,
 	"cart_lifo": 0,
 	"display_item_code": 1,
 	# //// Neoffice — mirrors POS_SETTINGS_FIELDS: today's grids until a manager chooses (NeoResto lot 1, task 13).
@@ -221,14 +228,21 @@ DEFAULT_POS_SETTINGS = {
 	"floor_guest_sound": "Chime",
 	"kitchen_alert_volume": "Medium",
 	"enable_customer_email_verification": 0,
+	"verification_provider": "",
+	"otp_ttl_seconds": 900,
+	"otp_resend_cooldown": 60,
+	"otp_max_sends_per_hour": 5,
+	"default_phone_country": "",
+	"placeholder_email_domain": "",
+	"require_split_name": 0,
 }
 
 
 def merge_pos_settings(row=None):
 	"""DB row over defaults so runtime integration flags always exist.
 
-	`miraaya_installed` / `magento_loyalty_available` are not DocType columns;
-	hooks may overwrite them, but vanilla benches still need the keys present
+	`magento_loyalty_available` is not a DocType column;
+	hooks may overwrite it, but vanilla benches still need the keys present
 	when a POS Settings row exists (defaults alone only apply on miss/error).
 	"""
 	settings = DEFAULT_POS_SETTINGS.copy()
@@ -243,4 +257,5 @@ EMAIL_VERIFICATION_FIELDS = [
 	"custom_email_verified",
 	"custom_verified_email",
 	"custom_email_verified_on",
+	"custom_email_verified_via",
 ]

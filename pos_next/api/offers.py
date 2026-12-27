@@ -19,6 +19,8 @@ from pos_next.api.gift_cards import is_gift_card
 from frappe import _
 from frappe.utils import flt, getdate, nowdate
 
+from pos_next.api.security import ensure_desk_user, ensure_pos_user
+
 # ============================================================================
 # Constants
 # ============================================================================
@@ -435,11 +437,7 @@ def get_offers(pos_profile: str) -> list[dict]:
 	Returns:
 		List of offer dictionaries
 	"""
-	# //// Neoffice — a till's promotions, for the till (promoApi): only the till's users may call it
-	# //// (cash_entry.require_till_user).
-	from pos_next.api.cash_entry import require_till_user
-
-	require_till_user(pos_profile)
+	ensure_pos_user(pos_profile)
 	try:
 		profile = frappe.get_doc("POS Profile", pos_profile)
 
@@ -466,7 +464,9 @@ def get_offers(pos_profile: str) -> list[dict]:
 
 	except Exception as e:
 		frappe.log_error(f"Error fetching offers: {e!s}", "Offers API")
-		return []
+		# Not answered as "no offers": the POS clears its offline offer cache on an empty
+		# list, and keeps it when the request fails (D-R4-01 review I-2).
+		raise
 
 
 @frappe.whitelist()
@@ -477,13 +477,10 @@ def get_customer_one_time_redemptions(customer: str) -> list[str]:
 	the cart caches this list when a customer is selected (while online) so the
 	offline offer engine can mirror the server-side gate in ``apply_offers``.
 	"""
-	# //// Neoffice — a customer's offer redemptions, for the till (promoApi): only the till's users may
-	# //// call it (cash_entry.require_till_user).
-	from pos_next.api.cash_entry import require_till_user
-
-	require_till_user()
+	ensure_desk_user()
 	if not customer or not frappe.db.table_exists("One Time Customer Offer Usage"):
 		return []
+	frappe.has_permission("Customer", "read", customer, throw=True)
 
 	return frappe.get_all(
 		"One Time Customer Offer Usage",
@@ -657,12 +654,15 @@ def get_active_coupons(customer: str = None, company: str = None) -> List[Dict]:
 	- Have remaining balance > 0
 	- Are within validity dates
 	"""
+	ensure_desk_user()
 	# //// Neoffice — the active coupon codes, a customer's included, for the till (InvoiceCart,
 	# //// useGiftCard): only the till's users may call it
 	# //// (cash_entry.require_till_user).
 	from pos_next.api.cash_entry import require_till_user
 
 	require_till_user()
+	if customer:
+		frappe.has_permission("Customer", "read", customer, throw=True)
 	today = getdate(nowdate())
 
 	# //// Neoffice — a gift card with no customer is a bearer instrument: whoever holds its code
@@ -706,6 +706,7 @@ def get_active_coupons(customer: str = None, company: str = None) -> List[Dict]:
 		as_dict=1,
 	)
 
+	# //// Neoffice — ours: our gift cards, and the shop's codes, are read here; ours: who works at a till is said once, by cash_entry
 	valid_cards = []
 	for card in coupons:
 		# Check usage limits
@@ -767,6 +768,10 @@ def get_active_coupons(customer: str = None, company: str = None) -> List[Dict]:
 # //// Neoffice — a code of the shop (Commera) is answered by the shop, with the same refusals as the web cart and the desk; every other code is the ERP's coupon, read below.
 @frappe.whitelist()
 def validate_coupon(coupon_code: str, customer: str = None, company: str = None) -> Dict:
+	ensure_desk_user()
+	if customer:
+		frappe.has_permission("Customer", "read", customer, throw=True)
+	# //// Neoffice — ours: our gift cards, and the shop's codes, are read here; ours: who works at a till is said once, by cash_entry
 	from pos_next import shop_discounts
 	from pos_next.api.cash_entry import require_till_user
 
@@ -775,6 +780,7 @@ def validate_coupon(coupon_code: str, customer: str = None, company: str = None)
 		coupon_code, customer, company
 	)
 
+# //// Neoffice — ours: our gift cards, and the shop's codes, are read here; ours: who works at a till is said once, by cash_entry
 
 def _validate_erp_coupon(coupon_code: str, customer: str = None, company: str = None) -> Dict:
 	"""

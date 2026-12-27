@@ -40,6 +40,8 @@ def _keep_till_senses(messages):
 
 # //// Neoffice — the dictionary is public text (the strings are in the open-source repo), and the page a guest opens from the QR code of a table needs it in the
 # //// guest's language: it stayed in English (NeoResto lot 1, Daniel's test, 01.11). A guest is answered in the language the request asks for.
+# //// Neoffice — upstream (develop 74d22c81) asks a desk account on every method of this file, this public one included. The guest pages of a restaurant (order by QR) are read by visitors and
+# //// by customers signed in to the portal, who get their texts and their own language here: each method keeps the check it had, and reads or writes the caller's own language only.
 @frappe.whitelist(allow_guest=True)
 def get_app_translations():
 	"""
@@ -116,6 +118,7 @@ def get_allowed_locales():
 	Returns:
 		dict: List of allowed locale codes
 	"""
+	# //// Neoffice — ours: the customer display and the restaurant's devices ask it too, with an account that is no desk user's
 	allowed = get_allowed_locales_from_settings()
 	return {"success": True, "locales": list(allowed)}
 

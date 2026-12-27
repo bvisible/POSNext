@@ -114,10 +114,10 @@ describe("the client of the worker", () => {
 
 	it("does not wait without an end for a script that does not come: the till opens, and the file itself is asked for next", async () => {
 		await openThePage()
-		const answer = client.isCacheReady().catch((error) => error)
+		const answer = client.isCacheReady()
 		await vi.advanceTimersByTimeAsync(8000)
 
-		expect(await answer).toBeInstanceOf(Error)
+		expect(await answer).toBe(false)
 		expect(workers[0].terminated).toBe(true)
 
 		await vi.advanceTimersByTimeAsync(4000)

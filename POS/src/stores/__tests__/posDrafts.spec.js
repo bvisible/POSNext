@@ -77,3 +77,17 @@ describe("posDrafts held coupons", () => {
 		]); //// Neoffice (#4038)
 	});
 });
+
+describe("posDrafts held total (review M8)", () => {
+	beforeEach(() => {
+		setActivePinia(createPinia());
+		saveDraft.mockClear();
+	});
+
+	it("a held cart keeps the total it showed, header discount included", async () => {
+		const store = usePOSDraftsStore();
+		//// Neoffice — ours: a held cart shows the total it had (the VAT and the discount of a tax-exclusive till with it)
+		await store.saveDraftInvoice([{ item_code: "UIT-C", quantity: 2 }], "C", "P", [], null, null, null, null, 29);
+		expect(saveDraft).toHaveBeenCalledWith(expect.objectContaining({ grand_total: 29 }));
+	});
+});

@@ -30,6 +30,10 @@ from pos_next.offered import ensure_offered_field
 logger = logging.getLogger(__name__)
 
 
+# //// Neoffice — upstream's preserve_standard_permissions, keep_standard_permissions and unlock_fixture_role_profiles (develop 74d22c81) are not here: they stand guard over its Custom DocPerm
+# //// and Role Profile fixtures, which we do not ship (hooks.py, `fixtures`). grant_cashier_permissions below copies the standard permissions first, then writes the till's own rows.
+
+
 def after_install():
 	"""Hook that runs after app installation"""
 	try:
@@ -129,6 +133,7 @@ def ensure_coupon_code_field(quiet=False):
 			)
 		return
 
+	# //// Neoffice — ours: the field is made once, on ERPNext 15 only
 	if frappe.db.exists("Custom Field", "Sales Invoice-coupon_code"):
 		if not quiet:
 			log_message("Custom Field Sales Invoice-coupon_code already exists", level="info")

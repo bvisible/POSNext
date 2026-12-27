@@ -19,6 +19,8 @@ frappe.ui.form.on("POS Settings", {
 			};
 		});
 
+		load_verification_providers(frm);
+
 		// Fetch company when form loads
 		if (frm.doc.pos_profile) {
 			fetch_pos_profile_company(frm);
@@ -92,5 +94,35 @@ function neoffice_point_to_the_till_settings_page(frm, pos_profile) {
 	frm.add_custom_button(__("Open the till settings page"), () => {
 		if (pos_profile) frappe.set_route("till-settings", pos_profile);
 		else frappe.set_route("till-settings");
+	});
+}
+
+function load_verification_providers(frm) {
+	if (!frm.doc.__onload?.can_manage_verification) {
+		// Provider list and health are for verification admins; others see the stored value.
+		const stored = frm.doc.verification_provider || "";
+		frm.set_df_property("verification_provider", "options", [""].concat(stored ? [stored] : []).join("\n"));
+		return;
+	}
+	frappe.call({
+		method: "pos_next.integrations.otp.get_provider_options",
+		callback(r) {
+			const providers = r.message || [];
+			// Stored value is the provider name; blank means the built-in one.
+			const options = [""].concat(providers.map((p) => p.name));
+			frm.set_df_property("verification_provider", "options", options.join("\n"));
+			const rows = providers
+				.map((p) => {
+					const h = p.health || {};
+					const state = h.ok ? __("OK") : __("Needs attention");
+					const msg = h.message ? ` - ${frappe.utils.escape_html(h.message)}` : "";
+					return `<li><b>${frappe.utils.escape_html(p.label)}</b>: ${state}${msg}</li>`;
+				})
+				.join("");
+			// //// Neoffice — upstream empties the form's message first: ours, which leads to the till settings page, would go with it (it stands above, in refresh)
+			if (rows) {
+				frm.set_intro(`<b>${__("Verification providers")}</b><ul>${rows}</ul>`, "blue");
+			}
+		},
 	});
 }

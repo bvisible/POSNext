@@ -6,6 +6,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 
+from pos_next.api.security import ensure_desk_user, ensure_pos_user, is_pos_supervisor
 from pos_next.api.utilities import _parse_list_parameter, check_user_company
 
 
@@ -21,11 +22,7 @@ def get_pos_profiles(mode: str | None = None):
 	where the door has none for them, they get all their tills. Each till says whether it is a restaurant till
 	(`restaurant_mode`) and which restaurant it works for (`restaurant`).
 	"""
-	# //// Neoffice — the caller's own tills, for the till's shift opening, run by desk accounts: a desk
-	# //// account is required, like every till endpoint (cash_entry.require_system_user).
-	from pos_next.api.cash_entry import require_system_user
-
-	require_system_user()
+	ensure_desk_user()
 	pos_profiles = frappe.db.sql(
 		"""
 		SELECT DISTINCT p.name, p.company, p.currency, p.warehouse,
@@ -56,14 +53,7 @@ def get_pos_profiles(mode: str | None = None):
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
 def get_pos_profile_data(pos_profile: str | None):
 	"""Get detailed POS Profile data with hierarchical item groups for instant UI rendering."""
-	if not pos_profile:
-		frappe.throw(_("POS Profile is required"))
-
-	# Check if user has access to this POS Profile
-	has_access = frappe.db.exists("POS Profile User", {"parent": pos_profile, "user": frappe.session.user})
-
-	if not has_access:
-		frappe.throw(_("You don't have access to this POS Profile"))
+	ensure_pos_user(pos_profile)
 
 	profile_doc = frappe.get_doc("POS Profile", pos_profile)
 	# //// Neoffice — what the till reads of its company, not the whole document (shifts.company_of_the_till,
@@ -101,12 +91,7 @@ def get_pos_profile_data(pos_profile: str | None):
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
 def get_pos_settings(pos_profile: str | None):
 	"""Get POS Settings for a given POS Profile"""
-	# //// Neoffice — the till's settings: only the till's users pass (cash_entry.require_till_access);
-	# //// with no profile, a desk account still gets the defaults below. get_pos_profile_data calls it
-	# //// for its own till.
-	from pos_next.api.cash_entry import require_till_access
-
-	require_till_access(pos_profile, profile_optional=True)
+	ensure_desk_user()
 	# //// Neoffice — the fallback settings come from the restaurant's mode (default_settings), not from the constant.
 	from pos_next.api.constants import POS_SETTINGS_FIELDS, merge_pos_settings
 	from pos_next.restaurant.mode import default_settings
@@ -115,6 +100,7 @@ def get_pos_settings(pos_profile: str | None):
 		# //// Neoffice — the defaults a till falls back on (no profile, a read that failed) are told whether the site runs
 		# //// NeoResto like every other answer of this function (NeoResto lot 1, task 4, fix round 1).
 		return default_settings()
+	ensure_pos_user(pos_profile)
 
 	try:
 		# Get POS Settings linked to this POS Profile
@@ -137,12 +123,7 @@ def get_pos_settings(pos_profile: str | None):
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
 def get_payment_methods(pos_profile: str | None):
 	"""Get available payment methods from POS Profile with optimized queries"""
-	# //// Neoffice — the till's payment methods: only the till's users pass
-	# //// (cash_entry.require_till_access), checked before the try below, which would turn the refusal
-	# //// into an error and log it.
-	from pos_next.api.cash_entry import require_till_access
-
-	require_till_access(pos_profile, profile_optional=True)
+	ensure_pos_user(pos_profile)
 	try:
 		# Validate pos_profile parameter
 		if not pos_profile:
@@ -202,8 +183,7 @@ def get_receivable_accounts(pos_profile: str | None):
 	"Pay on Account" button). Returns an empty list when credit sales are not enabled
 	for the profile, so the feature stays hidden behind the same gate.
 	"""
-	if not pos_profile:
-		frappe.throw(_("POS Profile is required"))
+	ensure_pos_user(pos_profile)
 
 	# //// Neoffice — the company's receivable accounts, read below with frappe.get_all: the same check as
 	# //// the till's money endpoints (cash_entry.require_till_access, test_till_money_guards).
@@ -242,16 +222,11 @@ def get_receivable_accounts(pos_profile: str | None):
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
 def get_taxes(pos_profile: str | None):
 	"""Get tax configuration from POS Profile"""
-	# //// Neoffice — the till's tax rows and their accounts: only the till's users pass
-	# //// (cash_entry.require_till_access), checked before the try below, which would swallow the refusal
-	# //// into an empty answer and log it.
-	from pos_next.api.cash_entry import require_till_access
-
-	require_till_access(pos_profile, profile_optional=True)
+	ensure_desk_user()
+	if not pos_profile:
+		return []
+	ensure_pos_user(pos_profile)
 	try:
-		if not pos_profile:
-			return []
-
 		# Get the POS Profile
 		profile_doc = frappe.get_cached_doc("POS Profile", pos_profile)
 		taxes_and_charges = getattr(profile_doc, "taxes_and_charges", None)
@@ -292,15 +267,11 @@ def get_taxes(pos_profile: str | None):
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
 def get_warehouses(pos_profile: str | None):
 	"""Get all warehouses for the company in POS Profile"""
-	# //// Neoffice — the till's warehouses: only the till's users pass (cash_entry.require_till_access),
-	# //// checked before the try below, which would swallow the refusal into an empty answer and log it.
-	from pos_next.api.cash_entry import require_till_access
-
-	require_till_access(pos_profile, profile_optional=True)
+	ensure_desk_user()
+	if not pos_profile:
+		return []
+	ensure_pos_user(pos_profile)
 	try:
-		if not pos_profile:
-			return []
-
 		# Get the company from POS Profile
 		company = frappe.db.get_value("POS Profile", pos_profile, "company")
 
@@ -327,16 +298,11 @@ def get_warehouses(pos_profile: str | None):
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
 def get_default_customer(pos_profile: str | None):
 	"""Get the default customer configured in POS Profile"""
-	# //// Neoffice — the till's default customer and its group: only the till's users pass
-	# //// (cash_entry.require_till_access), checked before the try below, which would swallow the refusal
-	# //// into an empty answer and log it.
-	from pos_next.api.cash_entry import require_till_access
-
-	require_till_access(pos_profile, profile_optional=True)
+	ensure_desk_user()
+	if not pos_profile:
+		return {"customer": None}
+	ensure_pos_user(pos_profile)
 	try:
-		if not pos_profile:
-			return {"customer": None}
-
 		# Get the default customer from POS Profile
 		default_customer = frappe.db.get_value("POS Profile", pos_profile, "customer")
 
@@ -363,25 +329,16 @@ def update_warehouse(pos_profile, warehouse):
 	"""Update warehouse in POS Profile"""
 	# //// Neoffice — the till's warehouse is one of its settings, which are its managers' (product owner, 30.10.2026):
 	# //// lot 0's till managers only, refused before the try below, which would turn the refusal into "Error updating
-	# //// warehouse" (#1967).
+	# //// warehouse" (#1967). Upstream lets whoever may write the POS Profile do it too.
 	from pos_next.api.cash_entry import require_till_manager
 
 	require_till_manager()
+	if not pos_profile:
+		frappe.throw(_("POS Profile is required"))
+	if not warehouse:
+		frappe.throw(_("Warehouse is required"))
+	# //// Neoffice — ours: who works at a till is said once, by cash_entry
 	try:
-		if not pos_profile:
-			frappe.throw(_("POS Profile is required"))
-
-		if not warehouse:
-			frappe.throw(_("Warehouse is required"))
-
-		# Check if user has access to this POS Profile
-		has_access = frappe.db.exists(
-			"POS Profile User", {"parent": pos_profile, "user": frappe.session.user}
-		)
-
-		if not has_access and not frappe.has_permission("POS Profile", "write"):
-			frappe.throw(_("You don't have permission to update this POS Profile"))
-
 		# Get POS Profile to check company
 		profile_doc = frappe.get_doc("POS Profile", pos_profile)
 
@@ -419,6 +376,7 @@ def get_wallet_payment_flags(methods):
 	Returns:
 		Dict mapping mode_of_payment name to is_wallet_payment flag
 	"""
+	ensure_desk_user()
 	import json
 
 	# //// Neoffice — the till's reads answer to their caller (neoffice-maintenance#1971): upstream's function answered any signed-in account.
@@ -536,23 +494,20 @@ def the_sellers_a_till_offers(pos_profile: str, with_rates: bool = False) -> lis
 def get_sales_persons(pos_profile: str | None = None):
 	"""Get all active individual sales persons (not groups) for POS.
 
+	For a user of the POS Profile, when its POS Settings enable sales persons; else
+	none. A cashier needs no read permission on Sales Person (D-R4-07).
+
 	Returns only the picker fields. Item / Item Group / Brand commission overrides
 	are resolved server-side when the invoice is saved
 	(``pos_next.pos_next.utils.sales_person_commission``), so they are not sent.
 	"""
-	if not pos_profile:
-		frappe.throw(_("POS Profile is required"))
+	ensure_pos_user(pos_profile)
 
-	has_access = frappe.db.exists("POS Profile User", {"parent": pos_profile, "user": frappe.session.user})
-	if not has_access:
-		frappe.throw(_("You don't have access to this POS Profile"))
-
-	# //// Neoffice — the till preloads the sales persons at every load, whether or not the profile uses them: a profile that does
-	# //// not use sales persons has nothing to list (neoffice-maintenance#2087). Remove if upstream stops preloading the list for a
-	# //// profile that disables sales persons.
-	from pos_next.pos_next.utils.sales_person_commission import sales_persons_enabled
-
-	if not sales_persons_enabled(pos_profile):
+	# Nothing to pick when the profile does not use sales persons
+	setting = frappe.db.get_value(
+		"POS Settings", {"pos_profile": pos_profile, "enabled": 1}, "enable_sales_persons"
+	)
+	if not setting or setting == "Disabled":
 		return []
 
 	# //// Neoffice — what a colleague earns is not for a cashier to read: the picker showed « 10 % comm. » beside each name, and in a
@@ -598,6 +553,7 @@ def get_create_pos_profile(*args, **kwargs):
 		- customer_groups: Available customer groups
 		- brands: Available brands
 	"""
+	ensure_desk_user()
 	try:
 		user_company = check_user_company()
 		user_company = user_company.get("company")
@@ -702,6 +658,7 @@ def create_pos_profile(*arg, **parameters):
 		- brands: List of brands (filters)
 		- apply_discount_on: Discount application method
 	"""
+	ensure_desk_user()
 
 	# Extract list parameters
 	payments = parameters.pop("payments", [])
@@ -790,6 +747,7 @@ def update_pos_profile(*args, **parameters):
 		pos_profile: POS Profile name
 		parameters: Update parameters (all optional)
 	"""
+	ensure_desk_user()
 	# Extract child table parameters BEFORE prepare_query_parameters filters them
 	payments = parameters.pop("payments", None)
 	applicable_for_users = parameters.pop("applicable_for_users", None)
@@ -896,5 +854,8 @@ def delete_pos_profile(pos_profile: str | None):
 	Args:
 		pos_profile: POS Profile name
 	"""
+	ensure_desk_user()
+	if not is_pos_supervisor() and not frappe.has_permission("POS Profile", "delete", pos_profile):
+		frappe.throw(_("You don't have permission to delete this POS Profile"), frappe.PermissionError)
 	pos_profile = frappe.get_doc("POS Profile", pos_profile)
 	pos_profile.delete()

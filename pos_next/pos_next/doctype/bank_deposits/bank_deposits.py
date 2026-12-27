@@ -5,6 +5,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt, today
+from pos_next.api.security import ensure_desk_user
 
 
 class BankDeposits(Document):
@@ -89,11 +90,9 @@ class BankDeposits(Document):
 @frappe.validate_and_sanitize_search_inputs
 def get_pos_closing_shifts(doctype, txt, searchfield, start, page_len, filters):
 	"""Return submitted, closed POS Closing Shifts without an existing Bank Deposit."""
+	ensure_desk_user()
 	# //// Neoffice — the Bank Deposits form's closing shift query answers whoever may read the POS
 	# //// Closing Shifts it lists.
-	from pos_next.api.cash_entry import require_system_user
-
-	require_system_user()
 	frappe.has_permission("POS Closing Shift", "read", throw=True)
 	filters = filters or {}
 	pos_profile = filters.get("pos_profile")

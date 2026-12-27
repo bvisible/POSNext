@@ -27,7 +27,7 @@ const qzPrintHTML = vi.hoisted(() => vi.fn());
 vi.mock("@/utils/qzTray", () => ({ printHTML: qzPrintHTML }));
 vi.mock("@/stores/posSettings", () => ({ usePOSSettingsStore: () => ({ settings: {} }) }));
 
-const { EOD_TILL_PRINTER, printEODReport, printRecap, printXReport } = await import("../printEod");
+const { EOD_TILL_PRINTER, eodPrintFailureMessage, printEODReport, printRecap, printXReport } = await import("../printEod");
 
 const REPORT_ANSWER = { message: { html: "<div>report</div>", style: "" } };
 
@@ -126,3 +126,22 @@ describe("the end-of-day report on a QZ Tray printer", () => {
 		expect(qzPrintHTML).toHaveBeenCalledWith(expect.any(String), "Star TSP100");
 	});
 });
+
+// D-R4-04: a print format error reaches the cashier with its reason, not as a silent
+// failure or a "check QZ Tray" hint.
+describe("EOD print failure", () => {
+	it("names the server's reason", () => {
+		const error = {
+			exc_type: "PrintFormatError",
+			httpStatus: 417,
+			messages: ["Error in print format on line 41: (1054, \"Unknown column 'address' in 'SELECT'\")"],
+		}
+		expect(eodPrintFailureMessage(error)).toBe(
+			"EOD report did not print: Error in print format on line 41: (1054, \"Unknown column 'address' in 'SELECT'\")"
+		)
+	})
+
+	it("falls back to the retry hint when there is no reason", () => {
+		expect(eodPrintFailureMessage(null)).toBe("EOD report did not print. Use the Reprint button to retry.")
+	})
+})

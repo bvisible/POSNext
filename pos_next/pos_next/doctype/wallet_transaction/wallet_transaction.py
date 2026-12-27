@@ -276,7 +276,9 @@ def create_wallet_credit(
 	Returns:
 		Wallet Transaction document
 	"""
+	# //// Neoffice — ours: called by our own doors and by the invoice's hooks, which ask the rights; none of it answers the web by itself
 	wallet_doc = frappe.get_doc("Wallet", wallet)
+	# //// Neoffice — ours: called by our own doors and by the invoice's hooks, which ask the rights; none of it answers the web by itself
 
 	# Get source account based on source type
 	source_account = None
@@ -304,6 +306,7 @@ def create_wallet_credit(
 		}
 	)
 
+	# //// Neoffice — ours: called by our own doors and by the invoice's hooks, which ask the rights; none of it answers the web by itself
 	transaction.insert(ignore_permissions=True)
 
 	if submit:
@@ -327,6 +330,7 @@ def credit_loyalty_points_to_wallet(customer, company, loyalty_points, conversio
 	Returns:
 		Wallet Transaction document or None
 	"""
+	# //// Neoffice — ours: called by our own doors and by the invoice's hooks, which ask the rights; none of it answers the web by itself
 	if flt(loyalty_points) <= 0:
 		return None
 
@@ -607,7 +611,9 @@ def reverse_wallet_transactions_for_return(original_invoice, return_invoice):
 		return_invoice: Return Sales Invoice name (is_return=1)
 	"""
 	# Get the return invoice to calculate return ratio
+	# //// Neoffice — ours: called by our own doors and by the invoice's hooks, which ask the rights; none of it answers the web by itself
 	return_doc = frappe.get_doc("Sales Invoice", return_invoice)
+	# //// Neoffice — ours: called by our own doors and by the invoice's hooks, which ask the rights; none of it answers the web by itself
 	original_doc = frappe.get_doc("Sales Invoice", original_invoice)
 
 	if not return_doc.is_return or return_doc.return_against != original_invoice:

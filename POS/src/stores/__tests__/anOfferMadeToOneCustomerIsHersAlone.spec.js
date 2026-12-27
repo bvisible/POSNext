@@ -23,6 +23,7 @@ vi.mock("@/utils/offline/db", () => ({
 	setOneTimeRedemptions: vi.fn(async () => undefined),
 	addOneTimeRedemptions: vi.fn(async () => undefined),
 }));
+vi.mock("@/stores/posSettings", () => ({ usePOSSettingsStore: () => ({ settings: {} }) }));
 vi.mock("@/stores/posShift", () => ({ usePOSShiftStore: () => ({ currentProfile: {} }) }));
 
 const { usePOSOffersStore } = await import("@/stores/posOffers");

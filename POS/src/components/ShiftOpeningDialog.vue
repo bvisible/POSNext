@@ -165,6 +165,7 @@
 								class="grid grid-cols-1 gap-4"
 								:class="cashMethods.length > 1 ? 'sm:grid-cols-2' : ''"
 							>
+								<!-- //// Neoffice — ours: one field a cash drawer, in its currency -->
 								<div v-for="method in cashMethods" :key="method.name" class="min-w-0" data-test="opening-cash">
 									<label
 										:for="`opening-${method.name}`"

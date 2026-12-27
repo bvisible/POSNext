@@ -1032,6 +1032,7 @@
 									{{ formatCurrency(item.rate || item.price_list_rate || 0) }}
 								</div>
 								<!-- Unit merged into the rate cell; only shown when not the stock unit -->
+								<!-- //// Neoffice — not taken: our tiles say an article has no price in their own way -->
 								<div v-if="isNonDefaultUom(item)" class="text-xs text-gray-500">
 									/ {{ item.uom }}
 								</div>

@@ -208,3 +208,7 @@ class TestAReturnWithoutRefund(_AccountingBase):
 		self.assertEqual(gl[ret.items[0].income_account], (RATE, 0))
 		self.assertFalse([a for a in gl if a.startswith("Cash")], "no cash moved")
 		self._assert_balanced(ret.name)
+
+
+# //// Neoffice — upstream's TestReturnPaymentNetting is out: the function it tries (_net_change_from_payments) is called by nothing any more, _payments_net_of_change took its place
+# //// (test_return_refunds.test_change_given_on_the_sale_is_not_refunded)

@@ -177,7 +177,7 @@ def copy_taxes_of_the_returned_sale(doc) -> None:
 	A return made outside a till (ERPNext's own, which copies them) and a line that matches no line of the sale are
 	left as they come.
 
-	Each tax row also takes whether its sale's row of the same account included the tax in the price (maintenance#2073): the
+	The tax rows are the sale's too (`_take_the_tax_rows_of_the_sale`), and with them whether the price includes the tax (maintenance#2073): the
 	till's own setting was applied only at the end of `validate`, after ERPNext had computed the return as its template has it.
 	At a till whose prices exclude the VAT, the template's rows include it: the return was computed at its net (21.62 for a sale
 	of 22.18), ERPNext's POS return then "paid" the difference to the till's default mode of payment, replacing the refund the
@@ -205,17 +205,46 @@ def copy_taxes_of_the_returned_sale(doc) -> None:
 			continue
 		item.item_tax_template = sold.item_tax_template
 		item.item_tax_rate = get_item_tax_map(doc.company, sold.item_tax_template, as_json=True)
-	included = {
-		row.account_head: cint(row.included_in_print_rate)
-		for row in frappe.get_all(
-			"Sales Taxes and Charges",
-			filters={"parent": doc.return_against, "parenttype": "Sales Invoice"},
-			fields=["account_head", "included_in_print_rate"],
-		)
-	}
-	for tax in doc.get("taxes") or []:
-		if tax.get("charge_type") != "Actual" and tax.get("account_head") in included:
-			tax.included_in_print_rate = included[tax.account_head]
+	_take_the_tax_rows_of_the_sale(doc)
+
+
+def _take_the_tax_rows_of_the_sale(doc) -> None:
+	"""The return's VAT rows are its sale's, whatever the till's template has become since: another rate, an account more,
+	a template taken off. Rows a client sends of its own are not listened to either. (Upstream's Ruling 147, develop
+	74d22c81, `_apply_return_taxes`; here the rows are left alone when they already are the sale's.)
+
+	A charge of a fixed amount is not brought back: the till's window does not offer it, and a return made at the desk
+	carries it already.
+	"""
+
+	def percentages(rows):
+		return [row for row in rows if row.get("charge_type") != "Actual"]
+
+	def told(rows):
+		return [
+			(row.charge_type, row.account_head, flt(row.rate), cint(row.included_in_print_rate), cint(row.row_id))
+			for row in percentages(rows)
+		]
+
+	sold = frappe.get_all(
+		"Sales Taxes and Charges",
+		filters={"parent": doc.return_against, "parenttype": "Sales Invoice"},
+		fields=["charge_type", "account_head", "rate", "included_in_print_rate", "row_id"],
+		order_by="idx asc",
+	)
+	if told(doc.get("taxes") or []) == told(sold):
+		return
+	# A row worked out on a row before it counts the rows: without the fixed amounts its number would point at another
+	if any(cint(row.row_id) for row in sold) and any(row.charge_type == "Actual" for row in sold):
+		return
+	sale = frappe.get_doc("Sales Invoice", doc.return_against)
+	fixed = [row.as_dict(no_default_fields=True) for row in doc.get("taxes") or [] if row.charge_type == "Actual"]
+	doc.taxes_and_charges = sale.taxes_and_charges
+	doc.set("taxes", [])
+	for row in percentages(sale.taxes):
+		doc.append("taxes", row.as_dict(no_default_fields=True))
+	for row in fixed:
+		doc.append("taxes", row)
 
 
 def _item_tax_rows(item_codes: list[str]) -> dict[str, list]:

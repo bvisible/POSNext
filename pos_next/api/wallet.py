@@ -14,6 +14,7 @@ from pos_next import (  # //// Neoffice — neoffice-maintenance#374, then 25.12
 	converted_points,
 	wallet_accounts,
 )
+from pos_next.api.security import ensure_desk_user
 from pos_next.db_errors import reraise_if_lock_error
 from pos_next.integrations.registry import (
 	get_external_loyalty_balance,
@@ -292,6 +293,7 @@ def get_customer_wallet_balance(customer, company=None, exclude_invoice=None, po
 	Returns:
 		float: Available wallet balance
 	"""
+	# //// Neoffice — ours: the wallet of ours answers for its rights at its doors (cash_entry), and is off by default
 	if is_external_loyalty_mode(pos_profile):
 		try:
 			balance = get_external_loyalty_balance(customer)
@@ -412,6 +414,7 @@ def create_wallet_on_customer_insert(doc, method=None):
 		return
 
 	try:
+		# //// Neoffice — ours: the wallet of ours answers for its rights at its doors (cash_entry), and is off by default
 		get_or_create_wallet(doc.name, company, pos_settings=pos_settings)
 	except Exception as exc:
 		reraise_if_lock_error(exc)
@@ -685,6 +688,7 @@ def get_wallet_info(customer: str | None, company: str | None, pos_profile=None)
 	elif result["auto_create"]:
 		# Auto-create wallet for customer if enabled
 		try:
+			# //// Neoffice — ours: the wallet of ours answers for its rights at its doors (cash_entry), and is off by default
 			new_wallet = get_or_create_wallet(customer, company, pos_settings)
 			if new_wallet:
 				result["wallet_exists"] = True
@@ -790,7 +794,10 @@ def create_manual_wallet_credit(customer, company, amount, remarks=None):
 	Returns:
 		Wallet Transaction document name
 	"""
+	ensure_desk_user()
+	frappe.has_permission("Customer", "read", customer, throw=True)
 	frappe.has_permission("Wallet Transaction", "create", throw=True)
+	frappe.has_permission("Wallet Transaction", "submit", throw=True)
 	# //// Neoffice — a company the caller is bound to, if he is (maintenance#2838)
 	from pos_next.api.cash_entry import require_bound_company
 
@@ -800,6 +807,7 @@ def create_manual_wallet_credit(customer, company, amount, remarks=None):
 		frappe.throw(_("Amount must be greater than zero"))
 
 	# Manual credits should be able to create wallets even when POS auto-create is disabled.
+	# //// Neoffice — ours: the wallet of ours answers for its rights at its doors (cash_entry), and is off by default
 	wallet = get_or_create_wallet(customer, company, force_create=True)
 
 	if not wallet:

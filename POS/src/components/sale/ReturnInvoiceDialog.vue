@@ -151,7 +151,7 @@
 										</div>
 										<div class="text-end ms-2">
 											<p class="text-sm font-medium text-gray-900">
-												{{ formatCurrency(suggestion.grand_total) }}
+												{{ formatCurrency(returnListAmount(suggestion)) }}
 											</p>
 											<p class="text-xs text-gray-400">
 												{{ formatDate(suggestion.posting_date) }}
@@ -247,7 +247,7 @@
 								<!-- Amount (End Side) -->
 								<div class="text-end flex-shrink-0">
 									<p class="text-sm font-bold text-gray-900">
-										{{ formatCurrency(invoice.grand_total) }}
+										{{ formatCurrency(returnListAmount(invoice)) }}
 									</p>
 								</div>
 							</div>
@@ -574,7 +574,7 @@
 										<span
 											v-if="item.discount_per_unit > 0"
 											class="inline-flex items-center px-1 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700"
-											>−{{ formatCurrency(item.discount_per_unit) }}</span
+											>−{{ perUnitLabel(formatCurrency(item.discount_per_unit), item.uom) }}</span
 										>
 										<!-- //// Neoffice — tax_per_unit is the VAT of ONE unit (like discount_per_unit and the `@ price/uom` beside it), but the pill read as the VAT of the whole line under the line total: a line of 2 units showed "incl. 1.09 tax" next to the total whose VAT is 2.17 (neoffice-maintenance#2085). The label now says "per unit". Remove if upstream words or computes the pill differently. -->
 										<span
@@ -707,7 +707,7 @@
 												v-if="item.discount_per_unit > 0"
 												class="inline-flex items-center px-1 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700"
 												>−{{
-													formatCurrency(item.discount_per_unit)
+													perUnitLabel(formatCurrency(item.discount_per_unit), item.uom)
 												}}</span
 											>
 											<!-- //// Neoffice — same as the desktop block above: tax_per_unit is the VAT of one unit (neoffice-maintenance#2085). -->
@@ -1311,6 +1311,7 @@
 </template>
 
 <script setup>
+import { perUnitLabel, returnListAmount } from "@/utils/returnDisplay";
 import { useAuthorization } from "@/composables/useAuthorization";
 import { isAuthorizationError } from "@/utils/authorizationError";
 import { useOfflineStatus } from "@/composables/useOfflineStatus";
@@ -1328,6 +1329,7 @@ import {
 	roundTotal,
 } from "@/utils/currency";
 import { getInvoiceStatusColor } from "@/utils/invoice";
+import { refundWeight, splitRefund } from "@/utils/returnRefund";
 //// Neoffice — an article is found in every way it is written (« roe » finds « Rœsti »), asked on 25.12.2026
 import { lookingFor } from "@/utils/spellings";
 //// Neoffice — the refund of a sale paid in another currency (asked on 2026-12-24)
@@ -1513,7 +1515,20 @@ const loadPaymentMethodsResource = createResource({
 			// to validate and remap any foreign modes from cross-branch
 			// returns. See initializePaymentsFromInvoice() JSDoc for details.
 			if (originalInvoice.value) {
-				initializePaymentsFromInvoice();
+				if (refundPayments.value.length > 0) {
+					const defaultMode = paymentMethods.value[0]?.mode_of_payment || "";
+					const currentModes = new Set(
+						paymentMethods.value.map((m) => m.mode_of_payment)
+					);
+					refundPayments.value.forEach((payment) => {
+						//// Neoffice — a row in the currency of the sale keeps its mode: the list above leaves the drawers of another currency out
+						if (!payment.drawer_currency && !currentModes.has(payment.mode_of_payment)) {
+							payment.mode_of_payment = defaultMode;
+						}
+					});
+				} else {
+					initializePaymentsFromInvoice();
+				}
 			}
 		}
 	},
@@ -1555,12 +1570,16 @@ const fetchInvoiceResource = createResource({
 				name: data.return_against,
 				customer: data.customer,
 				customer_name: origInvoice.customer_name || data.customer_name,
+				// The status pill (D-R4-09 d)
+				status: origInvoice.status || "",
 				company: data.company,
 				posting_date: origInvoice.posting_date,
 				grand_total: origInvoice.grand_total,
 				paid_amount: origInvoice.paid_amount,
+				//// Neoffice — ours kept: return_discount.py and the dialog share out a refund; upstream's server-side cap and rounding of a refund are not taken
 				outstanding_amount: origInvoice.outstanding_amount,
 				payments: origInvoice.payments || [],
+				//// Neoffice — ours kept: return_discount.py and the dialog share out a refund; upstream's server-side cap and rounding of a refund are not taken
 				docstatus: 1, // Already validated by backend
 				is_return: 0,
 			};
@@ -1872,6 +1891,9 @@ const totalPaymentAmount = computed(() =>
 	)
 );
 
+//// Neoffice — see the watcher of moneyTotal
+const weightOfMode = ref({});
+
 const maxRefundableAmount = computed(() => {
 	if (!originalInvoice.value) return 0;
 	if (!isPartiallyPaid.value && !isOriginalCreditSale.value) return moneyTotal.value; //// Neoffice — see moneyTotal
@@ -2033,21 +2055,20 @@ const askForThePoints = (again = false) =>
 	followPoints(originalInvoice.value?.name, chosenLines.value, again);
 watch(chosenLines, () => askForThePoints());
 
-// Auto-populate payment amount when return total changes (single payment only)
+// Auto-populate payment amounts when return total changes: a single row takes it
+// all, rows from the original invoice share it as the customer paid
 //// Neoffice — `moneyTotal`: upstream watches the value of the goods
 watch(moneyTotal, (newTotal) => {
 	if (!returnModal.visible || !showDialog.value || isOriginalCreditSale.value) return;
 	//// Neoffice — the euros and the francs that complete them are one payment: the single row upstream speaks of (asked on 2026-12-24)
 	const rows = inTheCompanysMoney(refundPayments.value, saleCurrency.value);
-	if (rows.length !== 1 || newTotal <= 0) return;
+	if (!rows.length || newTotal <= 0) return;
+	const weights = rows.map((row) => row.weight ?? weightOfMode.value[row.mode_of_payment] ?? 0);
+	if (rows.length > 1 && !weights.some((weight) => weight > 0)) return;
 
-	//// Neoffice — a new row, turned into the currency again when this refund gives it back (upstream writes in the row)
-	takeRows([
-		{
-			...rows[0],
-			amount: isPartiallyPaid.value ? roundCurrency(maxRefundableAmount.value) : newTotal,
-		},
-	]);
+	//// Neoffice — new rows, turned into the currency again when this refund gives it back (upstream writes in the rows)
+	const shares = splitRefund(maxRefundableAmount.value, weights);
+	takeRows(rows.map((row, index) => ({ ...row, amount: shares[index] })));
 });
 
 //// Neoffice — a sale paid in another currency (asked on 2026-12-24): its refund starts as the till's setting says, and the cashier may take the other
@@ -2199,8 +2220,11 @@ function initializePaymentsFromInvoice() {
 
 	const defaultMode = paymentMethods.value[0]?.mode_of_payment || "";
 
-	const invoicePayments = originalInvoice.value?.payments;
-	if (invoicePayments?.length) {
+	const invoicePayments = (originalInvoice.value?.payments || []).filter(
+		(payment) => Math.abs(Number(payment.amount) || 0) > 0
+	);
+	//// Neoffice — ours kept: return_discount.py and the dialog share out a refund; upstream's server-side cap and rounding of a refund are not taken
+	if (invoicePayments.length) {
 		// Only remap when paymentMethods are loaded. When null (not yet loaded),
 		// the backend has already remapped via _remap_foreign_payment_modes,
 		// so the modes are safe to use as-is.
@@ -2214,14 +2238,20 @@ function initializePaymentsFromInvoice() {
 				currentModes && !currentModes.has(payment.mode_of_payment)
 					? defaultMode
 					: payment.mode_of_payment,
+			//// Neoffice — ours kept: return_discount.py and the dialog share out a refund; upstream's server-side cap and rounding of a refund are not taken
 			amount: isPartiallyPaid.value ? 0 : Math.abs(payment.amount),
+			// What this mode still has to refund: its share of the refund (D-R3-03)
+			weight: refundWeight(payment),
 		}));
+		//// Neoffice — kept by mode too: a row turned into the currency of the sale and back is a new row (utils/currencyRefund.js)
+		weightOfMode.value = Object.fromEntries(rows.map((row) => [row.mode_of_payment, row.weight]));
 		//// Neoffice — in the currency of the sale when the till refunds in it (asked on 2026-12-24)
 		takeRows(rows);
 	} else {
 		refundPayments.value = [
 			{
 				mode_of_payment: defaultMode,
+				//// Neoffice — ours kept: return_discount.py and the dialog share out a refund; upstream's server-side cap and rounding of a refund are not taken
 				amount: 0,
 			},
 		];
@@ -2479,6 +2509,7 @@ function resetForm() {
 	returnItems.value = [];
 	returnReason.value = "";
 	refundPayments.value = [];
+	weightOfMode.value = {}; //// Neoffice — see the watcher of moneyTotal
 	//// Neoffice — see `saleCurrency`
 	saleCurrency.value = null;
 	refundInCurrency.value = false;

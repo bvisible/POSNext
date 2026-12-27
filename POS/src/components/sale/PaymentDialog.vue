@@ -688,7 +688,7 @@
 										>
 											{{ item.item_name || item.item_code
 											}}<span
-												v-if="item.is_free_item"
+												v-if="item.is_free_item || isFullyDiscountedLine(item)"
 												class="text-xs font-bold"
 											>
 												({{ __("Free") }})</span
@@ -868,7 +868,7 @@
 											:max="
 												additionalDiscountType === 'percentage'
 													? 100
-													: subtotal
+													: invoiceDiscountBase
 											"
 											step="1"
 											class="flex-1 h-9 px-1 text-sm font-semibold text-center bg-transparent border-none focus:outline-none focus:ring-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
@@ -924,6 +924,16 @@
 										{{ currencySymbol }}
 									</button>
 								</div>
+								<!-- D-R2-14: an invoice discount is never combined with F&F; say so as it is entered -->
+								<p
+									v-if="fnfDiscountConflict"
+									class="mt-1.5 text-[11px] leading-snug text-amber-700"
+									role="status"
+									aria-live="polite"
+									data-testid="fnf-invoice-discount-conflict"
+								>
+									{{ fnfDiscountConflict }}
+								</p>
 							</div>
 							<!-- Subtotal -->
 							<div class="flex items-center justify-between text-sm">
@@ -952,6 +962,17 @@
 									>-{{ formatCurrency(discountAmount) }}</span
 								>
 							</div>
+							<!-- Rounding (POS Profile rounds the total, D-5) -->
+							<div
+								v-if="hasRounding"
+								class="flex items-center justify-between text-sm"
+								data-testid="payment-rounding-adjustment"
+							>
+								<span class="text-gray-600 text-start">{{ __("Rounding Adjustment") }}</span>
+								<span class="font-medium text-gray-900 text-end" dir="ltr">{{
+									formatCurrency(roundingAdjustment)
+								}}</span>
+							</div>
 							<!-- Grand Total -->
 							<div
 								class="flex items-center justify-between pt-2 mt-1 border-t border-gray-300"
@@ -961,7 +982,7 @@
 										'font-bold text-gray-900 text-start',
 										isCompactMode ? 'text-sm' : 'text-base',
 									]"
-									>{{ __("Grand Total") }}</span
+									>{{ hasRounding ? __("Rounded Total") : __("Grand Total") }}</span
 								>
 								<span
 									:class="[
@@ -1903,6 +1924,7 @@
 							@enter="cashTenderEnter"
 						/>
 					</div>
+					<!-- //// Neoffice — ours: our payment window (cash received block, change on a part, partial payment confirmed) -->
 					<div
 						v-else-if="lastSelectedMethod && remainingAmount > 0"
 						class="hidden lg:block"
@@ -2877,6 +2899,11 @@ import { sayExchange } from "@/utils/cashDrawers";
 import { entryToAddTo, lockedEntries, withoutEntry } from "@/utils/paymentEntries";
 import { offlineWorker } from "@/utils/offline/workerClient";
 import { logger } from "@/utils/logger";
+import { capInvoiceDiscount } from "@/utils/manualDiscount";
+//// Neoffice — ours: our payment window (cash received block, change on a part, partial payment confirmed)
+import { isZeroTotal } from "@/utils/paymentCompletion";
+import { isFullyDiscountedLine } from "@/utils/cartLineLabels";
+import { invoiceDiscountFnfConflict } from "@/utils/friendsAndFamily";
 //// Neoffice — Button pulled in for the partial-payment confirmation dialog added
 //// below (f295bbeb, 2026-03-26 "payment = auto-validate + partial payment
 //// confirmation dialog"). Upstream imports Dialog/FeatherIcon/createResource/call.
@@ -3026,6 +3053,11 @@ const { showWarning, showError, showSuccess, showInfo } = useToast();
 const props = defineProps({
 	modelValue: Boolean,
 	grandTotal: {
+		type: Number,
+		default: 0,
+	},
+	// grandTotal is the rounded total when the POS Profile rounds; this is rounded − grand (D-5)
+	roundingAdjustment: {
 		type: Number,
 		default: 0,
 	},
@@ -4057,10 +4089,15 @@ const remainingAvailableCredit = computed(() => {
 	return remaining > 0 ? roundCurrency(remaining) : 0;
 });
 
+//// Neoffice — the total the invoice discount applies to is the subtotal BEFORE the line discounts, as at our tills today. Upstream (develop 74d22c81) takes the line discounts off
+//// it first: on an article of 100.00 already 20 % off, « 10 % » on the sale would go from 10.00 to 8.00 the day of the update, and no merge changes what a customer pays.
+//// To take as it is the day the shops are told.
+const invoiceDiscountBase = computed(() => Math.max(props.subtotal, 0));
+
 // Calculate the actual discount amount based on type (percentage or fixed amount)
 const calculatedAdditionalDiscount = computed(() => {
 	if (additionalDiscountType.value === "percentage") {
-		return roundCurrency((props.subtotal * localAdditionalDiscount.value) / 100);
+		return roundCurrency((invoiceDiscountBase.value * localAdditionalDiscount.value) / 100);
 	}
 	return roundCurrency(localAdditionalDiscount.value);
 });
@@ -4074,6 +4111,17 @@ const calculatedAdditionalDiscount = computed(() => {
 const effectiveGrandTotal = computed(() => {
 	return roundCurrency(props.grandTotal) - roundCurrency(loyaltyRedeemAmount.value || 0);
 });
+
+// D-R2-14: why an invoice discount on an F&F cart may not apply
+const fnfDiscountConflict = computed(() =>
+	localAdditionalDiscount.value > 0
+		? invoiceDiscountFnfConflict({
+				items: props.items,
+				invoiceDiscount: calculatedAdditionalDiscount.value,
+				formatAmount: formatCurrency,
+		  })
+		: ""
+);
 
 const remainingAmount = computed(() => {
 	//// Neoffice — remaining is measured against effectiveGrandTotal, not grandTotal, so
@@ -4307,6 +4355,9 @@ const isExactAmountValid = computed(() => {
 	return totalPaid.value <= roundCurrency(props.grandTotal);
 });
 
+const hasRounding = computed(() => !isZeroTotal(Number(props.roundingAdjustment) || 0));
+
+//// Neoffice — our own conditions, not upstream's canCompletePayment (utils/paymentCompletion.js, develop 74d22c81): a gift card, points, a payment made online or the parts of a table can leave nothing to collect.
 const canComplete = computed(() => {
 	//// Neoffice — what was paid online beyond the sale no longer refuses it: it stays the customer's credit (paidAheadInFull below, voie 4, 19.11.2026).
 	// Check sales person validation first (mandatory when enabled)
@@ -4646,6 +4697,9 @@ watch(show, async (newVal) => {
 	if (newVal) {
 		//// Neoffice — see refreshCurrencyRates
 		refreshCurrencyRates();
+		// None loaded at start (an offline start, or the server was down): load them now,
+		// from the server or the offline cache (D-R4-02)
+		if (paymentMethods.value.length === 0) loadPaymentMethods();
 		// Reset state when dialog opens (but NOT customerBalance - it's pre-fetched)
 		paymentEntries.value = [];
 		customAmount.value = "";
@@ -5851,6 +5905,7 @@ function confirmPartialPayment() {
 	finalizePayment(true);
 }
 
+//// Neoffice — ours: our payment window (cash received block, change on a part, partial payment confirmed)
 function cancelPartialPayment() {
 	showPartialPaymentConfirm.value = false;
 	pendingPartialPaymentData.value = null;
@@ -5893,6 +5948,7 @@ function finalizePayment(isPartial) {
 			.filter((method) => method.currency)
 			.map((method) => ({ currency: method.currency, symbol: method.symbol || method.currency, rate: Number(method.rate) || 0 })),
 		is_partial_payment: isPartial,
+		//// Neoffice — ours: our payment window (cash received block, change on a part, partial payment confirmed)
 		paid_amount: roundCurrency(totalPaid.value + changeGivenOnParts.value),
 		outstanding_amount: outstanding,
 		//// Neoffice — the team the sale sends as its own: none where every line names its person (neoffice-maintenance#3184)
@@ -5962,71 +6018,29 @@ function getMethodTotal(methodName) {
 
 // Additional discount handlers
 function handleAdditionalDiscountChange() {
-	let discountValue = localAdditionalDiscount.value;
-	let discountAmount = 0;
-
-	// If percentage mode, calculate amount
-	if (additionalDiscountType.value === "percentage") {
-		// Validate against max_discount_allowed if configured
-		if (
-			settingsStore.maxDiscountAllowed > 0 &&
-			discountValue > settingsStore.maxDiscountAllowed
-		) {
-			localAdditionalDiscount.value = settingsStore.maxDiscountAllowed;
-			discountValue = settingsStore.maxDiscountAllowed;
-			// Show warning toast
-			showWarning(
-				__("Maximum allowed discount is {0}%", [settingsStore.maxDiscountAllowed])
-			);
-		}
-
-		// Ensure percentage is between 0-100
-		if (discountValue > 100) {
-			localAdditionalDiscount.value = 100;
-			discountValue = 100;
-		}
-
-		// Convert percentage to amount
-		discountAmount = (props.subtotal * discountValue) / 100;
-	} else {
-		// Amount mode
-		discountAmount = discountValue;
-
-		// For amount mode, check if it exceeds percentage limit when converted
-		if (settingsStore.maxDiscountAllowed > 0 && props.subtotal > 0) {
-			const percentageEquivalent = (discountAmount / props.subtotal) * 100;
-			if (percentageEquivalent > settingsStore.maxDiscountAllowed) {
-				const maxAmount = (props.subtotal * settingsStore.maxDiscountAllowed) / 100;
-				localAdditionalDiscount.value = maxAmount;
-				discountAmount = maxAmount;
-				// Show warning toast
-				showWarning(
-					__("Maximum allowed discount is {0}% ({1} {2})", [
+	const isPercentage = additionalDiscountType.value === "percentage";
+	const { amount, value, limited } = capInvoiceDiscount({
+		value: localAdditionalDiscount.value,
+		isPercentage,
+		base: invoiceDiscountBase.value,
+		maxDiscount: settingsStore.maxDiscountAllowed,
+	});
+	if (value !== (Number(localAdditionalDiscount.value) || 0)) {
+		localAdditionalDiscount.value = value;
+	}
+	if (limited) {
+		showWarning(
+			isPercentage
+				? __("Maximum allowed discount is {0}%", [settingsStore.maxDiscountAllowed])
+				: __("Maximum allowed discount is {0}% ({1} {2})", [
 						settingsStore.maxDiscountAllowed,
 						props.currency,
 						//// Neoffice — the site's number format (CHF 1'234.50), not toFixed(2); same msgid.
-						formatCurrencyNumber(maxAmount),
+						formatCurrencyNumber(value),
 					])
-				);
-			}
-		}
+		);
 	}
-
-	// Ensure discount doesn't exceed subtotal
-	if (discountAmount > props.subtotal) {
-		if (additionalDiscountType.value === "amount") {
-			localAdditionalDiscount.value = props.subtotal;
-		}
-		discountAmount = props.subtotal;
-	}
-
-	// Ensure non-negative
-	if (discountAmount < 0) {
-		localAdditionalDiscount.value = 0;
-		discountAmount = 0;
-	}
-
-	emit("update-additional-discount", discountAmount);
+	emit("update-additional-discount", amount);
 }
 
 function handleAdditionalDiscountTypeChange() {

@@ -1,6 +1,9 @@
+//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 import { call } from "@/utils/apiWrapper";
+//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 import { isOffline } from "@/utils/offline";
 import { offlineWorker } from "@/utils/offline/workerClient";
+//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 import { logger } from "@/utils/logger";
 import { useRealtimeCustomers } from "@/composables/useRealtimeCustomers";
 import { defineStore } from "pinia";
@@ -8,11 +11,17 @@ import { computed, ref } from "vue";
 
 const log = logger.create("CustomerSearch");
 
+//// Neoffice — the till keeps the whole customer list and searches it on the device. Upstream (develop 74d22c81, « indexed server queries ») asks the server for each search and keeps 50 customers:
+//// without the network the others are not found, nor their group and territory, which say whose a reserved discount is. Its `searchCustomers`, `searchResults` and bounds are not here;
+//// its server search and its indexes are (pos_next/api/customers.py). To follow it once a till without the network finds its customers another way.
+
 export const useCustomerSearchStore = defineStore("customerSearch", () => {
 	// State
+	//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 	const allCustomers = ref([]);
 	const searchTerm = ref("");
 	const loading = ref(false);
+	//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 	const selectedIndex = ref(-1);
 	const recentSearches = ref([]);
 	const frequentCustomers = ref([]);
@@ -47,12 +56,15 @@ export const useCustomerSearchStore = defineStore("customerSearch", () => {
 			};
 			searchIndex.value.set(customer.name, cached);
 		}
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 		// Lightning-fast checks in priority order
 		// Name checks (most important)
 		if (cached.name === term) return 300; // Exact name match
 		if (cached.name.startsWith(term)) return 270; // Name starts with
 
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 		// Check each word start
 		for (const word of cached.nameWords) {
 			if (word.startsWith(term)) return 240; // Word in name starts with
@@ -99,6 +111,7 @@ export const useCustomerSearchStore = defineStore("customerSearch", () => {
 			return 250; // All tokens matched (order-independent)
 		}
 
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 		return 0; // No match
 	}
 
@@ -108,6 +121,7 @@ export const useCustomerSearchStore = defineStore("customerSearch", () => {
 
 		// Show recent/frequent customers when no search term (CACHED)
 		if (!term) {
+			//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 			const cacheKey = "empty";
 			let cached = resultCache.value.get(cacheKey);
 
@@ -131,6 +145,7 @@ export const useCustomerSearchStore = defineStore("customerSearch", () => {
 				resultCache.value.set(cacheKey, cached);
 			}
 
+			//// Neoffice — ours: the list is the one kept on the computer
 			return cached;
 		}
 
@@ -169,12 +184,14 @@ export const useCustomerSearchStore = defineStore("customerSearch", () => {
 					if (results.length >= maxResults) break;
 				}
 			}
+			//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 		}
 
 		// Sort ONLY what we found (much faster than sorting everything)
 		results.sort((a, b) => b.score - a.score);
 		const final = results.map((r) => r.customer);
 
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 		// Cache this result for instant retrieval
 		resultCache.value.set(cacheKey, final);
 
@@ -184,6 +201,7 @@ export const useCustomerSearchStore = defineStore("customerSearch", () => {
 			resultCache.value.delete(firstKey);
 		}
 
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 		return final;
 	});
 
@@ -223,6 +241,7 @@ export const useCustomerSearchStore = defineStore("customerSearch", () => {
 			});
 		}
 
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 		// Suggest creating new customer if no exact matches
 		const exactMatch = allCustomers.value.some((c) => c.customer_name?.toLowerCase() === term);
 		if (!exactMatch && filteredCustomers.value.length < 5) {
@@ -237,12 +256,14 @@ export const useCustomerSearchStore = defineStore("customerSearch", () => {
 		return recs;
 	});
 
+	//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 	// Actions
 	async function loadAllCustomers(posProfile, forceReload = false) {
 		if (!posProfile) {
 			return;
 		}
 
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 		// Skip if we already have fresh server data this session
 		if (!forceReload && serverDataFresh && allCustomers.value.length > 0) {
 			return;
@@ -261,6 +282,7 @@ export const useCustomerSearchStore = defineStore("customerSearch", () => {
 
 			// Step 2: If online, fetch delta from server
 			if (!isOffline()) {
+				//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 				// Empty cache: a delta since the last sync would return nothing, so fetch everything
 				const lastSync =
 					forceReload || !cachedCustomers?.length
@@ -270,6 +292,7 @@ export const useCustomerSearchStore = defineStore("customerSearch", () => {
 				const response = await call("pos_next.api.customers.get_customers", {
 					pos_profile: posProfile,
 					search_term: "",
+					//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 					start: 0,
 					limit: 0,
 					modified_since: lastSync,
@@ -307,18 +330,22 @@ export const useCustomerSearchStore = defineStore("customerSearch", () => {
 					);
 				}
 
+				//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 				serverDataFresh = true;
 				localStorage.setItem(CUSTOMERS_SYNC_KEY, new Date().toISOString());
 			} else if (allCustomers.value.length === 0) {
 				// Offline and cache is empty
 				log.warn("Offline mode: No cached customers available");
+				//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 				allCustomers.value = [];
 			}
 
+			//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 			// Clear caches when new data is loaded
 			searchIndex.value.clear();
 			resultCache.value.clear();
 		} catch (error) {
+			//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 			log.error("Error loading customers:", error);
 			if (allCustomers.value.length === 0) {
 				allCustomers.value = [];
@@ -329,7 +356,9 @@ export const useCustomerSearchStore = defineStore("customerSearch", () => {
 	}
 
 	async function addCustomerToCache(customer) {
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 		try {
+			//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 			// Add to local array (at the beginning for visibility)
 			const existingWithoutNew = allCustomers.value.filter(
 				(cust) => cust.name !== customer.name
@@ -338,6 +367,7 @@ export const useCustomerSearchStore = defineStore("customerSearch", () => {
 
 			// Cache in worker (IndexedDB)
 			await offlineWorker.cacheCustomers([customer]);
+			//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 
 			// Clear BOTH caches to ensure new customer appears in search
 			searchIndex.value.clear();
@@ -345,6 +375,7 @@ export const useCustomerSearchStore = defineStore("customerSearch", () => {
 
 			log.success(`New customer cached: ${customer.customer_name}`);
 		} catch (error) {
+			//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 			log.error("Error caching newly created customer:", error);
 		}
 	}
@@ -363,11 +394,14 @@ export const useCustomerSearchStore = defineStore("customerSearch", () => {
 			custom_verified_email,
 			custom_email_verified_on,
 		} = data;
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 		console.log("Customer update via real-time:", data);
 		if (action === "delete" || disabled) {
 			// Remove from memory
 			allCustomers.value = allCustomers.value.filter((c) => c.name !== name);
+			//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 
+			//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 			// Remove from IndexedDB
 			await offlineWorker.deleteCustomers([name]);
 
@@ -398,14 +432,18 @@ export const useCustomerSearchStore = defineStore("customerSearch", () => {
 		}
 	});
 
+	//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 	function setSearchTerm(term) {
 		searchTerm.value = term;
 		selectedIndex.value = -1;
 	}
 
 	function clearSearch() {
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 		searchTerm.value = "";
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 		selectedIndex.value = -1;
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 		// Don't clear resultCache on empty search - it's beneficial
 	}
 
@@ -417,6 +455,7 @@ export const useCustomerSearchStore = defineStore("customerSearch", () => {
 		selectedIndex.value = -1;
 	}
 
+	//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 	function trackCustomerSelection(customerId) {
 		// Add to recent searches (max 10)
 		recentSearches.value = [
@@ -432,6 +471,7 @@ export const useCustomerSearchStore = defineStore("customerSearch", () => {
 		}
 		frequentCustomers.value = [customerId, ...frequentCustomers.value].slice(0, 20);
 
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 		// Persist to localStorage
 		try {
 			localStorage.setItem("pos_recent_customers", JSON.stringify(recentSearches.value));
@@ -456,11 +496,31 @@ export const useCustomerSearchStore = defineStore("customerSearch", () => {
 		}
 	}
 
+	/** Signing out: the next person does not see the customers and searches of the last one. */
+	function reset() {
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
+		allCustomers.value = [];
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
+		searchTerm.value = "";
+		loading.value = false;
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
+		selectedIndex.value = -1;
+		recentSearches.value = [];
+		frequentCustomers.value = [];
+		//// Neoffice — our own memories of the list (see the top of the file)
+		searchIndex.value.clear();
+		resultCache.value.clear();
+		serverDataFresh = false;
+	}
+
 	return {
 		// State
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 		allCustomers,
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 		searchTerm,
 		loading,
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 		selectedIndex,
 		recentSearches,
 		frequentCustomers,
@@ -471,6 +531,7 @@ export const useCustomerSearchStore = defineStore("customerSearch", () => {
 
 		// Actions
 		loadAllCustomers,
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 		addCustomerToCache,
 		setSearchTerm,
 		clearSearch,
@@ -478,5 +539,6 @@ export const useCustomerSearchStore = defineStore("customerSearch", () => {
 		resetSelectedIndex,
 		trackCustomerSelection,
 		loadCustomerHistory,
+		reset,
 	};
 });

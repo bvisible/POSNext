@@ -57,6 +57,7 @@
 						</svg>
 					</button>
 				</div>
+				<!-- //// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50 -->
 				<p
 					v-if="!loading && allCustomers.length > 0"
 					class="text-start text-xs text-gray-500 mt-0"
@@ -64,6 +65,7 @@
 					<span v-if="showingRecent" class="text-blue-600 font-medium"
 						>⭐ {{ __("Recent & Frequent") }}</span
 					>
+					<!-- //// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50 -->
 					<span v-else>{{
 						__("{0} of {1} customers", [customers.length, allCustomers.length])
 					}}</span>
@@ -86,6 +88,7 @@
 
 				<!-- Customers List - Optimized rendering -->
 				<div class="max-h-96 overflow-y-auto" style="will-change: scroll-position">
+					<!-- //// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50 -->
 					<div v-if="loading" class="text-center py-8">
 						<div
 							class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto"
@@ -93,6 +96,7 @@
 						<p class="mt-2 text-sm text-gray-500">{{ __("Loading customers...") }}</p>
 					</div>
 
+					<!-- //// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50 -->
 					<div
 						v-else-if="allCustomers.length === 0 && !loading"
 						class="text-center py-8"
@@ -103,6 +107,7 @@
 							stroke="currentColor"
 							viewBox="0 0 24 24"
 						>
+							<!-- //// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50 -->
 							<path
 								stroke-linecap="round"
 								stroke-linejoin="round"
@@ -110,14 +115,17 @@
 								d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
 							/>
 						</svg>
+						<!-- //// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50 -->
 						<p class="mt-2 text-sm text-gray-500">
 							{{ __("No customers available") }}
 						</p>
+						<!-- //// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50 -->
 						<p class="text-xs text-gray-400 mt-1">
 							{{ __("Create your first customer to get started") }}
 						</p>
 					</div>
 
+					<!-- //// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50 -->
 					<div
 						v-else-if="customers.length === 0 && searchTerm.trim().length > 0"
 						class="text-center py-8"
@@ -128,6 +136,7 @@
 							stroke="currentColor"
 							viewBox="0 0 24 24"
 						>
+							<!-- //// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50 -->
 							<path
 								stroke-linecap="round"
 								stroke-linejoin="round"
@@ -135,9 +144,11 @@
 								d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
 							/>
 						</svg>
+						<!-- //// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50 -->
 						<p class="mt-2 text-sm font-medium text-gray-700">
 							{{ __('No results for "{0}"', [searchTerm]) }}
 						</p>
+						<!-- //// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50 -->
 						<p class="text-xs text-gray-500 mt-1">
 							{{ __("Try a different search term or create a new customer") }}
 						</p>
@@ -238,6 +249,7 @@ const emit = defineEmits(["update:modelValue", "customer-selected"]);
 
 // Use Pinia store
 const customerStore = useCustomerSearchStore();
+//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 const { filteredCustomers, loading, selectedIndex, searchTerm, allCustomers, recommendations } =
 	storeToRefs(customerStore);
 
@@ -251,6 +263,7 @@ const show = computed({
 
 // Alias for template compatibility
 const customers = computed(() => filteredCustomers.value);
+//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 
 // Show recent customers label
 const showingRecent = computed(() => !searchTerm.value && customers.value.length > 0);
@@ -267,6 +280,7 @@ watch(show, (newVal) => {
 // Handle search input with instant reactivity
 function handleSearchInput(event) {
 	const value = event.target.value;
+	//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 	customerStore.setSearchTerm(value);
 }
 
@@ -302,6 +316,7 @@ onMounted(() => {
 });
 
 function selectCustomer(customer) {
+	//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 	// Track selection for recommendations
 	customerStore.trackCustomerSelection(customer.name);
 

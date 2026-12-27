@@ -13,11 +13,27 @@ from frappe.model.document import Document
 
 # //// Neoffice — added cint for rounded-total based not-collected calc (eafe8516 "fix(closing): a fully paid rounded sale no longer shows 0.01 \"not collected\"")
 from frappe.utils import cint, flt
+from pos_next.api.security import ensure_desk_user, is_pos_supervisor
 
 # //// Neoffice — the sales paid online, counted apart at the closing (maintenance#2485).
 from pos_next.currency_payments import taken_in_currency
 from pos_next.paid_online import guest_settled_references, is_paid_online
 from pos_next.paid_online import summary as paid_online_summary
+
+ALLOWED_INVOICE_DOCTYPES = frozenset({"Sales Invoice", "POS Invoice"})
+
+
+def _ensure_opening_shift_access(pos_opening_shift: str):
+	"""Load a POS Opening Shift and verify the caller owns it or is a POS supervisor."""
+	# //// Neoffice — ours: who works at a till is said once, by cash_entry
+	ensure_desk_user()
+	if not pos_opening_shift or not isinstance(pos_opening_shift, str):
+		frappe.throw(_("POS Opening Shift is required"), frappe.ValidationError)
+
+	# //// Neoffice — the rule is ours (require_shift_access below): the caller's own shift or a till manager's, at a till that is of a company he works for
+	# //// (maintenance#2296, #2838). Upstream asks nothing of the till, and tells an account that has no right which sessions exist.
+	require_shift_access(pos_opening_shift)
+	return frappe.get_doc("POS Opening Shift", pos_opening_shift)
 
 
 def get_base_value(doc, fieldname, base_fieldname=None, conversion_rate=None):
@@ -47,7 +63,41 @@ def get_base_value(doc, fieldname, base_fieldname=None, conversion_rate=None):
 
 class POSClosingShift(Document):
 	def validate(self):
-		user = frappe.get_all(
+		if not self.pos_opening_shift:
+			frappe.throw(_("POS Opening Shift is required."), title=_("Invalid Opening Entry"))
+
+		opening_shift = frappe.db.get_value(
+			"POS Opening Shift",
+			self.pos_opening_shift,
+			["name", "user", "pos_profile", "company", "period_start_date", "status", "docstatus"],
+			as_dict=True,
+		)
+		if not opening_shift:
+			frappe.throw(
+				_("POS Opening Shift {0} not found.").format(self.pos_opening_shift),
+				title=_("Invalid Opening Entry"),
+			)
+
+		current_user = frappe.session.user
+		# //// Neoffice — nor whoever may cancel a closing at the desk (a Sales Manager, by the document's own rights): he closes a cashier's session there today
+		if (
+			opening_shift.user != current_user
+			and not is_pos_supervisor(current_user)
+			and not frappe.has_permission("POS Closing Shift", "cancel")
+		):
+			frappe.throw(
+				_("You can only close your own POS Opening Shift."),
+				frappe.PermissionError,
+			)
+
+		# Always derive authoritative shift ownership and scope from the opening shift
+		self.user = opening_shift.user
+		self.pos_profile = opening_shift.pos_profile
+		self.company = opening_shift.company
+		if opening_shift.period_start_date:
+			self.period_start_date = opening_shift.period_start_date
+
+		existing = frappe.get_all(
 			"POS Closing Shift",
 			filters={
 				"user": self.user,
@@ -57,7 +107,7 @@ class POSClosingShift(Document):
 			},
 		)
 
-		if user:
+		if existing:
 			# //// Neoffice — `.format()` was inside `_()`: the key changed with every cashier and never matched
 			# //// the catalogue entry, so the message stayed English. Format after the translation. The
 			# //// `<strong>` tags are passed in as values too: frappe._() strips the tags of a message before
@@ -69,7 +119,7 @@ class POSClosingShift(Document):
 				title=_("Invalid Period"),
 			)
 
-		if frappe.db.get_value("POS Opening Shift", self.pos_opening_shift, "status") != "Open":
+		if opening_shift.docstatus != 1 or opening_shift.status != "Open":
 			frappe.throw(
 				_("Selected POS Opening Shift should be open."),
 				title=_("Invalid Opening Entry"),
@@ -374,6 +424,7 @@ class POSClosingShift(Document):
 
 	@frappe.whitelist()
 	def get_payment_reconciliation_details(self):
+		ensure_desk_user()
 		company_currency = frappe.get_cached_value("Company", self.company, "default_currency")
 
 		sales_breakdown = defaultdict(float)
@@ -536,11 +587,9 @@ class POSClosingShift(Document):
 
 @frappe.whitelist()
 def get_cashiers(doctype, txt, searchfield, start, page_len, filters):
+	ensure_desk_user()
 	# //// Neoffice — the shift forms' user query (a till's cashiers with their e-mail, filters taken from
 	# //// the request) answers whoever reads either shift form.
-	from pos_next.api.cash_entry import require_system_user
-
-	require_system_user()
 	if not (frappe.has_permission("POS Opening Shift") or frappe.has_permission("POS Closing Shift")):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	cashiers_list = frappe.get_all("POS Profile User", filters=filters, fields=["user"])
@@ -555,12 +604,15 @@ def get_cashiers(doctype, txt, searchfield, start, page_len, filters):
 
 @frappe.whitelist()
 def get_pos_invoices(pos_opening_shift, doctype=None):
+	ensure_desk_user()
 	# //// Neoffice — a shift's invoices (its printed drafts submitted on the way) follow
-	# //// require_closing_form_access: the desk form's rights, or the shift's rule.
+	# //// require_closing_form_access: the desk form's rights, or the shift's rule. Upstream admits the
+	# //// shift's cashier and its supervisors alone: a Sales Manager could no longer close at the desk.
 	require_closing_form_access(pos_opening_shift)
 	if not doctype:
-		use_pos_invoice = False
-		doctype = "POS Invoice" if use_pos_invoice else "Sales Invoice"
+		doctype = "Sales Invoice"
+	if doctype not in ALLOWED_INVOICE_DOCTYPES:
+		frappe.throw(_("Invalid invoice doctype"), frappe.PermissionError)
 	submit_printed_invoices(pos_opening_shift, doctype)
 	return submitted_invoices_of(pos_opening_shift, doctype)
 
@@ -743,6 +795,8 @@ def _process_invoice(
 	base_grand_total = get_base_value(invoice, "grand_total", "base_grand_total", conversion_rate)
 	base_net_total = get_base_value(invoice, "net_total", "base_net_total", conversion_rate)
 
+	posting_time = str(invoice.posting_time) if invoice.get("posting_time") is not None else ""
+
 	# Credit returns with no payment rows were added to customer credit —
 	# no money entered or left the drawer.  Skip entirely.
 	if is_return and not invoice.payments:
@@ -750,6 +804,7 @@ def _process_invoice(
 			{
 				invoice_field: invoice.name,
 				"posting_date": invoice.posting_date,
+				"posting_time": posting_time,
 				"grand_total": 0,
 				"transaction_currency": invoice.get("currency") or company_currency,
 				"transaction_amount": flt(invoice.get("grand_total")),
@@ -763,8 +818,8 @@ def _process_invoice(
 
 	# Money actually collected on this sale, in company currency.  A pure
 	# Pay-on-Account credit sale has paid_amount == 0; a partial sale carries
-	# only its cash/card down-payment.  Returns keep the full (signed) amount —
-	# the return branch already reflects real refunds via payment rows.
+	# only its cash/card down-payment.  A return counts the cash it refunded
+	# (its signed paid_amount), not its grand_total (Ruling 147).
 	# paid_amount is the raw tendered total, so change given back to the
 	# customer (e.g. a $20 bill on a $15.50 sale) must be netted out — it
 	# never stayed in the drawer.
@@ -775,11 +830,6 @@ def _process_invoice(
 	# replacing them: grand_total / net_total / taxes stay invoiced so they
 	# keep tying to the GL and to every existing report, while
 	# collected_amount / outstanding_total answer "what is in the drawer".
-	# //// Neoffice — a return counts what was refunded (its paid_amount), as a sale counts what was
-	# //// taken. Upstream counted the return's grand_total, which is not what left the drawer when the
-	# //// till rounds cash (CHF 0.05: a -13.41 return refunds -13.40) nor when a return goes onto the
-	# //// customer's balance, so the closing's "Money taken" disagreed with the cash line of the same
-	# //// screen (osiris, 2026-10-04: -0.08 against 40.23). Remove if upstream counts refunds the same way.
 	collected = base_paid
 	# //// Neoffice — what a sale owes is its ROUNDED total when the till rounds cash (CHF 0.05): the
 	# //// customer owes and pays 17.45 for a 17.46 grand_total, so `grand_total - paid` left a phantom
@@ -799,6 +849,7 @@ def _process_invoice(
 		{
 			invoice_field: invoice.name,
 			"posting_date": invoice.posting_date,
+			"posting_time": posting_time,
 			"grand_total": base_grand_total,
 			"transaction_currency": invoice.get("currency") or company_currency,
 			"transaction_amount": flt(invoice.get("grand_total")),
@@ -881,15 +932,46 @@ def _process_invoice(
 	return transaction
 
 
+def get_open_shift_drafts(pos_opening_shift, doctype="Sales Invoice"):
+	"""The unprinted drafts still open on the shift (D-R2-18), oldest first.
+
+	Printed drafts are submitted by the close itself (submit_printed_invoices); these
+	stay at docstatus 0, or are deleted at close when the POS Profile allows it
+	(delete_draft_invoices). The POS lists them so the cashier decides before closing.
+	"""
+	# //// Neoffice — but the drafts kept on purpose (a table's order, a takeaway order): they are the room's, not something the cashier forgot, and closing deletes none of them
+	# //// (invoices._kept_draft_exclusions, the same rule as delete_draft_invoices below).
+	from pos_next.api.invoices import _kept_draft_exclusions
+
+	return frappe.get_all(
+		doctype,
+		filters={
+			"posa_pos_opening_shift": pos_opening_shift,
+			"docstatus": 0,
+			# //// Neoffice — ours: the drafts of the tables and of the takeaway orders are the room's
+			**(_kept_draft_exclusions() if doctype == "Sales Invoice" else {}),
+			"posa_is_printed": 0,
+		},
+		fields=["name", "customer", "customer_name", "grand_total", "rounded_total", "currency", "modified"],
+		order_by="creation asc",
+	)
+
+
 @frappe.whitelist()
-# //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
-def make_closing_shift_from_opening(opening_shift: str | None):
-	opening_shift = json.loads(opening_shift)
-	# //// Neoffice — the closing data answers the rule of the close (require_shift_access) for the stored
-	# //// shift the payload names and describes, before anything is read or submitted; the printed drafts
-	# //// then go with permissions off, like the close's own writes (on_submit).
-	require_shift_payload_access(opening_shift)
-	return closing_figures_of_opening(opening_shift)
+def make_closing_shift_from_opening(opening_shift):
+	ensure_desk_user()
+	if isinstance(opening_shift, str):
+		try:
+			parsed = json.loads(opening_shift)
+		except (ValueError, TypeError):
+			parsed = opening_shift
+	else:
+		parsed = opening_shift
+
+	opening_shift_name = parsed.get("name") if isinstance(parsed, dict) else parsed
+	opening_shift_doc = _ensure_opening_shift_access(opening_shift_name)
+	# //// Neoffice — the dates as text, as the till's own request brings them
+	return closing_figures_of_opening(json.loads(json.dumps(opening_shift_doc.as_dict(), default=str)))
 
 
 # //// Neoffice — added function (no upstream equivalent). The body of make_closing_shift_from_opening, apart from its gate: the
@@ -1001,6 +1083,7 @@ def closing_figures_of_opening(opening_shift, submit_printed=True):
 		)
 		amount = get_base_value(py, "paid_amount", "base_paid_amount")
 		_aggregate_payment(payments, py.mode_of_payment, amount)
+		summary["collected_total"] += amount
 
 	# //// Neoffice — cash in / out from the till has no upstream equivalent: each movement is a
 	# //// Journal Entry made from a template, and the expected cash at closing has to be adjusted
@@ -1070,7 +1153,7 @@ def closing_figures_of_opening(opening_shift, submit_printed=True):
 			{
 				k: v
 				for k, v in txn.items()
-				if k not in ("is_return", "return_against", "collected_amount", "outstanding_amount")
+				if k not in ("is_return", "return_against", "collected_amount", "outstanding_amount", "posting_time")
 			}
 			for txn in pos_transactions
 		],
@@ -1164,6 +1247,11 @@ def closing_figures_of_opening(opening_shift, submit_printed=True):
 			"drawer_currencies": currency_drawers.shown_at_the_closing(opening_shift, session_rates),
 			# //// Neoffice — those the till gives change from (24.12.2026): they hold coins, and keep a float.
 			"change_in_currency": currency_drawers.modes_that_give_change(opening_shift.get("pos_profile")),
+			# Display only: drafts still open on the shift, and whether the close deletes them.
+			"open_drafts": get_open_shift_drafts(opening_shift.get("name"), doctype),
+			"open_drafts_deleted_on_close": bool(
+				frappe.db.get_value("POS Profile", opening_shift.get("pos_profile"), "posa_allow_delete")
+			),
 		}
 	)
 	# //// Neoffice — what the shift offered (« Offert », NeoResto lot 1, task 24): the units and their value at list
@@ -1207,8 +1295,7 @@ def closing_figures_of_opening(opening_shift, submit_printed=True):
 # ////   company, and the tills a User Permission leaves a till manager); a cashier on their own shift only,
 # ////   a till manager (cash_entry.TILL_MANAGER_ROLES) on anybody's. Until 26.12.2026 a till manager was asked
 # ////   nothing of the till: bound to one company, he worked on the shifts of another;
-# //// - require_shift_payload_access: the closing data is built from the stored shift the payload
-# ////   names and describes (its POS Profile, cashier and company);
+# //// - _ensure_opening_shift_access (upstream's, develop 74d22c81, which calls require_shift_access): the closing data is built from the stored shift, whatever else the payload says of it;
 # //// - require_caller_may_close: the close takes a new POS Closing Shift, as get_closing_shift_data
 # ////   builds it for the till, for a submitted shift still open, carrying that shift's values.
 _SHIFT_FIELDS = ("pos_profile", "user", "company")
@@ -1259,16 +1346,6 @@ def _require_shift_values(payload, opening):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 
 
-# //// Neoffice — added (no upstream equivalent): the closing data's rule (see the list above
-# //// require_shift_access).
-def require_shift_payload_access(payload):
-	from pos_next.api.cash_entry import require_system_user
-
-	require_system_user()
-	payload = payload if isinstance(payload, dict) else {}
-	_require_shift_values(payload, require_shift_access(payload.get("name")))
-
-
 # //// Neoffice — added (no upstream equivalent): the close's rule (see the list above
 # //// require_shift_access).
 def require_caller_may_close(payload):
@@ -1287,7 +1364,11 @@ def require_caller_may_close(payload):
 
 @frappe.whitelist()
 def submit_closing_shift(closing_shift):
-	closing_shift = json.loads(closing_shift)
+	ensure_desk_user()
+	if isinstance(closing_shift, str):
+		closing_shift = json.loads(closing_shift)
+	if not isinstance(closing_shift, dict):
+		frappe.throw(_("Invalid closing shift payload"), frappe.ValidationError)
 	# //// Neoffice — this function builds, saves and submits the payload's document with permissions off,
 	# //// and is whitelisted too, so it checks the caller like its pos_next.api.shifts wrapper does
 	# //// (require_caller_may_close, above) before anything is built.
@@ -1325,6 +1406,9 @@ def submit_closing_shift(closing_shift):
 			closing_shift_doc.pos_opening_shift,
 			{row.sales_invoice for row in closing_shift_doc.pos_transactions},
 		)
+	# //// Neoffice — upstream builds the closing anew from its own figures; ours keeps the document the window sends, which carries what upstream's does not know
+	# //// (the count of the notes, the withdrawal, the tips, the drawers in another currency), and takes every figure that is not a count from the server.
+	_take_the_figures_from_the_server(closing_shift_doc)
 	# //// Neoffice — which tips the till hands out with this closing: the ways only, never an amount (pos_next.tips_payout, 22.12.2026).
 	closing_shift_doc.flags.tips_out = [str(way) for way in closing_shift.get("tips_out") or []]
 	# //// Neoffice — the sessions closed together make one entry of their notes and one of what is taken out, once they are all closed
@@ -1334,6 +1418,41 @@ def submit_closing_shift(closing_shift):
 	closing_shift_doc.save()
 	closing_shift_doc.submit()
 	return closing_shift_doc.name
+
+
+# //// Neoffice — added function (27.12.2026), for what upstream's submit_closing_shift does (develop 74d22c81): « only accept counted closing amounts from the
+# //// client payload ». The window sent the expected amounts back and they were written as they came, so a forged request hid the cash that was missing.
+def _take_the_figures_from_the_server(closing_shift_doc):
+	"""Write on a closing about to be saved what the books say of its session; what was counted, and what the cashier said, stay as sent."""
+	opening = frappe.get_doc("POS Opening Shift", closing_shift_doc.pos_opening_shift)
+	computed = closing_figures_of_opening(
+		json.loads(json.dumps(opening.as_dict(), default=str)), submit_printed=False
+	)
+	for field in (
+		"grand_total",
+		"net_total",
+		"collected_amount",
+		"outstanding_total",
+		"total_quantity",
+		"total_pos_expenses",
+	):
+		closing_shift_doc.set(field, computed.get(field) or 0)
+	expected = {row.get("mode_of_payment"): row for row in computed.get("payment_reconciliation") or []}
+	for row in closing_shift_doc.payment_reconciliation:
+		drawer = expected.pop(row.mode_of_payment, None)
+		if drawer is None:
+			# A mode the session never saw: nothing was expected in it
+			drawer = {}
+		for field in ("opening_amount", "expected_amount", "opening_in_currency", "expected_in_currency"):
+			row.set(field, flt(drawer.get(field)))
+	for drawer in expected.values():
+		closing_shift_doc.append("payment_reconciliation", {**drawer, "name": None, "closing_amount": 0})
+	closing_shift_doc.set("taxes", [_without_its_row(row) for row in computed.get("taxes") or []])
+
+
+# //// Neoffice — added function (see above): a line read from a document that was never saved, to be written on another one.
+def _without_its_row(row):
+	return {k: v for k, v in row.items() if k not in ("name", "parent", "parentfield", "parenttype", "idx")}
 
 
 # //// Neoffice — added function (no upstream equivalent), 26.12.2026. Upstream closes on the sales the window listed when it opened; the money of a later one is in the drawer, and in no figure.
@@ -1371,4 +1490,11 @@ def submit_printed_invoices(pos_opening_shift, doctype, ignore_permissions=False
 		invoice_doc = frappe.get_doc(doctype, invoice.name)
 		# //// Neoffice — see the marker above the function.
 		invoice_doc.flags.ignore_permissions = ignore_permissions
-		invoice_doc.submit()
+		try:
+			invoice_doc.submit()
+		except frappe.ValidationError as error:
+			# The shift does not close past it, and the cashier is told which (Ruling 114).
+			frappe.throw(
+				_("Printed invoice {0} could not be submitted: {1}").format(invoice.name, error),
+				type(error),
+			)

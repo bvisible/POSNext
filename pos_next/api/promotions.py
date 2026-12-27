@@ -7,6 +7,8 @@ import frappe
 from frappe import _
 from frappe.utils import cint, cstr, flt, getdate, nowdate
 
+from pos_next.api.security import ensure_desk_user, ensure_pos_user
+
 # //// Neoffice — an article is found in every way it is written, the best first (asked on 18.12.2026 and 25.12.2026)
 from pos_next import article_search
 
@@ -82,6 +84,9 @@ def require_company(company):
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
 def get_promotions(pos_profile: str | None = None, company: str | None = None, include_disabled=False):
 	"""Get all promotional schemes AND standalone pricing rules for POS with simplified structure."""
+	ensure_desk_user()
+	if pos_profile:
+		ensure_pos_user(pos_profile)
 	check_promotion_permissions("read")
 
 	filters = {}
@@ -222,6 +227,7 @@ def get_promotions(pos_profile: str | None = None, company: str | None = None, i
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
 def get_promotion_details(scheme_name: str | None):
 	"""Get detailed information about a promotional scheme OR standalone pricing rule."""
+	ensure_desk_user()
 	check_promotion_permissions("read")
 
 	# Check if it's a Promotional Scheme
@@ -298,6 +304,7 @@ def create_promotion(data):
 		"customer_group": "Retail"  # if applicable_for is set
 	}
 	"""
+	ensure_desk_user()
 	check_promotion_permissions("write")
 
 	import json
@@ -415,6 +422,7 @@ def update_promotion(scheme_name: str | None, data):
 	Update an existing promotional scheme.
 	Supports updating validity dates, discount values, and slab conditions.
 	"""
+	ensure_desk_user()
 	check_promotion_permissions("write")
 
 	import json
@@ -500,6 +508,7 @@ def update_promotion(scheme_name: str | None, data):
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
 def toggle_promotion(scheme_name: str | None, disable=None):
 	"""Enable or disable a promotional scheme."""
+	ensure_desk_user()
 	check_promotion_permissions("write")
 
 	if not frappe.db.exists("Promotional Scheme", scheme_name):
@@ -532,6 +541,7 @@ def toggle_promotion(scheme_name: str | None, disable=None):
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
 def delete_promotion(scheme_name: str | None):
 	"""Delete a promotional scheme and its pricing rules."""
+	ensure_desk_user()
 	check_promotion_permissions("delete")
 
 	if not frappe.db.exists("Promotional Scheme", scheme_name):
@@ -562,6 +572,7 @@ def _require_promotion_reader():
 @frappe.whitelist()
 def get_item_groups(company=None):
 	"""Get all item groups."""
+	ensure_desk_user()
 	# //// Neoffice — see _require_promotion_reader
 	_require_promotion_reader()
 	# Item Group is a global doctype, not company-specific
@@ -572,6 +583,7 @@ def get_item_groups(company=None):
 @frappe.whitelist()
 def get_brands():
 	"""Get all brands."""
+	ensure_desk_user()
 	# //// Neoffice — see _require_promotion_reader
 	_require_promotion_reader()
 	return frappe.get_all("Brand", fields=["name"], order_by="name")
@@ -592,8 +604,11 @@ def get_campaigns():
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
 def search_items(search_term, pos_profile: str | None = None, limit=20):
 	"""Search for items."""
+	ensure_desk_user()
 	# //// Neoffice — see _require_promotion_reader
 	_require_promotion_reader()
+	if pos_profile:
+		ensure_pos_user(pos_profile)
 	# Rate limiting: Track API calls per user
 	cache_key = f"search_items_rate_limit:{frappe.session.user}"
 	call_count_raw = frappe.cache().get(cache_key)
@@ -660,6 +675,7 @@ def get_coupons(company=None, include_disabled=False, coupon_type=None):
 
 	Uses ERPNext Coupon Code doctype directly for native integration.
 	"""
+	ensure_desk_user()
 	check_promotion_permissions("read")
 	# //// Implement referral code management with validation and coupon generat… — f02a815
 	# //// Neoffice — the user's companies only (companies_kept_to, maintenance#2296)
@@ -756,6 +772,7 @@ def get_coupon_details(coupon_name: str | None):
 
 	Uses ERPNext Coupon Code doctype directly.
 	"""
+	ensure_desk_user()
 	check_promotion_permissions("read")
 
 	# //// Neoffice — POS Coupon → ERPNext Coupon Code; see this section's block header (5091779d).
@@ -842,6 +859,7 @@ def create_coupon(data):
 		"campaign": "Campaign Name"  # Optional
 	}
 	"""
+	ensure_desk_user()
 	check_promotion_permissions("write")
 	# //// Neoffice — both documents (check_coupon_permissions)
 	check_coupon_permissions("create")
@@ -977,6 +995,7 @@ def update_coupon(data, coupon_name: str | None = None):
 	Args:
 		data: JSON string or dict containing 'name' and fields to update
 	"""
+	ensure_desk_user()
 	check_promotion_permissions("write")
 	# //// Neoffice — both documents (check_coupon_permissions)
 	check_coupon_permissions("write")
@@ -1064,6 +1083,7 @@ def update_coupon(data, coupon_name: str | None = None):
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
 def toggle_coupon(coupon_name: str | None, disabled=None):
 	"""Enable or disable a coupon by toggling its linked Pricing Rule."""
+	ensure_desk_user()
 	check_promotion_permissions("write")
 	# //// Neoffice — both documents (check_coupon_permissions)
 	check_coupon_permissions("write")
@@ -1114,6 +1134,7 @@ def toggle_coupon(coupon_name: str | None, disabled=None):
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
 def delete_coupon(coupon_name: str | None):
 	"""Delete a coupon (ERPNext Coupon Code and its linked Pricing Rule)."""
+	ensure_desk_user()
 	check_promotion_permissions("delete")
 	# //// Neoffice — both documents (check_coupon_permissions)
 	check_coupon_permissions("delete")
@@ -1174,12 +1195,12 @@ def apply_referral_code(referral_code, customer):
 	Returns:
 		dict with generated coupon information
 	"""
-	# //// Neoffice — applying a referral code creates coupons with permissions off: it asks for a desk
-	# //// account (a portal account is refused whatever roles it holds) and what the module's other
+	ensure_desk_user()
+	if not customer:
+		frappe.throw(_("Customer is required"))
+	frappe.has_permission("Customer", "write", customer, throw=True)
+	# //// Neoffice — applying a referral code creates coupons with permissions off: it asks what the module's other
 	# //// promotion writes ask.
-	from pos_next.api.cash_entry import require_system_user
-
-	require_system_user()
 	check_promotion_permissions("write")
 	from pos_next.pos_next.doctype.referral_code.referral_code import apply_referral_code as apply_code
 
@@ -1191,6 +1212,8 @@ def apply_referral_code(referral_code, customer):
 			"referrer_coupon": result.get("referrer_coupon"),
 			"referee_coupon": result.get("referee_coupon"),
 		}
+	except frappe.PermissionError:
+		raise
 	except Exception as e:
 		frappe.db.rollback()
 		frappe.log_error(title=_("Apply Referral Code Failed"), message=frappe.get_traceback())
@@ -1201,11 +1224,7 @@ def apply_referral_code(referral_code, customer):
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
 def get_referral_codes(company: str | None = None, include_disabled=False):
 	"""Get all referral codes with optional filters."""
-	# //// Neoffice — the referral codes: it asks for a desk account and what the module's other promotion
-	# //// reads ask.
-	from pos_next.api.cash_entry import require_system_user
-
-	require_system_user()
+	ensure_desk_user()
 	check_promotion_permissions("read")
 	filters = {}
 
@@ -1250,11 +1269,8 @@ def get_referral_codes(company: str | None = None, include_disabled=False):
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
 def get_referral_details(referral_name: str | None):
 	"""Get detailed information about a specific referral code."""
-	# //// Neoffice — the list of the referral codes asks a desk account (get_referral_codes), the code with its
-	# //// customers and the coupons it made asked none; and the user's companies only (maintenance#2296).
-	from pos_next.api.cash_entry import require_system_user
-
-	require_system_user()
+	# //// Neoffice — the user's companies only, further down (maintenance#2296)
+	ensure_desk_user()
 	check_promotion_permissions("read")
 
 	if not frappe.db.exists("Referral Code", referral_name):
