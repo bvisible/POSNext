@@ -83,8 +83,13 @@
 					<p v-if="receiptPrinter && receiptPrinter.drawer_connected" class="mt-1 text-[12px] text-green-700">
 						{{ __("A cash drawer is plugged into {0}", [receiptPrinter.label]) }}
 					</p>
-					<!-- //// Neoffice — said too when there is none, on a till set to open one: the printer knows it (asked on 2026-12-27) -->
-					<p v-else-if="receiptPrinter && receiptPrinter.online && draft.open_drawer !== 'Never'" data-test="no-drawer" class="mt-1 text-[12px] font-medium text-amber-700">
+					<!-- //// Neoffice — said too when there is none, on a till set to open one: the printer knows it. A fault once one was plugged in, a fact otherwise: many tills have none (asked on 2026-12-27) -->
+					<p
+						v-else-if="receiptPrinter && receiptPrinter.online && draft.open_drawer !== 'Never'"
+						data-test="no-drawer"
+						class="mt-1 text-[12px]"
+						:class="receiptPrinter.drawer_seen ? 'font-medium text-amber-700' : 'text-pos-muted'"
+					>
 						{{ __("No cash drawer is plugged into {0}", [receiptPrinter.label]) }}
 					</p>
 					<p v-if="openHelp.open_drawer" :class="HELP_CLASS">{{ textOf("open_drawer").help }}</p>

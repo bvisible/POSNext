@@ -56,6 +56,19 @@ describe("the header of a till", () => {
 		expect(words().exists()).toBe(false)
 	})
 
+	it("lets who took the drawer away say so, and says nothing of it to anybody else", async () => {
+		const gone = () => wrapper.find("[data-test=no-more-drawer]")
+		header({ printerTroubles: [lacks("drawer")] })
+		await pill().trigger("click")
+		expect(words().text()).toContain("no longer plugged into the printer Till")
+		expect(gone().exists()).toBe(false)
+		await wrapper.setProps({ printerTroubles: [lacks("drawer", { mayBeGone: true })] })
+		expect(gone().text()).toBe("I no longer have a drawer")
+		await gone().trigger("click")
+		expect(wrapper.emitted("no-more-drawer")).toEqual([["p1"]])
+		expect(words().exists()).toBe(false)
+	})
+
 	it("has the place of the version on a tablet held upright, which was cut in the middle", async () => {
 		header({ printerTroubles: [] })
 		const version = () => wrapper.findAll("span").find((one) => /^v\S/.test(one.text()))

@@ -105,6 +105,12 @@ describe("the drawer of a till", () => {
 		expect(without.find("[data-test=no-drawer]").text()).toBe("No cash drawer is plugged into Counter")
 	})
 
+	it("is a fault once one was plugged in, and a fact where there never was one: many tills have none", async () => {
+		const classes = async (seen) => (await with_({ drawer_connected: 0, drawer_seen: seen })).find("[data-test=no-drawer]").classes()
+		expect(await classes(1)).toContain("text-amber-700")
+		expect(await classes(0)).not.toContain("text-amber-700")
+	})
+
 	it("is not missed where the till never opens one, nor on a printer that is off", async () => {
 		expect((await with_({ drawer_connected: 0 }, { ...DRAFT, open_drawer: "Never" })).find("[data-test=no-drawer]").exists()).toBe(false)
 		expect((await with_({ drawer_connected: 0, online: 0 })).find("[data-test=no-drawer]").exists()).toBe(false)

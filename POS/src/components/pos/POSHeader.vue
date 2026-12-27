@@ -214,7 +214,7 @@
 					<!-- //// Neoffice — what guests paid twice, from their phone and here, until it is given back (utils/offline/moneyToGiveBack.js, 25.12.2026) -->
 					<MoneyToGiveBack :short="twoSigns" />
 					<!-- //// Neoffice — what the printer lacks, in words: it was the red dot of its icon, below, which a phone does not even show (asked on 2026-12-27) -->
-					<PrinterPill :troubles="printerSaid" :short="twoSigns" />
+					<PrinterPill :troubles="printerSaid" :short="twoSigns" @no-more-drawer="$emit('no-more-drawer', $event)" />
 					<!-- WiFi/Offline Status -->
 					<!-- //// Neoffice — Neoffice theme tokens on the sync button below: upstream uses rounded-lg -->
 					<!-- //// and opaque hover greys, the fork uses rounded-neo-sm and the translucent /70 greys -->
@@ -715,6 +715,8 @@ const emit = defineEmits([
 	//// till's own POS Settings decide restaurant or counter (a device switch is not wanted).
 	//// Neoffice — the cash drawer button; POSSale opens CashDrawerDialog (maintenance#1935).
 	"drawer-click",
+	//// Neoffice — the drawer of a printer was taken away for good, pressed under its sign (asked on 2026-12-27)
+	"no-more-drawer",
 ]);
 
 //// Neoffice — no onToggleRestaurant: it relayed the removed switch to POSSale, which purged open

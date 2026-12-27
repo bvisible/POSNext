@@ -75,6 +75,13 @@ describe("what the printers of a till lack", () => {
 		expect(list[0]).toMatchObject({ printer: "p1", receipts: true, place: "" })
 	})
 
+	it("lets who sets the printers say that the drawer was taken away for good, and nobody else, nor for another trouble", () => {
+		const pulled = { ...READY, drawer_connected: 0 }
+		expect(troublesOf(till([pulled], { can_configure: true }))[0]).toMatchObject({ trouble: "drawer", mayBeGone: true })
+		expect(troublesOf(till([pulled], { can_configure: false }))[0].mayBeGone).toBeFalsy()
+		expect(troublesOf(till([{ ...pulled, paper_empty: 1 }], { can_configure: true }))[0].mayBeGone).toBeFalsy()
+	})
+
 	it("says first what stops everything", () => {
 		const stations = [{ station: "k", station_name: "Kitchen", printer: "p2", print_at_send: 1 }]
 		const list = troublesOf(till([{ ...READY, paper_low: 1 }, { ...kitchen, paper_empty: 1 }], { stations }))
@@ -124,9 +131,12 @@ describe("the words of it", () => {
 		expect(waitingFor("cover", 15)).toBe("Printer cover open: the ticket will come out once it is shut (15 min)")
 	})
 
-	it("say, after a sale, that no receipt came out and that the drawer stayed shut; nothing when all went well", () => {
+	it("say, after a sale, that no receipt came out, and what opens the drawer; nothing when all went well", () => {
 		const said = (trouble, opened, printed = true) => afterASale({ trouble, opened, printed })
-		expect(said("paper", true)).toBe("No more paper: the ticket will come out once the roll is changed (15 min). The drawer stays shut: open it with its key.")
+		// Seen on a Star mC-Print3 on 27.12.2026: without paper it takes no order at all, and the drawer opened by itself with the new roll
+		expect(said("paper", true)).toBe("No more paper: once the roll is changed, the ticket comes out and the drawer opens (15 min). Until then, open it with its key.")
+		expect(said("cover", true)).toBe("Printer cover open: once it is shut, the ticket comes out and the drawer opens (15 min). Until then, open it with its key.")
+		expect(said("off", true)).toBe("Printer offline: once it is back, the ticket comes out and the drawer opens (15 min). Until then, open it with its key.")
 		expect(said("paper", false)).toBe("No more paper: the ticket will come out once the roll is changed (15 min)")
 		expect(said("drawer", true)).toBe("The drawer is unplugged: open it with its key.")
 		for (const [trouble, opened] of [["drawer", false], ["low", true], [null, true]]) expect(said(trouble, opened)).toBe("")
