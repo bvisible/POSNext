@@ -32,7 +32,8 @@ export function troubleOf(printer, { opensDrawer = false } = {}) {
  * What the printers this till counts on lack, the most pressing first: its own, and those of the stations of its restaurant whose tickets come out by themselves. There, no paper means that the
  * kitchen receives nothing, and nobody at the till knew it.
  * @param {object|null} config what cloudprnt.till.get_till_printing answers
- * @returns {{ printer: string, label: string, trouble: string, place: string, receipts: boolean, drawer: boolean }[]} `place`: the stations it prints for, when it is not the till's own
+ * @returns {{ printer: string, label: string, trouble: string, place: string, receipts: boolean, drawer: boolean, mayBeGone?: true }[]} `place`: the stations it prints for, when it is
+ *   not the till's own. `mayBeGone`: a drawer whose cable is out was perhaps taken away for good, and the person at the till is one who can say so
  */
 export function troublesOf(config) {
 	const found = []
@@ -43,7 +44,8 @@ export function troublesOf(config) {
 		const drawer = receipts && config.open_drawer !== "Never"
 		const trouble = troubleOf(printer, { opensDrawer: drawer })
 		if (!trouble) continue
-		found.push({ printer: printer.name, label: printer.label, trouble, place: receipts ? "" : stations.map((station) => station.station_name).join(", "), receipts, drawer })
+		const mayBeGone = trouble === "drawer" && config.can_configure && { mayBeGone: true }
+		found.push({ printer: printer.name, label: printer.label, trouble, place: receipts ? "" : stations.map((station) => station.station_name).join(", "), receipts, drawer, ...mayBeGone })
 	}
 	return found.sort((a, b) => BY_URGENCY.indexOf(a.trouble) - BY_URGENCY.indexOf(b.trouble))
 }
@@ -87,6 +89,15 @@ export function waitingFor(trouble, minutes) {
 	}[trouble]
 }
 
+/** The same for the receipt of a sale that opens the drawer, which does it as its last act: without paper a Star printer takes no order at all, and the drawer opens with the new roll (seen on 27.12.2026). */
+function waitingForBoth(trouble, minutes) {
+	return {
+		off: __("Printer offline: once it is back, the ticket comes out and the drawer opens ({0} min). Until then, open it with its key.", [minutes]),
+		cover: __("Printer cover open: once it is shut, the ticket comes out and the drawer opens ({0} min). Until then, open it with its key.", [minutes]),
+		paper: __("No more paper: once the roll is changed, the ticket comes out and the drawer opens ({0} min). Until then, open it with its key.", [minutes]),
+	}[trouble]
+}
+
 /** Why the drawer will not open from here: it is the printer that opens it. "" when it will. */
 export function whyShut(trouble) {
 	if (trouble === "drawer") return __("The drawer is unplugged: open it with its key.")
@@ -99,8 +110,7 @@ export function whyShut(trouble) {
  */
 export function afterASale({ trouble, opened, printed }) {
 	if (!printed || !nothingPrints(trouble)) return opened ? whyShut(trouble) : ""
-	const ticket = waitingFor(trouble, RECEIPTS_WAIT_MINUTES)
-	return opened ? `${ticket}. ${__("The drawer stays shut: open it with its key.")}` : ticket
+	return (opened ? waitingForBoth : waitingFor)(trouble, RECEIPTS_WAIT_MINUTES)
 }
 
 /**

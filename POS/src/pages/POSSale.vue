@@ -145,6 +145,7 @@
 				:drawer-available="cloudPrntStore.drawerAvailable"
 				:printer-troubles="cloudPrntStore.troubles"
 				@drawer-click="showCashDrawer = true"
+				@no-more-drawer="noMoreDrawer"
 				@sync-click="handleSyncClick"
 				@printer-click="openHistoryDialog"
 				@refresh-click="handleRefresh"
@@ -3243,7 +3244,7 @@ const showCashInOut = ref(false);
 const cloudPrntStore = useCloudPrntStore();
 const showCashDrawer = ref(false);
 //// Neoffice — what the printer lacks is told when it happens, and after a sale whose receipt did not come out (asked on 2026-12-27)
-const { saleBooked, saidAfterTheSale } = usePrinterNotices(cloudPrntStore);
+const { saleBooked, saidAfterTheSale, noMoreDrawer } = usePrinterNotices(cloudPrntStore);
 //// Neoffice — the drawers of the till's Star printer, by the money each one holds, when it has two (asked on 2026-12-22)
 const cashDrawers = computed(() =>
 	cloudPrntStore.secondDrawerMode

@@ -34862,3 +34862,26 @@ msgstr ""
 #, python-brace-format
 msgid "Invoice {0} created"
 msgstr ""
+
+#: POS/src/utils/printerTrouble.js
+#, python-brace-format
+msgid "Printer offline: once it is back, the ticket comes out and the drawer opens ({0} min). Until then, open it with its key."
+msgstr ""
+
+#: POS/src/utils/printerTrouble.js
+#, python-brace-format
+msgid "Printer cover open: once it is shut, the ticket comes out and the drawer opens ({0} min). Until then, open it with its key."
+msgstr ""
+
+#: POS/src/utils/printerTrouble.js
+#, python-brace-format
+msgid "No more paper: once the roll is changed, the ticket comes out and the drawer opens ({0} min). Until then, open it with its key."
+msgstr ""
+
+#: POS/src/components/pos/PrinterPill.vue
+msgid "I no longer have a drawer"
+msgstr ""
+
+#: POS/src/composables/usePrinterNotices.js
+msgid "The till says no more about a drawer. It will know the next one you plug in."
+msgstr ""

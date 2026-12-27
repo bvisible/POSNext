@@ -36443,3 +36443,26 @@ msgstr "Aucun tiroir-caisse n'est branché sur {0}"
 #, python-brace-format
 msgid "Invoice {0} created"
 msgstr "Facture {0} créée"
+
+#: POS/src/utils/printerTrouble.js
+#, python-brace-format
+msgid "Printer offline: once it is back, the ticket comes out and the drawer opens ({0} min). Until then, open it with its key."
+msgstr "Imprimante hors ligne : dès son retour, le ticket sortira et le tiroir s'ouvrira ({0} min). D'ici là, ouvrez-le avec sa clé."
+
+#: POS/src/utils/printerTrouble.js
+#, python-brace-format
+msgid "Printer cover open: once it is shut, the ticket comes out and the drawer opens ({0} min). Until then, open it with its key."
+msgstr "Capot ouvert : dès qu'il sera refermé, le ticket sortira et le tiroir s'ouvrira ({0} min). D'ici là, ouvrez-le avec sa clé."
+
+#: POS/src/utils/printerTrouble.js
+#, python-brace-format
+msgid "No more paper: once the roll is changed, the ticket comes out and the drawer opens ({0} min). Until then, open it with its key."
+msgstr "Plus de papier : dès que le rouleau sera remplacé, le ticket sortira et le tiroir s'ouvrira ({0} min). D'ici là, ouvrez-le avec sa clé."
+
+#: POS/src/components/pos/PrinterPill.vue
+msgid "I no longer have a drawer"
+msgstr "Je n'ai plus de tiroir"
+
+#: POS/src/composables/usePrinterNotices.js
+msgid "The till says no more about a drawer. It will know the next one you plug in."
+msgstr "La caisse n'affiche plus rien au sujet du tiroir. Elle reconnaîtra le prochain tiroir branché."

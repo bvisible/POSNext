@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const toast = vi.hoisted(() => {
 	globalThis.__ = (s, args) => (args ? s.replace(/\{(\d+)\}/g, (_, i) => args[i]) : s)
-	return { showWarning: vi.fn() }
+	return { showWarning: vi.fn(), showSuccess: vi.fn(), showError: vi.fn() }
 })
 vi.mock("@/composables/useToast", () => ({ useToast: () => toast }))
 const { usePrinterNotices } = await import("../usePrinterNotices")
@@ -21,8 +21,8 @@ const reads = async (value) => {
 	await nextTick()
 }
 beforeEach(() => {
-	toast.showWarning.mockClear()
-	store = reactive({ config: null, receiptTrouble: null, printsOnSubmit: true, lookAgain: vi.fn() })
+	vi.clearAllMocks()
+	store = reactive({ config: null, receiptTrouble: null, printsOnSubmit: true, lookAgain: vi.fn(), forgetTheDrawer: vi.fn(async () => {}) })
 	scope = effectScope()
 	notices = scope.run(() => usePrinterNotices(store))
 })
@@ -75,6 +75,21 @@ describe("a printer that starts to lack something", () => {
 	})
 })
 
+describe("a drawer that was taken away for good", () => {
+	it("is forgotten at a press, and the till says that it will know the next one", async () => {
+		await notices.noMoreDrawer("p1")
+		expect(store.forgetTheDrawer).toHaveBeenCalledWith("p1")
+		expect(toast.showSuccess.mock.calls).toEqual([["The till says no more about a drawer. It will know the next one you plug in."]])
+	})
+
+	it("is not said to be forgotten when the site did not take it", async () => {
+		store.forgetTheDrawer.mockRejectedValue(new Error("offline"))
+		await notices.noMoreDrawer("p1")
+		expect(toast.showSuccess).not.toHaveBeenCalled()
+		expect(toast.showError.mock.calls).toEqual([["Failed to save settings"]])
+	})
+})
+
 describe("a sale that is booked", () => {
 	const cash = { payments: [{ mode_of_payment: "Espèce", type: "Cash", amount: 20 }], change_amount: 0 }
 	const card = { payments: [{ mode_of_payment: "Carte", type: "Bank", amount: 20 }], change_amount: 0 }
@@ -88,7 +103,7 @@ describe("a sale that is booked", () => {
 	it("says that no receipt came out, and that the drawer of a cash sale stayed shut", () => {
 		store.config = config({ paper_empty: 1 })
 		store.receiptTrouble = "paper"
-		expect(notices.saleBooked(cash)).toContain("The drawer stays shut")
+		expect(notices.saleBooked(cash)).toContain("once the roll is changed, the ticket comes out and the drawer opens")
 		expect(notices.saleBooked(card)).toBe("No more paper: the ticket will come out once the roll is changed (15 min)")
 	})
 

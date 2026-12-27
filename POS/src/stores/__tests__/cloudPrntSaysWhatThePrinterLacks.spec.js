@@ -10,8 +10,9 @@ const site = vi.hoisted(() => {
 	return { printer: {}, asked: [], receipt: "p1" }
 })
 vi.mock("frappe-ui", () => ({
-	call: vi.fn(async (method) => {
+	call: vi.fn(async (method, args) => {
 		site.asked.push(method.split(".").pop())
+		if (method.endsWith("forget_the_drawer")) Object.assign(site.printer, { drawer_seen: 0, forgotten: args.printer })
 		if (method.endsWith("get_till_printing")) return { printers: [{ name: "p1", label: "Till", online: 1, ...site.printer }], receipt_printer: site.receipt, auto_print: 1, open_drawer: "Cash payments", stations: [] }
 		return { success: true }
 	}),
@@ -45,6 +46,16 @@ describe("the till's store of its printers", () => {
 		await store.load("Till 1")
 		expect(store.receiptTrouble).toBe("paper")
 		expect(store.troubles.map(({ trouble }) => trouble)).toEqual(["paper"])
+	})
+
+	it("says no more of a drawer that was taken away for good", async () => {
+		site.printer = { drawer_seen: 1, drawer_connected: 0 }
+		await opened()
+		expect(store.receiptTrouble).toBe("drawer")
+		await store.forgetTheDrawer("p1")
+		expect(site.asked).toEqual(["forget_the_drawer", "get_till_printing"])
+		expect(site.printer.forgotten).toBe("p1")
+		expect(store.receiptTrouble).toBe(null)
 	})
 
 	it("reads the printer twice a minute while all is well, and no more", async () => {

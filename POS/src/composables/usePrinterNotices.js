@@ -12,7 +12,7 @@ const worthAWord = (config) => troublesOf(config).filter(({ trouble }) => troubl
  *   to change a roll the cover is opened, then shut.
  */
 export function usePrinterNotices(store) {
-	const { showWarning } = useToast()
+	const { showWarning, showSuccess, showError } = useToast()
 	watch(
 		() => store.config,
 		(now, before) => {
@@ -37,5 +37,15 @@ export function usePrinterNotices(store) {
 		return saidAfterTheSale.value
 	}
 
-	return { saleBooked, saidAfterTheSale }
+	/** The drawer of `printer` was taken away for good, says somebody who sets the printers: its sign goes, until a drawer is plugged in again. */
+	async function noMoreDrawer(printer) {
+		try {
+			await store.forgetTheDrawer(printer)
+			showSuccess(__("The till says no more about a drawer. It will know the next one you plug in."))
+		} catch {
+			showError(__("Failed to save settings"))
+		}
+	}
+
+	return { saleBooked, saidAfterTheSale, noMoreDrawer }
 }

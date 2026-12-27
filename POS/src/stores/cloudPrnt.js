@@ -124,6 +124,12 @@ export const useCloudPrntStore = defineStore("cloudPrnt", () => {
 		return config.value;
 	}
 
+	//// Neoffice — the drawer of `printer` was taken away for good: the till says no more that its cable is out (asked on 2026-12-27)
+	async function forgetTheDrawer(printer) {
+		await call("cloudprnt.till.forget_the_drawer", { printer });
+		return load(profile.value);
+	}
+
 	function printReceipt(invoiceName) {
 		lookAgain(); //// Neoffice — this ticket may be the last of the roll
 		return call("cloudprnt.api.print_receipt", {
@@ -172,6 +178,7 @@ export const useCloudPrntStore = defineStore("cloudPrnt", () => {
 		troubles, //// Neoffice — asked on 2026-12-27
 		receiptTrouble,
 		lookAgain,
+		forgetTheDrawer,
 		load,
 		follow,
 		stop,

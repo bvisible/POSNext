@@ -7,11 +7,21 @@
 		<template v-if="troubles.length > 1">
 			{{ " " }}<span :class="stopped ? COUNT_STOPPED : COUNT">{{ troubles.length }}</span>
 		</template>
-		<template #words>
+		<template #words="{ close }">
 			<ul class="max-h-[50vh] divide-y divide-gray-200 overflow-y-auto">
-				<li v-for="{ printer, title, todo } in said" :key="printer" data-test="printer-trouble" class="py-3 first:pt-0 last:pb-0">
+				<li v-for="{ printer, title, todo, mayBeGone } in said" :key="printer" data-test="printer-trouble" class="py-3 first:pt-0 last:pb-0">
 					<p class="text-[15px] font-semibold text-gray-900">{{ title }}</p>
 					<p class="mt-1 text-[13px] leading-5 text-gray-600">{{ todo }}</p>
+					<!-- //// A drawer may be taken away for good, and many tills have none: the sign does not stay for ever (asked on 27.12.2026) -->
+					<button
+						v-if="mayBeGone"
+						type="button"
+						data-test="no-more-drawer"
+						class="mt-3 min-h-[44px] w-full rounded-lg border border-gray-300 px-3 text-[13px] font-semibold text-gray-900 hover:bg-gray-50"
+						@click="(close(), $emit('no-more-drawer', printer))"
+					>
+						{{ __("I no longer have a drawer") }}
+					</button>
 				</li>
 			</ul>
 		</template>
@@ -32,6 +42,11 @@ const props = defineProps({
 	short: { type: Boolean, default: false },
 })
 
+defineEmits([
+	/** the drawer of this printer was taken away for good */
+	"no-more-drawer",
+])
+
 const stopped = computed(() => nothingPrints(props.troubles[0]?.trouble))
-const said = computed(() => props.troubles.map((entry) => ({ printer: entry.printer, ...explained(entry) })))
+const said = computed(() => props.troubles.map((entry) => ({ printer: entry.printer, mayBeGone: entry.mayBeGone, ...explained(entry) })))
 </script>
