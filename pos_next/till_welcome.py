@@ -2,7 +2,7 @@
 # //// spaces (neoffice_theme space_welcome, lot 10 of neoffice-maintenance#2961; product owner, 23.11.2026: « Oui, aussi
 # //// à la caisse »): a company that said it runs no promotions has no « Promotions » entry at its till, as the Point de
 # //// vente and Resto lose their tab. The answer is read through the welcome's own reading (`answer_of`), never a list of
-# //// words; nothing changes while the welcome's key (`neo_space_welcome`) is off, nor on a site without the theme.
+# //// words; nothing changes on a site without the theme.
 """What the till shows of what the company answered in the welcome of its spaces."""
 
 import frappe
@@ -20,8 +20,8 @@ def extend_bootstrap_settings(settings: dict, pos_profile: str | None = None) ->
 
 def promotions_said_no(pos_profile: str | None = None) -> bool:
 	"""Whether the company of the till (its POS Profile's; the user's own without a till) said it runs no promotions in
-	the welcome. False while the welcome's key is off, while nobody said it, for a proposal kept as it was, and on a site
-	without the theme: the till then shows what it always showed."""
+	the welcome. False while nobody said it, for a proposal kept as it was, and on a site without the theme: the till then
+	shows what it always showed."""
 	try:
 		from neoffice_theme.space_welcome import api, registry
 	except ImportError:
