@@ -23085,7 +23085,9 @@ msgid "The languages offered in the language picker of the till. Empty: every la
 msgstr ""
 
 #: pos_next/till_settings/registry.py:1379
-msgid "The largest discount a cashier can give, in percent. 0: no limit."
+msgid ""
+"The largest discount a cashier can give, in percent, on a line as on the "
+"whole sale. 0: no limit."
 msgstr ""
 
 #. Description of the 'Last Number' (Int) field in DocType 'Restaurant Ticket
@@ -34884,4 +34886,10 @@ msgstr ""
 
 #: POS/src/composables/usePrinterNotices.js
 msgid "The till says no more about a drawer. It will know the next one you plug in."
+msgstr ""
+
+#: pos_next/line_discount_limit.py:54
+msgid ""
+"Row {0}: item {1} is reduced from {2} to {3} ({4}%), above the maximum "
+"allowed discount of {5}%."
 msgstr ""

@@ -21,7 +21,7 @@ from frappe import _
 from frappe.utils import cint, cstr, flt, get_datetime, nowdate, nowtime
 
 # //// Neoffice — the till's door to the shop's discounts (see the file)
-from pos_next import her_discount_or_the_houses, shop_discounts, total_in_currency
+from pos_next import her_discount_or_the_houses, line_discount_limit, shop_discounts, total_in_currency
 
 # //// Neoffice — the card and TWINT payments of a sale, and what its returns give back of them (see the file)
 from pos_next.api.card_payments import give_back_for, link_to_the_sale, said_of
@@ -2134,6 +2134,8 @@ def _save_draft(data: dict, with_its_booking=False):
 		# Collect applied pricing rule names before we clear item.pricing_rules
 		applied_rule_names_seen = set()
 		manual_edits = []
+		# //// Neoffice — the lines whose discount nothing but the cashier explains, held to the limit of the till once their rate is settled (pos_next/line_discount_limit.py)
+		discounted_by_hand = []
 		for item in invoice_doc.get("items", []):
 			item_rate = flt(item.rate or 0)
 			discount_pct = flt(item.discount_percentage or 0)
@@ -2212,6 +2214,9 @@ def _save_draft(data: dict, with_its_booking=False):
 			# discount_amount fields we already set above.
 			# //// Neoffice — a line the shop discounted is saved as an amount off its list price, whatever else is on it (shop_discounts.settle_line): the shop's hooks take their share off and price it again.
 			shop_line = bool(shop_asked["shop_priced"]) and shop_discounts.has_a_shop_share(item)
+			# //// Neoffice — read here: the names of its offers leave the line just below
+			if not line_discount_limit.is_given_by_the_house(item):
+				discounted_by_hand.append(item)
 			if item.get("pricing_rules"):
 				applied_rule_names_seen.update(erpnext_get_applied_pricing_rules(item.pricing_rules))
 				# //// Neoffice — the draft keeps the figure the payment will compute for this line, not the rate the till sent
@@ -2224,6 +2229,8 @@ def _save_draft(data: dict, with_its_booking=False):
 				_price_a_hand_discounted_line_like_the_till(item)
 			if shop_line and not is_manual_edit:
 				shop_discounts.settle_line(item)
+		# //// Neoffice — « Max Discount Percentage Allowed » holds the discount typed on a line too (27.12.2026)
+		kept_beyond_the_limit = line_discount_limit.hold(invoice_doc, discounted_by_hand, pos_profile)
 
 		# //// Neoffice — ours: `_save_draft` builds the draft; not taken: upstream's server decides prices, free lines, discounts and one-time offers again at each save, from the price list alone
 		timer.mark("items_loop")
@@ -2421,6 +2428,7 @@ def _save_draft(data: dict, with_its_booking=False):
 		else:
 			invoice_doc.save()
 		timer.mark("save")
+		line_discount_limit.say_what_was_kept(invoice_doc, kept_beyond_the_limit)  # //// Neoffice
 		# //// Neoffice — the shop priced the saved draft again: its discounts are the ones the till showed, or the sale is refused and the till prices it again.
 		shop_discounts.require_the_expected_total(invoice_doc, shop_expected)
 

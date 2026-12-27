@@ -1359,6 +1359,7 @@ export function useInvoice() {
 			//// Neoffice — a line at the fixed price of an offer goes without the percentage it makes: read again at two decimals, 60.00 for a 999.00 article (93.99 %) would be billed 60.04
 			discount_percentage: isAtAFixedPrice(item) ? 0 : roundCurrency(item.discount_percentage || 0),
 			discount_amount: roundCurrency(item.discount_amount || 0),
+			discount_source: item.discount_source || "", //// Neoffice — what gave the discount: the limit of the till holds the one the cashier typed (pos_next/line_discount_limit.py)
 			pricing_rules: stringifyPricingRules(item.pricing_rules),
 			// Manual rate edit tracking for audit logging
 			is_rate_manually_edited: item.is_rate_manually_edited || 0,

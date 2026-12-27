@@ -821,13 +821,12 @@ import {
 	getCurrencySymbol,
 	roundCurrency,
 	unitRateLineDiscount,
-	//// Neoffice — not taken: upstream's limit of a discount typed on a line (manualDiscountError); the reason is where the line is updated, below
 } from "@/utils/currency";
 import { call } from "@/utils/apiWrapper";
 import { loadSalesPersonsForProfile } from "@/utils/salesPersonsList";
 import { isFnfLine, lineBreakdown } from "@/utils/friendsAndFamily";
-//// Neoffice — not taken: upstream's limit of a discount typed on a line (manualDiscountError); the reason is where the line is updated, below
-import { requestedDiscountAmount } from "@/utils/manualDiscount";
+//// Neoffice — upstream's own line again: its limit of a discount typed on a line is taken since 27.12.2026 (updateItem, below)
+import { manualDiscountError, requestedDiscountAmount } from "@/utils/manualDiscount";
 import {
 	scaleRateForUomChange,
 	shouldPreserveRateOnUomChange,
@@ -1159,6 +1158,7 @@ async function loadSalesPersons() {
 //// and its button stays for a moment: a second tap sent the same change again, as a new object, and a raise of a sent line added its
 //// units twice. Set when the change is emitted, cleared when the dialog is given a line.
 const alreadyConfirmed = ref(false);
+let discountAsOpened = {}; //// Neoffice — the discount the line had when this window opened, see isTyped
 
 // Initialize local state when item changes
 watch(
@@ -1217,6 +1217,7 @@ watch(
 				discountType.value = "percentage";
 				discountValue.value = 0;
 			}
+			discountAsOpened = { type: discountType.value, value: discountValue.value }; //// Neoffice — see isTyped
 
 			// Lock discount only when current qty qualifies for the promo
 			checkItemPromotion(newItem.item_code, localQuantity.value);
@@ -1596,6 +1597,13 @@ function updateItem() {
 	// ========================================================================
 	let discountPercentage = discountType.value === "percentage" ? discountValue.value : 0;
 	let discountAmount = discountType.value === "amount" ? discountValue.value : 0;
+	//// Neoffice — whether the cashier gave this discount, here or before. One the line came with (an order of a table opened again, an offer) keeps its source and is not held to the limit
+	//// because the quantity or the warehouse is changed; upstream says « manual » of every discount as soon as this window is confirmed (27.12.2026)
+	const isTyped =
+		localItem.value.discount_source === "manual_discount" ||
+		discountType.value !== discountAsOpened.type ||
+		roundCurrency(discountValue.value || 0) !== roundCurrency(discountAsOpened.value || 0) ||
+		isRateManuallyEdited !== (props.item?.is_rate_manually_edited === 1);
 
 	if (isFnfItem.value) {
 		// Friends & Family: keep the program's discount; the server re-decides it.
@@ -1623,10 +1631,21 @@ function updateItem() {
 			);
 			return;
 		}
+	} else if (isTyped) {
+		const discountError = manualDiscountError({
+			//// Neoffice — an article with no price of its own is measured from the price typed for it, as the server does
+			listPrice: originalPriceListRate.value || localRate.value,
+			rate: localRate.value,
+			qty: localQuantity.value,
+			discountPercentage,
+			discountAmount,
+			maxDiscount: settingsStore.maxDiscountAllowed,
+		});
+		if (discountError) {
+			showError(discountError);
+			return;
+		}
 	}
-	//// Neoffice — upstream (develop 74d22c81) refuses here a line discount of 100 % or beyond « Max Discount Percentage Allowed » (utils/manualDiscount.js, manualDiscountError). Our tills take both
-	//// today, and a sale they take must not be refused by a merge: the limit still holds a lowered price (above) and the discount of the whole invoice (PaymentDialog.vue).
-	//// To take as it is the day the shops are told that their limit holds the discount of a line too.
 
 	const selectedSp = localSalesPerson.value || null;
 	const selectedSpMeta = salesPersons.value.find((p) => p.name === selectedSp);
@@ -1644,7 +1663,8 @@ function updateItem() {
 		discount_source:
 			(discountPercentage > 0 || discountAmount > 0) &&
 			!isItemLevelPromotion.value &&
-			!isFnfItem.value
+			!isFnfItem.value &&
+			isTyped //// Neoffice
 				? "manual_discount"
 				: localItem.value.discount_source || "",
 		is_already_discounted:
