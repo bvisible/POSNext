@@ -50,16 +50,15 @@ export function troublesOf(config) {
 	return found.sort((a, b) => BY_URGENCY.indexOf(a.trouble) - BY_URGENCY.indexOf(b.trouble))
 }
 
-/** On a sign of the header: a word or two, after the name of the station when it is not the till's own printer. */
+/** On a sign of the header: a word or two. After the name of a station, beside the picture of a printer, « Offline » says it: a phone has no room for more. */
 export function inAWord({ trouble, place }) {
-	const word = {
-		off: __("Printer offline"),
+	return {
+		off: place ? __("Offline") : __("Printer offline"),
 		cover: __("Printer cover open"),
 		paper: __("No more paper"),
 		drawer: __("Drawer unplugged"),
 		low: __("Little paper left"),
 	}[trouble]
-	return place ? `${place} · ${word}` : word
 }
 
 /** At a tap on that sign: what is wrong, and what to do. */

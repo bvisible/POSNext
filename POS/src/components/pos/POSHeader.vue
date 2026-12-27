@@ -117,24 +117,24 @@
 			<!-- //// Neoffice — min-w-0: without it the left side never gives way, and the pill of a training pushed the user's menu off a 10 inch tablet -->
 			<div class="flex-1 min-w-0 flex justify-between items-center gap-1 sm:gap-2">
 				<!-- Left Side: Brand Info -->
-				<div class="flex items-center gap-1 sm:gap-4 min-w-0 flex-1 overflow-hidden">
-					<div class="min-w-0 flex-shrink overflow-hidden flex items-baseline gap-2">
+				<!-- //// Neoffice — each part of it is whole or absent, at every width (header-start, in the <style> below). Upstream cut what had no room: « 17:5 », « v3 », one letter of the till's name (27.12.2026). -->
+				<div class="header-start flex-1 min-w-0">
+					<!-- //// Neoffice — on a tablet held upright the till's name gives its place to a sign (27.12.2026). -->
+					<div class="till-name flex items-center gap-2" :class="signed && 'max-lg:!hidden'">
 						<!-- //// Neoffice — upstream prints a hardcoded "POS Next" title before the version. The -->
 						<!-- //// title is gone: the logo already says whose product this is (87f168fe, 2026-03-20 -->
 						<!-- //// "align POS design with Neoffice theme and improve customer display"). -->
-						<!-- //// On a tablet held upright the version gives its place to a sign: « v3.0 » was cut in the middle (27.12.2026). -->
+						<!-- //// From 1280 px only: on a tablet its room goes to the clock and to the till's name (27.12.2026). -->
 						<span
-							:class="signed && 'max-lg:!hidden'"
-							class="gives-way hidden sm:inline text-xs font-medium text-gray-500 tabular-nums flex-shrink-0"
+							class="gives-way hidden xl:inline text-xs font-medium text-gray-500 tabular-nums flex-shrink-0"
 							dir="ltr"
 							>v{{ appVersion }}</span
 						>
-						<!-- //// Neoffice — the till's name does too: a sign left it the room of its first letter (27.12.2026). -->
+						<!-- //// Neoffice — its line on its left only beside the version (upstream: always). -->
 						<span
 							v-if="profileName"
 							dir="auto"
-							:class="signed && 'max-lg:!hidden'"
-							class="text-pos-sm text-gray-600 truncate hidden sm:inline border-s border-gray-300 ps-2"
+							class="text-pos-sm text-gray-600 truncate hidden sm:inline xl:border-s border-gray-300 xl:ps-2"
 						>
 							{{ profileName }}
 						</span>
@@ -142,7 +142,8 @@
 
 					<!-- Time and Shift Duration - Compact on mobile -->
 					<!-- //// Neoffice — "gives-way" lets the training banner's slot (see scoped <style> below) hide this block on a narrow screen while a training is running (69aa2a65c "feat(till): during a training the till has its own databases, and no sale crosses to the other side"). -->
-					<div class="gives-way hidden lg:flex items-center gap-4 ms-6 flex-shrink-0">
+					<!-- //// xl:ms-6 (upstream: at every width): on a tablet held wide it is the room that lets the clock stay beside the name (27.12.2026). -->
+					<div class="gives-way hidden lg:flex items-center xl:ms-6 flex-shrink-0">
 						<!-- Current Time -->
 						<StatusBadge
 							variant="blue"
@@ -150,12 +151,11 @@
 							:icon="timeIcon"
 							:text="currentTime"
 						/>
-
+					</div>
+					<!-- //// Neoffice — the time since the opening is a part of its own, the last one: it is the first to go, « View Shift » says it too (27.12.2026). -->
+					<div v-if="hasOpenShift && shiftDuration" class="gives-way hidden lg:flex items-center flex-shrink-0">
 						<!-- Shift Duration -->
-						<!-- //// Neoffice — on a laptop it gives its place to a sign: with both, the name of the till was cut to two letters. « View Shift » says it too (27.12.2026). -->
 						<StatusBadge
-							v-if="hasOpenShift && shiftDuration"
-							:class="signed && 'max-[1535px]:!hidden'"
 							variant="green"
 							size="xs"
 							:icon="shiftIcon"
@@ -167,7 +167,7 @@
 					<!-- Mobile Time Display - Very compact -->
 					<!-- //// Neoffice — same "gives-way" slot as above, for the compact mobile time display (69aa2a65c "feat(till): during a training the till has its own databases, and no sale crosses to the other side"). -->
 					<div
-						class="gives-way flex lg:hidden items-center text-xs text-gray-600 font-medium flex-shrink-0 ms-1 tabular-nums"
+						class="gives-way clock flex lg:hidden items-center text-xs text-gray-600 font-medium flex-shrink-0 ms-1 tabular-nums"
 						dir="ltr"
 					>
 						<span class="hidden sm:inline whitespace-nowrap">{{ currentTime }}</span>
@@ -175,7 +175,8 @@
 				</div>
 
 				<!-- Right Side: Controls -->
-				<div class="flex items-center gap-0.5 sm:gap-1 md:gap-2 flex-shrink-0">
+				<!-- //// Neoffice — it may shrink, and only a sign does (upstream: it never did): « Cuisine · Imprimante hors ligne » pushed the menu of the person out of a phone and of a small tablet (27.12.2026). -->
+				<div data-test="header-end" class="flex items-center gap-0.5 sm:gap-1 md:gap-2 min-w-0">
 					<!-- //// Neoffice — the chip « Touch the screen to enable the sound » of the floor alerts (NeoResto lot 1, Daniel, 01.11): a browser lets no page make a sound before somebody has touched it, and the -->
 					<!-- //// till rings when a guest orders. It is there while the till has a sound to play and the page has not been touched, and only from 640 px: it is 44 px wide (its icon only, below 1024 px) and a phone's -->
 					<!-- //// header (the logo, the label, the sync and the cache buttons, the user menu) has no room to give. A phone's first touch of the page unlocks the audio all the same; the chip is only the reminder. -->
@@ -187,12 +188,12 @@
 					<!-- //// a restaurant till only (NeoResto lot 1, task 4). It is not a button. It is drawn in the -->
 					<!-- //// Design System's clay, the till's only vivid hue: tailwind.config.js maps blue-N to the clay -->
 					<!-- //// ramp (400 is #d68a59, 50 its tint, 700 its ink) and index.css carries it into dark mode. -->
-					<!-- //// On a phone and on a tablet held upright it gives its place to a sign (25.12.2026). -->
+					<!-- //// Under 1440 px it gives its place to a sign (25 and 27.12.2026), and under 360 px to the menu of the person. -->
 					<div
 						v-if="isRestaurantMode"
 						data-test="restaurant-till-label"
-						:class="signed && 'max-lg:!hidden'"
-						class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-blue-50 text-blue-700 select-none"
+						:class="signed ? 'max-[1439px]:!hidden' : 'max-[359px]:!hidden'"
+						class="flex min-w-0 items-center gap-1.5 px-2 py-1 rounded-lg bg-blue-50 text-blue-700 select-none"
 						:title="__('Restaurant till')"
 					>
 						<svg
@@ -205,7 +206,8 @@
 								d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"
 							/>
 						</svg>
-						<span class="text-xs font-semibold whitespace-nowrap sr-only sm:not-sr-only">{{
+						<!-- //// Neoffice — on one line, cut when it has no room -->
+						<span class="truncate text-xs font-semibold max-sm:sr-only">{{
 							__("Restaurant till")
 						}}</span>
 					</div>
@@ -214,11 +216,11 @@
 					<!-- //// It stays once the network is back as long as an order of a table has not left (utils/offline/ordersToSend.js). -->
 					<!-- //// On a phone it takes the place of the two buttons that have nothing to do without the network, below: the articles kept and « Refresh ». -->
 					<!-- //// And as long as a sale the server refused is not settled. -->
-					<OfflinePill v-if="pillShown" :offline="isOffline" :waiting="pendingInvoicesCount + ordersToSend" :short="twoSigns" @show="$emit('sync-click')" />
+					<OfflinePill v-if="pillShown" :offline="isOffline" :waiting="pendingInvoicesCount + ordersToSend" :signs="signs" @show="$emit('sync-click')" />
 					<!-- //// Neoffice — what guests paid twice, from their phone and here, until it is given back (utils/offline/moneyToGiveBack.js, 25.12.2026) -->
-					<MoneyToGiveBack :short="twoSigns" />
+					<MoneyToGiveBack :signs="signs" />
 					<!-- //// Neoffice — what the printer lacks, in words: it was the red dot of its icon, below, which a phone does not even show (asked on 2026-12-27) -->
-					<PrinterPill :troubles="printerSaid" :short="twoSigns" @no-more-drawer="$emit('no-more-drawer', $event)" />
+					<PrinterPill :troubles="printerSaid" :signs="signs" @no-more-drawer="$emit('no-more-drawer', $event)" />
 					<!-- WiFi/Offline Status -->
 					<!-- //// Neoffice — Neoffice theme tokens on the sync button below: upstream uses rounded-lg -->
 					<!-- //// and opaque hover greys, the fork uses rounded-neo-sm and the translucent /70 greys -->
@@ -227,10 +229,12 @@
 					<!-- //// where no HTML comment may go. -->
 					<button
 						v-if="!isOffline"
+						data-test="sync"
 						@click="$emit('sync-click')"
 						:class="[
 							'flex items-center justify-center min-h-target min-w-target hover:bg-gray-100/70 active:bg-gray-200/70 rounded-neo-sm transition-colors relative group touch-manipulation pos-focus',
 							isSyncing ? 'animate-pulse' : '',
+							givesWay /* //// Neoffice — on a phone, to a sign: the pill says it when the network is away (27.12.2026) */,
 						]"
 						:title="
 							isOffline
@@ -592,8 +596,10 @@
 					<div class="w-px h-4 sm:h-6 bg-gray-200 hidden md:block"></div>
 
 					<!-- User Menu -->
+					<!-- //// Neoffice — name-gives-way: under 1280 px the name of the person leaves its place to a sign (27.12.2026) -->
 					<UserMenu
 						:user-name="userName"
+						:name-gives-way="signed"
 						:profile-name="profileName"
 						:profile-image="userImage"
 						@logout="$emit('logout')"
@@ -974,6 +980,42 @@ const drawerIcon = "M3 10h18v9a1 1 0 01-1 1H4a1 1 0 01-1-1v-9zm2-5h14l2 5H3l2-5z
 </script>
 
 <style scoped>
+/* //// Neoffice — the start of the header: one line, and what has no room on it goes whole to a second one, which nobody sees (27.12.2026). Upstream cut it in the middle. */
+.header-start {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	column-gap: 1rem;
+	height: 2.25rem;
+	overflow: hidden;
+}
+.header-start > *,
+.header-start::before {
+	height: 2.25rem;
+}
+/* From a tablet held wide, the name of the till is the last to go: the time since the opening first (« View Shift » says it too), then the clock. */
+.till-name {
+	min-width: 0;
+	max-width: 100%;
+}
+/* On one held upright the clock is: it is the first of the line, which begins at its end, and the name has at least 3.5rem or is not there. An empty box comes before them: the first of a line never leaves it. */
+@media (max-width: 1023px) {
+	.header-start {
+		flex-direction: row-reverse;
+		justify-content: flex-end;
+	}
+	.header-start::before {
+		content: "";
+		order: -2;
+	}
+	.header-start > .clock {
+		order: -1;
+	}
+	.till-name {
+		flex: 1 1 3.5rem;
+		max-width: max-content;
+	}
+}
 /* //// Neoffice — on a tablet held wide the version, the clock and the length of the session leave their place to « FORMATION » and the time left of a training. */
 @media (min-width: 1024px) and (max-width: 1199px) {
 	[data-neo-training-slot]:not(:empty) ~ * .gives-way {

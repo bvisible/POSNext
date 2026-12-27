@@ -3,7 +3,7 @@
 	<!-- //// header until somebody says it is settled: the message that told it is gone in a few seconds, and the money is in the drawer. -->
 	<TapBubble v-if="toGiveBack.length" name="to-give-back" at-the-end data-test="to-give-back-pill" :class="PILL">
 		<LucideHandCoins class="h-4 w-4 flex-shrink-0" aria-hidden="true" />
-		<span :class="[WORD, short && WORD_LEFT_OUT]">{{ __("To give back", null, "Cash") }}</span>
+		<span :class="[WORD, leftOut(signs)]">{{ __("To give back", null, "Cash") }}</span>
 		{{ " " }}<span :class="COUNT">{{ formatCurrency(total) }}</span>
 		<template #words>
 			<p class="text-[15px] font-semibold text-gray-900">{{ __("To give back to the guests") }}</p>
@@ -34,11 +34,11 @@ import { useFormatters } from "@/composables/useFormatters"
 import { formatDateTime, formatTime } from "@/utils/currency"
 import { itIsSettled, toGiveBack, whyToGiveBack } from "@/utils/offline/moneyToGiveBack"
 import LucideHandCoins from "~icons/lucide/hand-coins"
-import { COUNT, PILL, WORD, WORD_LEFT_OUT } from "./headerPill"
+import { COUNT, leftOut, PILL, WORD } from "./headerPill"
 
 defineProps({
-	/** a second sign stands beside this one: on a phone, each says its number alone */
-	short: { type: Boolean, default: false },
+	/** how many signs stand in the header, this one included: beside others, it leaves its word out (headerPill.js) */
+	signs: { type: Number, default: 1 },
 })
 
 const { formatCurrency } = useFormatters()
