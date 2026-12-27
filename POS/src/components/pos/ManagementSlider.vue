@@ -13,7 +13,7 @@
 	<!-- Icon-Only Sidebar - Hidden on Mobile, Visible on Desktop -->
 	<!-- //// Neoffice — the rail wears its labels when the page is opened as « Manage the restaurant » (21.12.2026) -->
 	<div
-		:class="manageOnly ? 'neo-labelled w-52' : 'w-16'"
+		:class="manageOnly ? 'neo-labelled w-60' : 'w-16'"
 		class="hidden lg:flex flex-shrink-0 bg-white border-e border-gray-200 flex-col items-center py-4 flex flex-col gap-2"
 	>
 		<!-- //// Neoffice — the agenda of a till that takes appointments (NeoSalon, step 2, lot G4, canvas « Rendez-vous 1 »): the middle column shows it in place of the items, -->
