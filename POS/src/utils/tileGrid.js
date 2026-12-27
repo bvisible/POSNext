@@ -25,10 +25,11 @@ export function tilesPerRow(setting) {
 	return count >= TILES_PER_ROW_MIN && count <= TILES_PER_ROW_MAX ? count : null
 }
 
-// The inline style of a grid: its columns when the number is fixed, nothing when automatic
+// The inline style of a grid: its columns when the number is fixed, nothing when automatic. A phone draws fewer of
+// them, from the number itself (`--tiles`, index.css): it is chosen for the screen of the till
 export function tileGridStyle(setting) {
 	const count = tilesPerRow(setting)
-	return count ? { gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` } : {}
+	return count ? { gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))`, "--tiles": count } : {}
 }
 
 // How tall the restaurant card's tiles are (the till's « Tile height », POS Settings.tile_height; NeoResto lot 1, product owner, 05.11.2026: « arriver à caser en

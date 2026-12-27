@@ -72,6 +72,15 @@
 	}
 }
 
+/* //// Neoffice — « Tiles per row » is chosen for the screen of the till. Six of them on a phone were 56 px wide: names cut to five letters, a duration over
+   //// its price (seen on 27.12.2026). Under 768 px a tile keeps 104 px (three on a phone), and a row never holds more of them than was chosen. The columns are
+   //// written on the grid itself (utils/tileGrid.js), hence the `!important`. */
+@media (max-width: 767px) {
+	.tile-grid-fixed {
+		grid-template-columns: repeat(auto-fill, minmax(max(6.5rem, calc((100% - (var(--tiles) - 1) * 0.625rem) / var(--tiles) - 1px)), 1fr)) !important;
+	}
+}
+
 /* POS fills the space its host leaves it, instead of assuming it owns the whole
    viewport. A host can put chrome above us — Frappe's navbar, a demo countdown
    banner — usually as padding on the body. A page sized at a flat 100vh ignores
