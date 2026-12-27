@@ -4628,7 +4628,7 @@ async function saveTheSentLines(said, { stillCorrects = false } = {}) {
 			showSuccess(__("Order cancelled"));
 			cartStore.markChangesSent();
 			cartStore.clearCart();
-			restaurantStore.fetchFromNetwork();
+			restaurantStore.fetchTables(); //// Neoffice — the tables alone: the floor reads the rest itself, once it is old (27.12.2026)
 			return true;
 		}
 		invoiceData.is_pos = 1;
@@ -4643,7 +4643,7 @@ async function saveTheSentLines(said, { stillCorrects = false } = {}) {
 		sayWhatOthersChanged(saved);
 		cartStore.markChangesSent();
 		cartStore.clearCart({ stillCorrects }); //// Neoffice — see above
-		restaurantStore.fetchFromNetwork();
+		restaurantStore.fetchTables(); //// Neoffice — the tables alone: the floor reads the rest itself, once it is old (27.12.2026)
 		return true;
 	} catch (error) {
 		console.error("Failed to send the cancellation to the kitchen:", error);
@@ -4778,7 +4778,7 @@ async function handleSendToKitchen(putBack) {
 
 		// Return to floor plan and refresh table data for badges
 		cartStore.clearCart();
-		restaurantStore.fetchFromNetwork();
+		restaurantStore.fetchTables(); //// Neoffice — the tables alone: the floor reads the rest itself, once it is old (27.12.2026)
 		//// Neoffice — the order went (service families, NeoResto lot 1: see the note above the function).
 		return true;
 	} catch (error) {
@@ -4812,7 +4812,7 @@ async function handleSendToKitchen(putBack) {
 async function afterCallingTheNextCourse() {
 	showSuccess(__("Next course ordered"));
 	cartStore.clearCart();
-	restaurantStore.fetchFromNetwork();
+	restaurantStore.fetchTables(); //// Neoffice — the tables alone: the floor reads the rest itself, once it is old (27.12.2026)
 }
 
 //// Neoffice — « Commander la suite » (`next`) and « Tout commander » (`all`): the waiter releases the courses the table holds
@@ -5867,7 +5867,7 @@ async function processPayment(paymentData, replaceTheCorrectedSale) {
 				//// was told); once the copy was written it would have skipped Cleaning for every table paid
 				//// at the till (NeoResto lot 1, Ruling 75).
 				if (restaurantTableName) {
-					restaurantStore.fetchFromNetwork();
+					restaurantStore.fetchTables();
 				}
 				//// Neoffice — nor does this device keep its order open: a cut may come before the floor is read again, and the table would open on a bill that was paid (24.12.2026)
 				if (restaurantStore.isEnabled) orderIsClosed(invoiceName);

@@ -208,7 +208,7 @@ describe("a table payment leaves the table in the state the server gave it", () 
 
 	it("is the block of the payment that is run: it reads the floor again", () => {
 		expect(theTableBlockOfAPayment()).toContain(
-			"restaurantStore.fetchFromNetwork()",
+			"restaurantStore.fetchTables()",
 		)
 	})
 

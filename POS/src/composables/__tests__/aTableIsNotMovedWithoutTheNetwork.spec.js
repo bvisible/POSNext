@@ -12,7 +12,7 @@ const cart = vi.hoisted(() => ({ currentDraftId: "SINV-1", restaurantTable: { na
 vi.mock("@/utils/offline/offlineState", () => ({ offlineState: network }))
 vi.mock("@/composables/useToast", () => ({ useToast: () => ({ showError: (text) => said.push(text), showSuccess: vi.fn(), showWarning: (text) => said.push(text) }) }))
 vi.mock("@/stores/posCart", () => ({ usePOSCartStore: () => cart }))
-vi.mock("@/stores/restaurant", () => ({ useRestaurantStore: () => ({ fetchFromNetwork: vi.fn() }) }))
+vi.mock("@/stores/restaurant", () => ({ useRestaurantStore: () => ({ fetchTables: vi.fn() }) }))
 vi.mock("@/utils/apiWrapper", () => ({ call: vi.fn() }))
 
 const { useMoveTable } = await import("../useMoveTable")

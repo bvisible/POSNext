@@ -166,6 +166,14 @@ describe("a floor left before the site has answered", () => {
 });
 
 describe("the floor on the screen", () => {
+	it("says that what changes seldom may be a minute old: shown again, it asks for the tables alone (27.12.2026)", async () => {
+		openTheFloor();
+		answer();
+		await flushPromises();
+
+		expect(wholeRestaurant.mock.calls).toEqual([[{ seldomAfterMs: 60_000 }]]);
+	});
+
 	it("reads the tables when one changed, not the whole restaurant again", async () => {
 		openTheFloor();
 		answer();

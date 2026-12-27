@@ -84,7 +84,7 @@ describe("putting the order back as it was, in the till's page", () => {
 
 describe("paying, in the till's page", () => {
 	it("goes back to the floor as it did, reading the tables again", () => {
-		expect(page).toMatch(/if \(restaurantTableName\) \{\s*restaurantStore\.fetchFromNetwork\(\);\s*\}/)
+		expect(page).toMatch(/if \(restaurantTableName\) \{\s*restaurantStore\.fetchTables\(\);\s*\}/)
 	})
 
 	it("opens the cleaning dialog from nowhere but a table the server says is paid or being cleaned", () => {
