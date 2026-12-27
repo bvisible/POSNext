@@ -28,6 +28,17 @@
 							</template>
 						</Input>
 					</div>
+					<!-- //// Neoffice — the back end of the till reads the history of any till its manager runs: which one, when there are several (asked on 27.12.2026) -->
+					<select
+						v-if="tills.length > 1"
+						:value="posProfile"
+						data-test="history-till"
+						class="h-7 max-w-[45%] rounded border border-gray-300 bg-white py-0 text-sm text-gray-900"
+						:aria-label="__('Till')"
+						@change="$emit('update:posProfile', $event.target.value)"
+					>
+						<option v-for="till in tills" :key="till" :value="till">{{ till }}</option>
+					</select>
 					<Button
 						variant="subtle"
 						@click="loadInvoices"
@@ -316,6 +327,8 @@ const props = defineProps({
 		type: Boolean,
 		default: true,
 	},
+	//// Neoffice — the tills to choose from, in the back end of the till (POSManage.vue); the till itself reads its own history
+	tills: { type: Array, default: () => [] },
 });
 
 function formatCurrency(amount) {
@@ -324,6 +337,7 @@ function formatCurrency(amount) {
 
 const emit = defineEmits([
 	"update:modelValue",
+	"update:posProfile", //// Neoffice — see tills above
 	"create-return",
 	"view-invoice",
 	"print-invoice",
@@ -344,6 +358,7 @@ const corrections = useHistoryCorrections(() => props.posProfile, {
 		);
 		corrections.ask(invoices.value.filter((invoice) => invoice.name === corrected));
 	},
+	onRefused: () => loadInvoices(), //// Neoffice — the server refused a ticket the list still offered: another manager corrected it a moment ago
 });
 const searchTerm = ref("");
 const page = ref(0);
@@ -412,6 +427,17 @@ watch(
 		if (val && props.posProfile) {
 			loadInvoices();
 		}
+	}
+);
+
+//// Neoffice — another till chosen: its own tickets, read from the first page (see tills above)
+watch(
+	() => props.posProfile,
+	() => {
+		if (!show.value) return;
+		invoices.value = [];
+		corrections.forget();
+		loadInvoices();
 	}
 );
 

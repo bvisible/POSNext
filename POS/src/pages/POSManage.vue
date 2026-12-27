@@ -5,13 +5,25 @@
 	<div class="flex h-screen min-h-0 flex-col bg-[var(--neo-bg)]" data-test="manage-screen">
 		<header class="flex flex-none items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 py-2.5">
 			<h1 class="font-display text-[22px] leading-tight text-[#141414]">{{ title }}</h1>
-			<a
-				href="/app/resto"
-				data-test="manage-back"
-				class="inline-flex h-10 items-center rounded-[10px] bg-[#141414] px-4 text-sm font-bold text-[#FFFDF8] active:bg-[#2b2b2b]"
-			>
-				{{ __("Back to the office") }}
-			</a>
+			<div class="flex flex-none items-center gap-2">
+				<!-- //// Neoffice — the rail is not drawn below 1024 px: a manager on a tablet or a phone opens the invoice history from here (asked on 27.12.2026) -->
+				<button
+					v-if="historyTills.length"
+					type="button"
+					data-test="manage-invoice-history"
+					class="inline-flex h-10 items-center rounded-[10px] border border-gray-300 bg-white px-3 text-sm font-semibold text-[#141414] active:bg-gray-100 lg:hidden"
+					@click="handleMenuClick('invoice-history')"
+				>
+					{{ __("Invoice History") }}
+				</button>
+				<a
+					href="/app/resto"
+					data-test="manage-back"
+					class="inline-flex h-10 items-center rounded-[10px] bg-[#141414] px-4 text-sm font-bold text-[#FFFDF8] active:bg-[#2b2b2b]"
+				>
+					{{ __("Back to the office") }}
+				</a>
+			</div>
 		</header>
 
 		<div v-if="state === 'loading'" class="flex flex-1 items-center justify-center text-sm text-gray-500">{{ __("Loading...") }}</div>
@@ -20,7 +32,7 @@
 		</div>
 
 		<div v-else class="flex min-h-0 flex-1 overflow-hidden">
-			<ManagementSlider :can-access-product-management="canAccessProductManagement" manage-only @menu-clicked="handleMenuClick" />
+			<ManagementSlider :can-access-product-management="canAccessProductManagement" manage-only :invoice-history="historyTills.length > 0" @menu-clicked="handleMenuClick" />
 			<main class="min-w-0 flex-1 overflow-hidden">
 				<!-- //// Neoffice — « Edit the floor plan » is a button of the plan's line here (asked on 21.12.2026) -->
 				<FloorPlanEditor edit-button @table-selected="() => {}" />
@@ -48,13 +60,33 @@
 			<MenuEditorDialog v-if="showMenuEditor" @close="showMenuEditor = false" />
 			<TipsPanel :show="showTipsPanel" @close="showTipsPanel = false" />
 			<ReservationDialog :show="showReservationDialog" @close="showReservationDialog = false" />
+			<!-- //// Neoffice — the till's own window, where its manager corrects how a ticket was paid without opening a session (asked on 27.12.2026). No return
+			     there: it takes money out of a drawer, and there is none here. -->
+			<InvoiceHistoryDialog
+				v-if="historyOpened"
+				v-model="showInvoiceHistory"
+				v-model:pos-profile="historyTill"
+				:tills="historyTills.map((till) => till.pos_profile)"
+				:currency="historyCurrency"
+				:allow-return="false"
+				@view-invoice="viewTicket"
+				@print-invoice="printTicket"
+			/>
+			<InvoiceDetailDialog
+				v-if="historyOpened"
+				v-model="showTicket"
+				:invoice-name="ticketOnView"
+				:pos-profile="historyTill"
+				:currency="historyCurrency"
+				@print-invoice="printTicket"
+			/>
 		</template>
 	</div>
 </template>
 
 <script setup>
 import { call } from "frappe-ui";
-import { computed, onMounted, ref } from "vue";
+import { computed, nextTick, onMounted, ref } from "vue";
 import ManagementSlider from "@/components/pos/ManagementSlider.vue";
 import FloorPlanEditor from "@/components/pos/FloorPlanEditor.vue";
 import CardEditor from "@/components/restaurant/CardEditor.vue";
@@ -64,11 +96,15 @@ import ReservationDialog from "@/components/restaurant/ReservationDialog.vue";
 import TipsPanel from "@/components/restaurant/TipsPanel.vue";
 //// Neoffice — « Stations and flows » replaces the workflows' list on this page (21.12.2026)
 import ServiceFlowEditor from "@/components/restaurant/ServiceFlowEditor.vue";
+import InvoiceDetailDialog from "@/components/invoices/InvoiceDetailDialog.vue";
+import InvoiceHistoryDialog from "@/components/sale/InvoiceHistoryDialog.vue";
 import ProductManagement from "@/components/sale/ProductManagement.vue";
 import PromotionManagement from "@/components/sale/PromotionManagement.vue";
 import POSSettings from "@/components/settings/POSSettings.vue";
 import { usePOSSettingsStore } from "@/stores/posSettings";
 import { useRestaurantStore } from "@/stores/restaurant";
+import { useToast } from "@/composables/useToast";
+import { printInvoiceByName } from "@/utils/printInvoice";
 
 const posSettingsStore = usePOSSettingsStore();
 const restaurantStore = useRestaurantStore();
@@ -103,6 +139,42 @@ function openCardEditor(card) {
 	showCardEditor.value = true;
 }
 
+//// Neoffice — the invoice history of the tills the person manages (asked on 27.12.2026): the window opens on the till of this page, and one of
+//// several is chosen in it. It is mounted at its first opening, closed, then opened: it reads its list when it opens.
+const historyTills = computed(() => profile.value.history_tills || []);
+const historyTill = ref("");
+const historyCurrency = computed(
+	() =>
+		historyTills.value.find((till) => till.pos_profile === historyTill.value)?.currency ||
+		profile.value.currency
+);
+const historyOpened = ref(false);
+const showInvoiceHistory = ref(false);
+const showTicket = ref(false);
+const ticketOnView = ref("");
+const { showError } = useToast();
+
+async function openInvoiceHistory() {
+	historyOpened.value = true;
+	await nextTick();
+	showInvoiceHistory.value = true;
+}
+
+function viewTicket(invoice) {
+	ticketOnView.value = invoice.name;
+	showTicket.value = true;
+}
+
+// Printed where the person is, by the browser: the till's own printer stands beside the till
+async function printTicket(invoice) {
+	try {
+		await printInvoiceByName(invoice.name);
+	} catch (error) {
+		console.warn("[Manage] the ticket could not be printed", error);
+		showError(__("The ticket could not be printed."));
+	}
+}
+
 // The rail's entries, as the till's page answers them (the ones a sale needs are not on this rail)
 function handleMenuClick(item) {
 	if (item === "promotions") showPromotionManagement.value = true;
@@ -114,6 +186,7 @@ function handleMenuClick(item) {
 	else if (item === "workflows") showWorkflowEditor.value = true;
 	else if (item === "tips") showTipsPanel.value = true;
 	else if (item === "reservations") showReservationDialog.value = true;
+	else if (item === "invoice-history") openInvoiceHistory();
 }
 
 onMounted(async () => {
@@ -124,6 +197,7 @@ onMounted(async () => {
 			return;
 		}
 		profile.value = found;
+		historyTill.value = found.pos_profile;
 		await posSettingsStore.loadSettings(found.pos_profile);
 		await restaurantStore.fetchFromNetwork();
 		state.value = "ready";

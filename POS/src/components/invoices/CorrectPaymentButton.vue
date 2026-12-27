@@ -1,7 +1,7 @@
 <!--
   //// Neoffice — added file (no upstream equivalent). « Correct », beside the payment of a ticket in the invoice history (asked on 2026-12-27):
   //// the button of the closing's list of tickets (ShiftTicketsList.vue). Muted when this ticket cannot be corrected: a tap says why. Nothing
-  //// where the server offers nothing (a draft, a return, a till that keeps it for its manager).
+  //// where the server offers nothing (a draft, a return, a person who is not a till manager).
 -->
 <template>
 	<button

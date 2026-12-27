@@ -301,6 +301,21 @@ class TestATillManagerCorrectsATicketBySellingItAgain(FrappeTestCase):
 		self.assertNotIn("closed", str(caught.exception))
 		self.assertEqual(frappe.db.get_value("Sales Invoice", sold.name, "docstatus"), 2)
 
+	def test_two_corrections_of_one_ticket_sent_together_leave_the_second_one_told_that_it_is_cancelled(self):
+		# The second request began while the first was at work: what it read of the ticket still says that it can be corrected
+		sold = _sold(self.till, self.shift, 30, {self.cash: 30})
+		self._correct(sold.name, [{"mode_of_payment": self.card, "amount": 30}])
+		before = self._sessions_tickets()
+
+		with (
+			patch.object(ticket_correction, "_refusals", return_value={}),
+			self.assertRaises(frappe.ValidationError) as caught,
+		):
+			self._correct(sold.name, [{"mode_of_payment": self.card, "amount": 30}])
+
+		self.assertEqual(str(caught.exception), "This ticket is cancelled: it cannot be corrected.")
+		self.assertEqual(self._sessions_tickets(), before)
+
 	def test_a_reason_that_is_too_long_is_refused_not_cut_short(self):
 		sold = _sold(self.till, self.shift, 30, {self.cash: 30})
 		rows = [{"mode_of_payment": self.card, "amount": 30}]

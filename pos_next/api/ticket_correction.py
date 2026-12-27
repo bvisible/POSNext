@@ -16,8 +16,7 @@ table another order now sits at, stock taken from several batches on one line or
 The sale made again is copied **before** the cancel: ERPNext forgets a line's batch when it cancels.
 
 One rule decides it, ``_refusals``: the list of the tickets asks it for every ticket to show the button or its reason, the invoice history
-for the page it shows (``corrections_of_the_history``), the ticket's form in the desk for itself (``before_correcting``), and the correction
-asks it again for the one ticket before it touches anything.
+for the page it shows (``corrections_of_the_history``), and the correction asks it again for the one ticket before it touches anything.
 """
 
 import json
@@ -346,37 +345,6 @@ def corrections_of_the_history(pos_profile: str, invoices: list | str):
 	}
 
 
-@frappe.whitelist()
-def before_correcting(invoice: str):
-	"""The same for the ticket on screen in the desk, so that the manager corrects it without opening a session (asked on 27.12.2026).
-
-	None when there is nothing to offer: to who is not a till manager, for an invoice the till did not sell, and for a ticket of a closed
-	day, unless that day can still be reopened: its closing is then named, since that is the way to the correction."""
-	from pos_next.api.cash_entry import is_till_manager
-	from pos_next.reopening import CLOSING, refusal
-
-	ticket = frappe.get_doc("Sales Invoice", invoice)
-	ticket.check_permission("read")
-	if not is_till_manager() or not ticket.pos_profile:
-		return None
-	offered = _offered(ticket.pos_profile, [ticket.name]).get(ticket.name)
-	if not offered:
-		return None
-	closing = frappe.db.get_value(
-		CLOSING,
-		{"pos_opening_shift": ticket.posa_pos_opening_shift, "docstatus": 1},
-		["name", "user", "pos_opening_shift", "pos_profile", "creation"],
-		as_dict=True,
-	)
-	if closing and refusal(closing):
-		return None
-	return {
-		**offered,
-		"closing": closing.name if closing else "",
-		"modes": ordinary_modes(ticket.pos_profile),
-	}
-
-
 def _offered(pos_profile, names) -> dict[str, dict]:
 	"""{ticket: its hour, what was paid, and whether it can be corrected or why not} for the sales of the till's sessions among ``names``."""
 	from pos_next.api.shift_tickets import _hhmm
@@ -518,6 +486,10 @@ def correct_ticket(invoice: str, payments: list | str, reason: str | None):
 		if opening.status == "Open" and not opening.pos_closing_shift
 		else set()
 	)
+	# The ticket is held, and read as it is now: a second correction of the same ticket, sent while the first is at work, waits for it here and is
+	# told that the ticket is cancelled, not that the document « has been modified »
+	if frappe.db.get_value("Sales Invoice", invoice, "docstatus", for_update=True) == 2:
+		frappe.throw(_refusal_texts()["cancelled"])
 	refused = _refusals(found.pos_profile, [invoice], open_shifts).get(invoice)
 	if refused:
 		frappe.throw(refused)

@@ -50,7 +50,7 @@ const { default: ShiftTicketsDialog } = await import("../ShiftTicketsDialog.vue"
 // The correction window has its own spec: here it only shows what it was given and answers with a result
 const CorrectionStub = defineComponent({
 	props: ["modelValue", "ticket", "modes"],
-	emits: ["update:modelValue", "corrected"],
+	emits: ["update:modelValue", "corrected", "refused"],
 	setup(props, { emit }) {
 		return () =>
 			h("div", { "data-correction": props.modelValue ? props.ticket?.name : "" }, [
@@ -63,6 +63,7 @@ const CorrectionStub = defineComponent({
 					},
 					"finish"
 				),
+				h("button", { "data-refuse": true, onClick: () => emit("refused") }, "refuse"),
 			]);
 	},
 });
@@ -405,6 +406,20 @@ describe("correcting a ticket", () => {
 		expect(wrapper.emitted("corrected")).toEqual([
 			[{ cancelled: "INV-2", corrected: "INV-2-1" }],
 		]);
+	});
+
+	it("reads the list again when the server refused: another manager corrected the ticket a moment ago", async () => {
+		const wrapper = await open(asManager());
+		await wrapper.find("input[type=search]").setValue("12:0");
+		await correctButtons(wrapper)[0].trigger("click");
+		callMock.mockClear();
+
+		await wrapper.find("[data-refuse]").trigger("click");
+		await flushPromises();
+
+		expect(callMock).toHaveBeenCalledTimes(1);
+		expect(wrapper.find("input[type=search]").element.value).toBe("12:0");
+		expect(wrapper.emitted("corrected")).toBeUndefined();
 	});
 });
 

@@ -154,7 +154,8 @@ const props = defineProps({
 	// The modes a ticket may be moved to (the till's ordinary modes)
 	modes: { type: Array, default: () => [] },
 });
-const emit = defineEmits(["update:modelValue", "corrected"]);
+// `refused`: the server said why this ticket is not corrected, so the list behind shows it as it no longer is
+const emit = defineEmits(["update:modelValue", "corrected", "refused"]);
 
 const { formatCurrency } = useFormatters();
 
@@ -203,10 +204,9 @@ async function submit() {
 		open.value = false;
 	} catch (failure) {
 		// The server's own sentence: it says what is refused and why
-		error.value = failureSentence(
-			failure,
-			__("Unable to correct the ticket. Please try again.")
-		);
+		const said = failureSentence(failure, "");
+		error.value = said || __("Unable to correct the ticket. Please try again.");
+		if (said) emit("refused");
 	} finally {
 		busy.value = false;
 	}

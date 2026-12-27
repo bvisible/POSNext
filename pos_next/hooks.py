@@ -99,8 +99,6 @@ doctype_js = {
 	"POS Profile": "public/js/pos_profile.js",
 	# //// Neoffice — the explanations of the restaurant's sheet go behind bulbs
 	"Restaurant": "public/js/restaurant.js",
-	# //// Neoffice — the till manager corrects how a ticket was paid from its form, without opening a session (asked on 27.12.2026)
-	"Sales Invoice": "public/js/sales_invoice.js",
 	# //// Neoffice — no "Pricing Rule" / "Promotional Scheme" entries: upstream develop deleted
 	# //// public/js/pricing_rule.js and promotional_scheme.js with the Min/Max discounts (moved to its
 	# //// optional POSNext Promotions app) but kept the two entries pointing at the missing files.

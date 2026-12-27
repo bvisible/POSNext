@@ -10,7 +10,7 @@ import { h, nextTick } from "vue";
 
 const state = vi.hoisted(() => {
 	globalThis.__ = (text, args) => (args ? text.replace(/\{(\d+)\}/g, (_, i) => String(args[i])) : text);
-	return { history: null, answer: null, asked: [], offline: false };
+	return { history: null, answer: null, asked: [], offline: false, reloads: 0 };
 });
 
 const callMock = vi.hoisted(() => async (method, args) => {
@@ -36,7 +36,7 @@ vi.mock("frappe-ui", () => ({
 	call: callMock,
 	createResource: (options) => {
 		state.history = options;
-		return { loading: false, reload: vi.fn(), fetch: vi.fn() };
+		return { loading: false, reload: () => state.reloads++, fetch: vi.fn() };
 	},
 }));
 vi.mock("@/utils/apiWrapper", () => ({ call: callMock }));
@@ -64,7 +64,7 @@ vi.mock("@/components/invoices/InvoiceFilters.vue", () => nothing);
 vi.mock("@/components/TicketCorrectionDialog.vue", () => ({
 	default: {
 		props: ["modelValue", "ticket", "modes"],
-		emits: ["update:modelValue", "corrected"],
+		emits: ["update:modelValue", "corrected", "refused"],
 		setup: (props, { emit }) => () =>
 			props.modelValue
 				? h("div", { "data-test": "correction" }, [
@@ -76,6 +76,7 @@ vi.mock("@/components/TicketCorrectionDialog.vue", () => ({
 								emit("update:modelValue", false);
 							},
 						}),
+						h("button", { "data-test": "refuse", onClick: () => emit("refused") }),
 				  ])
 				: null,
 	},
@@ -233,5 +234,76 @@ describe("the ticket sold again takes its place in the list", () => {
 		await wrapper.setProps({ historyInvoices: [sale("FA-9"), ...ROWS] });
 		await flushPromises();
 		expect(state.asked).toEqual([]);
+	});
+});
+
+// Another manager corrected the ticket a moment ago, at the till or in its back end: the server refuses, and the row in front of the person is gone
+describe("a correction the server refused", () => {
+	it("has the history of the till read again, under the window that says why", async () => {
+		await WINDOWS["the history of the till"]();
+		await button("FA-1").trigger("click");
+		const before = state.reloads;
+
+		await wrapper.find('[data-test="refuse"]').trigger("click");
+
+		expect(state.reloads).toBe(before + 1);
+		expect(state.history.makeParams()).toMatchObject({ offset: 0 });
+		expect(wrapper.find('[data-test="correction"]').exists()).toBe(true);
+	});
+
+	it("has the page read the history tab again", async () => {
+		await WINDOWS["the history tab of the invoices"]();
+		await button("FA-1").trigger("click");
+		const asked = () => (wrapper.emitted("refresh-history") || []).length;
+		const before = asked();
+
+		await wrapper.find('[data-test="refuse"]').trigger("click");
+
+		expect(asked()).toBe(before + 1);
+	});
+});
+
+// The back end of the till reads the history of any till its manager runs; the till itself reads its own
+describe("the till whose history is read", () => {
+	const till = () => wrapper.find('[data-test="history-till"]');
+	const open = async (props) => {
+		place(InvoiceHistoryDialog, { modelValue: true, ...props });
+		state.history.onSuccess(ROWS);
+		await flushPromises();
+	};
+
+	it("is chosen in the window when there are several", async () => {
+		await open({ posProfile: "Bar", tills: ["Bar", "Terrace"] });
+		expect(
+			till()
+				.findAll("option")
+				.map((one) => one.text())
+		).toEqual(["Bar", "Terrace"]);
+		expect(till().element.value).toBe("Bar");
+
+		await till().setValue("Terrace");
+		expect(wrapper.emitted("update:posProfile")).toEqual([["Terrace"]]);
+	});
+
+	it("is not asked with one, nor at the till", async () => {
+		await open({ posProfile: "Bar", tills: ["Bar"] });
+		expect(till().exists()).toBe(false);
+		wrapper.unmount();
+		await open({});
+		expect(till().exists()).toBe(false);
+	});
+
+	it("once changed, the window forgets the tickets of the other till and reads its own", async () => {
+		await open({ posProfile: "Bar", tills: ["Bar", "Terrace"] });
+		await button("FA-2").trigger("click");
+		expect(notice().text()).toBe(WHY);
+		const before = state.reloads;
+
+		await wrapper.setProps({ posProfile: "Terrace" });
+
+		expect(notice().exists()).toBe(false);
+		expect(button("FA-1").exists()).toBe(false);
+		expect(state.reloads).toBe(before + 1);
+		expect(state.history.makeParams()).toMatchObject({ pos_profile: "Terrace", offset: 0 });
 	});
 });

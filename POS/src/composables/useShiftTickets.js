@@ -257,6 +257,9 @@ export function useShiftTickets(getArgs, { onCorrected: afterCorrection = () => 
 		await load(true);
 	}
 
+	// Refused by the server: the list still offered a ticket another manager corrected a moment ago
+	const onRefused = () => load(true);
+
 	async function load(keepFilters = false) {
 		const { posProfile, openingShifts = [] } = getArgs();
 		loading.value = true;
@@ -335,6 +338,7 @@ export function useShiftTickets(getArgs, { onCorrected: afterCorrection = () => 
 		sortClass,
 		correct,
 		onCorrected,
+		onRefused,
 		load,
 	};
 }
