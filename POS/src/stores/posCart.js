@@ -3265,6 +3265,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				recalculateItem(item);
 				applied = true;
 			}
+			//// Neoffice — the offer took the place of what the cashier had typed: the line leaves with the offer, not with « typed » on the offer's percentage (27.12.2026)
+			if (!stacks && item.discount_source === "manual_discount" && item.pricing_rules?.includes(offer.name)) item.discount_source = "";
 		}
 
 		return applied;
@@ -3908,6 +3910,10 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				// What the cashier typed is the request, even the figure the line showed (G8).
 				cartItem._unit_discount_amount = null;
 			}
+			//// Neoffice — that the cashier typed the discount stays on the line, as the window of the line says it: upstream writes it there and lost it here, so the server was told of a discount
+			//// nobody typed and could not hold it to the limit of the till (pos_next/line_discount_limit.py, 27.12.2026). A line back to no discount says nothing any more.
+			if (updates.discount_source === "manual_discount" && !packageKeeps && !isFnf && !isCouponLine(cartItem)) cartItem.discount_source = "manual_discount";
+			if (cartItem.discount_source === "manual_discount" && !(Number(cartItem.discount_percentage) > 0) && !(Number(cartItem.discount_amount) > 0)) cartItem.discount_source = "";
 			//// Neoffice — idem: a line a package pays keeps its price.
 			if (updates.rate !== undefined && !packageKeeps) cartItem.rate = updates.rate;
 			//// Neoffice — a gift card is sold as a zero-price line whose amount the cashier types in, so

@@ -494,6 +494,7 @@ Removed from our side because upstream carries it now: our marker on a return's 
 | `POS/src/components/sale/ReturnInvoiceDialog.vue` | present | `refundInCoins\(splitRefund\(` | the drawer has no coin under 5 centimes (27.12.2026) |
 | `pos_next/pos_next/doctype/pos_closing_shift/pos_closing_shift.py` | present | `^\s*_take_the_figures_from_the_server\(closing_shift_doc\)` | the expected amounts of a closing come from the books, never from the window (develop 74d22c81, 12.2026) |
 | `pos_next/api/invoices.py` | present | `line_discount_limit\.hold\(` | the limit of the till holds the discount typed on a line (product owner, 27.12.2026) |
+| `POS/src/stores/posCart.js` | present | `updates\.discount_source === "manual_discount"` | the cart tells the server that the cashier typed the discount (upstream drops it): without it the server keeps what it should refuse (27.12.2026) |
 | `POS/src/components/sale/EditItemDialog.vue` | present | `manualDiscountError\(\{` | the window of the line refuses it first (27.12.2026) |
 | `POS/src/composables/useInvoice.js` | present | `discount_source: item\.discount_source` | the server knows by it which discount was typed (27.12.2026) |
 | `pos_next/hooks.py` | present | `^\s*"POS Settings": "pos_next\.pos_next\.doctype\.pos_settings` | upstream assigns `has_permission` a second time, which drops our three rules: one dict holds them all (12.2026) |

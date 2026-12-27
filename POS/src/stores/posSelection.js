@@ -9,6 +9,7 @@
 import { defineStore } from "pinia"
 import { computed, ref } from "vue"
 import { rowKeyOf } from "@/utils/cartRow"
+import { heldLineTerms } from "@/utils/linePriceTerms"
 import {
 	hasASelection,
 	isPickable,
@@ -172,7 +173,9 @@ export const usePOSSelectionStore = defineStore("posSelection", () => {
 		if (!saved) return
 		let restAmount = 0
 		for (const { row, quantity } of saved.stays) {
-			cart.addItem({ ...row, keeps_its_person: true }, quantity)
+			// The discount the cashier typed stays on what is left to pay. An amount off a line whose other units are being paid is not: they have the whole of it already
+			const typed = row.discount_source === "manual_discount" && (row.discount_mode !== "amount" || quantity >= (Number.parseFloat(row.quantity) || 0))
+			cart.addItem({ ...row, ...(typed ? heldLineTerms(row) : {}), keeps_its_person: true }, quantity)
 			restAmount += (Number(row.amount) || 0) * (quantity / (Number.parseFloat(row.quantity) || quantity || 1))
 		}
 		// A paid sale leaves the till on its default customer: the rest belongs to the customer of the ticket

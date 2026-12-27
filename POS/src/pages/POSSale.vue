@@ -2556,7 +2556,7 @@ import { kitchenStatusLabel } from "@/utils/kitchenStatus";
 import { cardItemToCartItem, menuItemToCartItem, withKnownUnits } from "@/utils/cartLineUnits";
 //// Neoffice — « Commander la suite » / « Tout commander » release the courses a table holds back (service families, NeoResto lot 1).
 import { orderHeldLines } from "@/composables/useHeldCourses";
-import { storedRowTerms } from "@/utils/linePriceTerms";
+import { heldLineTerms, storedRowTerms } from "@/utils/linePriceTerms";
 import { lineBeyondTheLimit } from "@/utils/lineBeyondTheLimit"; //// Neoffice — the discount typed on a line and the limit of the till (27.12.2026)
 //// Neoffice — the cart line an item stands for, for the price dialog (NeoResto lot 1, task 22, fix round 2).
 import { cartLineOf } from "@/utils/cartRow";
@@ -6360,7 +6360,8 @@ async function handleLoadDraft(draft) {
 			for (const item of draftData.items) {
 				//// Neoffice — a line read back from a held cart keeps its person, « nobody » included (neoffice-maintenance#3202): addItem is the way of a NEW line, which is
 				//// given the person of « Who did the work? » unless it keeps its own, so a service chosen as « Personne » came back as the cashier's.
-				cartStore.addItem({ ...item, keeps_its_person: true }, item.quantity || item.qty || 1);
+				//// Neoffice — and the price and the discount the cashier gave it (heldLineTerms): a line held at 54.05 came back at 108.10 (27.12.2026).
+				cartStore.addItem({ ...item, ...heldLineTerms(item), keeps_its_person: true }, item.quantity || item.qty || 1);
 			}
 		}
 		cartStore.setCustomer(draftData.customer);
