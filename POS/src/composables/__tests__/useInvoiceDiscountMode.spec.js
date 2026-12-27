@@ -40,6 +40,8 @@ describe("useInvoice line discount mode", () => {
 		inv.recalculateItem(item);
 		expect(item.amount).toBe(480);
 
+		// 20 over 3 units is taken as 6.66 a unit (G8): the unit rate sent, 243.34,
+		// gives the line the invoice saves.
 		inv.updateItemQuantity("A", 3);
 		const after3 = inv.invoiceItems.value[0];
 		//// Neoffice — the line shows what its invoice line holds (NeoResto lot 1, Ruling 70): 20.00 spread over three

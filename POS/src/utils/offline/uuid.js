@@ -30,6 +30,19 @@ export const generateUUID = () => {
 export const generateOfflineId = () => `pos_offline_${generateUUID()}`;
 
 /**
+ * The offline_id an offline sale is queued under: the cart's own (Ruling 136 (d)), so
+ * paying a restored cart again finds the sale already queued, else a new one.
+ * @param {{ offline_id?: string }} invoiceData
+ * @returns {string}
+ */
+export const queuedOfflineId = (invoiceData) => {
+	const given = invoiceData?.offline_id;
+	//// Neoffice — any key it comes with, not only a « pos_offline_ » one: a payment the network left in the middle comes with the key it had begun with online, and the site may have booked it (24.12.2026).
+	//// Upstream makes a new key for it, which would be a second sale.
+	return typeof given === "string" && given ? given : generateOfflineId();
+};
+
+/**
  * Generate a unique offline ID for expense deduplication.
  * Format: pos_expense_<uuid>
  * @returns {string} Unique offline expense ID

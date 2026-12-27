@@ -144,7 +144,7 @@
 									{{ __("Duration") }}
 								</div>
 								<div class="text-base md:text-lg font-semibold text-gray-900">
-									{{ getShiftDuration() }}
+									{{ shiftDuration }}
 								</div>
 							</div>
 						</div>
@@ -490,7 +490,7 @@
 									>
 										<span>{{ invoice.customer }}</span>
 										<span class="text-gray-500">{{
-											formatTime(invoice.posting_date)
+											formatTime(invoice.posting_time || invoice.creation)
 										}}</span>
 									</div>
 								</div>
@@ -607,7 +607,7 @@
 											<td
 												class="text-start px-4 py-2.5 whitespace-nowrap text-sm text-gray-500"
 											>
-												{{ formatTime(invoice.posting_date) }}
+												{{ formatTime(invoice.posting_time || invoice.creation) }}
 											</td>
 											<!-- //// Neoffice — cell padding px-6 py-4 becomes px-4 py-2.5, tablet compaction (7d2771d4). -->
 											<td class="text-start px-4 py-2.5 whitespace-nowrap">
@@ -1377,6 +1377,7 @@
 						data-tips-paid
 						class="flex items-center justify-between rounded-lg border border-gray-200 bg-white p-3 md:p-4"
 					>
+						<!-- //// Neoffice — ours: our closing window (tips, gap of the cash with its reason, printing asked) -->
 						<div>
 							<p class="text-sm font-medium text-gray-900">{{ __("Tips handed out") }}</p>
 							<p class="mt-1 text-xs text-gray-600">
@@ -1421,6 +1422,33 @@
 					<!-- //// ▲▲▲ Neoffice — end of the cash-withdrawal block. -->
 					</div>
 					</div>
+					<!-- D-R2-18: drafts still open on the shift, before it is closed -->
+					<div
+						v-if="openDrafts && !showSuccessReport"
+						class="rounded-lg bg-amber-50 border border-amber-200 p-3 md:p-4"
+						role="alert"
+						data-testid="shift-open-drafts"
+					>
+						<h4 class="text-xs md:text-sm font-medium text-amber-800">
+							{{ openDrafts.title }}
+						</h4>
+						<p class="text-xs md:text-sm text-amber-700 mt-1">{{ openDrafts.detail }}</p>
+						<ul class="mt-2 space-y-0.5 text-xs md:text-sm text-amber-900">
+							<li
+								v-for="draft in openDrafts.drafts"
+								:key="draft.name"
+								class="flex justify-between gap-2"
+							>
+								<span class="truncate"
+									>{{ draft.name }} · {{ draft.customer_name || draft.customer }}</span
+								>
+								<span class="font-medium" dir="ltr">{{
+									formatCurrency(draft.rounded_total || draft.grand_total)
+								}}</span>
+							</li>
+						</ul>
+					</div>
+
 					<!-- Error Display -->
 					<!-- //// Neoffice — `ref` and `role`: it is brought under the cashier's eyes, see the watch of `errorMessage` (26.12.2026) -->
 					<div
@@ -1677,6 +1705,8 @@ import { useShiftRecapTable } from "../composables/useShiftRecapTable";
 import { closingHint, closingTone, varianceTone } from "../utils/closingTone";
 import { tipsPayout } from "../utils/tipsPayout";
 import { getPaymentIcon } from "../utils/paymentIcon";
+import { computeShiftDurationMs } from "../utils/shiftDuration";
+import { closingShiftPayload, openDraftsNotice } from "../utils/shiftGuards";
 //// Neoffice — each drawer in its currency (asked on 21.12.2026): which field a person reads and types, and the totals per currency.
 import {
 	amountField,
@@ -2027,6 +2057,12 @@ watch(open, async (isOpen) => {
 			showIdleWarning.value = true;
 		}, 60_000);
 
+		// Clear any stale closing data from a previous shift before reloading
+		closingData.value = null;
+		showInvoiceDetails.value = false;
+		showSuccessReport.value = false;
+		errorMessage.value = "";
+
 		// Refresh POS settings to get latest hideExpectedAmount value
 		await posSettingsStore.reloadSettings();
 		loadClosingData();
@@ -2043,6 +2079,10 @@ watch(open, async (isOpen) => {
 			clearTimeout(_idleWarningTimer);
 			_idleWarningTimer = null;
 		}
+		closingData.value = null;
+		showInvoiceDetails.value = false;
+		showSuccessReport.value = false;
+		errorMessage.value = "";
 		//// Neoffice — reset the on-demand EOD print dialog along with the rest of the dialog
 		//// state (replaces the old eodPrintFailed reset) (5024c1cd, maintenance#1235).
 		showEodPrint.value = false;
@@ -2243,6 +2283,7 @@ const checkFigures = computed(() => {
 		sales: isInEntryMode.value ? null : { total: closingData.value?.sales_total ?? closingData.value?.grand_total ?? 0, invoices },
 	};
 });
+//// Neoffice — ours: our closing window (tips, gap of the cash with its reason, printing asked)
 const checkTone = computed(() =>
 	closingTone({
 		ready: true,
@@ -2287,13 +2328,14 @@ async function submitClosing() {
 		closingData.value.tips_out = tipsPaid.value.ways.own || [];
 
 		// Submit to server
-		const result = await submitResource.submit({ closing_shift: closingData.value });
+		const result = await submitResource.submit({ closing_shift: closingShiftPayload(closingData.value) });
 		const closingShiftName = result?.name ?? submitResource.data?.name;
 		//// Neoffice — keep the closed shift's name so EodPrintDialog can print it now or again
 		//// from the success report (5024c1cd, maintenance#1235).
 		closedShiftName.value = closingShiftName || "";
 		closedProfile.value = closingData.value?.pos_profile || "";
 		if (closingShiftName) {
+			//// Neoffice — ours: our closing window (tips, gap of the cash with its reason, printing asked)
 			// The shift is closed; the cashier decides where (or whether) to print the report.
 			showEodPrint.value = true;
 			return;
@@ -2425,6 +2467,8 @@ function closeDialog() {
 
 // UI State Computed Properties
 //// Neoffice — Biome reflow of the arrow body, no behaviour change (458d81a9).
+const openDrafts = computed(() => openDraftsNotice(closingData.value));
+
 const shouldShowSummary = computed(() => !hideExpectedAmount.value || showSuccessReport.value);
 
 //// Neoffice — Biome reflow of the arrow body, no behaviour change (458d81a9).
@@ -2504,10 +2548,19 @@ function sumTransactions(field) {
 	return rows.reduce((sum, r) => sum + Number(r[field] || 0), 0);
 }
 
-// Money actually taken during the shift.
+// Money actually taken during the shift (invoice payments + standalone shift Payment Entries).
 const collectedAmount = computed(() => {
 	if (!closingData.value) return 0;
-	return Number(closingData.value.collected_amount ?? sumTransactions("collected_amount"));
+	if (closingData.value.collected_amount !== undefined && closingData.value.collected_amount !== null) {
+		return Number(closingData.value.collected_amount);
+	}
+	const paymentEntriesTotal = Array.isArray(closingData.value.pos_payments)
+		? closingData.value.pos_payments.reduce(
+				(sum, p) => sum + Number(p.paid_amount || 0),
+				0
+			)
+		: 0;
+	return sumTransactions("collected_amount") + paymentEntriesTotal;
 });
 
 // Invoiced value still owed by customers (credit and partially-paid sales).
@@ -2556,6 +2609,7 @@ const cashGaps = computed(() => {
 		)
 	);
 });
+//// Neoffice — ours: our closing window (tips, gap of the cash with its reason, printing asked)
 const cashGapText = computed(() => sayGaps(cashGaps.value, formatCurrency));
 const reasonMissing = computed(
 	() => !showSuccessReport.value && cashGaps.value.length > 0 && !gapReason.value
@@ -2590,11 +2644,13 @@ async function sayTheReason() {
 // Cash withdrawal computed properties
 const cashClosingAmount = computed(() => {
 	if (!closingData.value || !closingData.value.payment_reconciliation) return 0;
+	//// Neoffice — ours: our closing window (tips, gap of the cash with its reason, printing asked)
 	const cashMode = closingData.value.cash_mode_of_payment;
 	if (!cashMode) return 0;
 	const cashPayment = closingData.value.payment_reconciliation.find(
 		(p) => p.mode_of_payment === cashMode
 	);
+	//// Neoffice — ours: our closing window (tips, gap of the cash with its reason, printing asked)
 	return Number.parseFloat(cashPayment?.closing_amount || 0);
 });
 
@@ -2673,13 +2729,9 @@ function getSalesForPayment(payment) {
 }
 
 //// Neoffice — Biome reflow only, no behaviour change (458d81a9, 2026-03-20).
-function getShiftDuration() {
-	if (!closingData.value || !closingData.value.period_start_date) return __("N/A");
-
-	// Use the same timezone-safe approach as the header timer
-	const { _initialElapsedMs, _receivedAt } = shiftState.value;
-	const diff = _initialElapsedMs + (Date.now() - (_receivedAt || Date.now()));
-	if (diff < 0) return __("N/A");
+const shiftDuration = computed(() => {
+	const diff = computeShiftDurationMs(closingData.value, shiftState.value);
+	if (diff === null || diff < 0) return __("N/A");
 
 	const days = Math.floor(diff / (1000 * 60 * 60 * 24));
 	const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
@@ -2695,7 +2747,7 @@ function getShiftDuration() {
 		return __("{0}h {1}m", [hours, minutes]);
 	}
 	return __("{0}m", [minutes]);
-}
+});
 
 //// Neoffice — getPaymentIcon moved to utils/paymentIcon.js, shared with the closing of every session (20.12.2026).
 </script>

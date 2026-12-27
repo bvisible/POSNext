@@ -10,7 +10,10 @@ from unittest.mock import Mock, patch, MagicMock
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
+import frappe
+
 from pos_next.api.customers import (
+	_build_customer_search_branches,
 	_get_customer_assignment_context,
 	create_customer,
 	get_customers,
@@ -23,32 +26,29 @@ from pos_next.api.customers import (
 
 
 class TestCustomersAPI(unittest.TestCase):
-	# //// Neoffice — every @patch of frappe.db in this file carries new_callable=MagicMock, and
-	# //// MagicMock is imported for it (dc55c203, 2026-09-03 "test: patch frappe.db with a
-	# //// MagicMock, not the AsyncMock mock.patch picks by itself"). Upstream patches it bare;
-	# //// the comment below says why that only breaks under our bench test runner.
-	# frappe.db is a werkzeug LocalProxy that inspect.isawaitable() reports as awaitable, so a
-	# bare patch("...frappe.db") builds an AsyncMock and every frappe.db.x() returns a coroutine
-	# ("object of type 'coroutine' has no len()", CI 2026-09-03). new_callable=MagicMock keeps it sync.
-	# //// Neoffice — removed test_get_customers_applies_search_term_filters (764047c "tests: fixtures must pick rows the test can actually use"): asserted a frappe.get_all or_filters call that get_customers no longer makes; the search moved to frappe.qb, covered by TestGetCustomersSearch below
-	#
-	# test_get_customers_applies_search_term_filters used to live here and asserted
-	# that a search called frappe.get_all with an or_filters list. get_customers no
-	# longer takes that path: a single or_filters group is ONE or, so it could not
-	# express "every word must match some field" and "Dupont Jean" never found
-	# "Jean Dupont". The search moved to the query builder (AND across words, OR
-	# across fields), which left the mock asserting a call that is never made
-	# ("Expected 'get_all' to have been called once. Called 0 times.", CI
-	# 2026-09-03). Mocking the query builder instead would only prove the mock, so
-	# the behaviour is asserted against real rows in TestGetCustomersSearch below.
-	@patch("pos_next.api.customers.frappe.db", new_callable=MagicMock)
-	def test_get_default_loyalty_program_from_settings_uses_explicit_pos_profile(self, mock_db):
-		mock_db.get_value.return_value = "LOYALTY-A"
+	# //// Neoffice — removed test_get_customers_applies_indexed_prefix_search_branches (upstream develop 74d22c81): our search keeps the words and their any order (« Dupont
+	# //// Jean » finds « Jean Dupont »), which upstream's prefixes cannot; TestGetCustomersSearch below asserts it against real rows
+	def test_build_customer_search_branches_escapes_wildcards_and_expands_local_phones(self):
+		wild = _build_customer_search_branches("50%_off")
+		self.assertEqual(wild[0], ("customer_name", "50\\%\\_off%"))
+
+		email = _build_customer_search_branches("zainab@example.com")
+		self.assertEqual(email[0], ("email_id", "zainab@example.com%"))
+
+		phone = _build_customer_search_branches("٠٥٩٩٩٩٨٨٨٨", calling_code="966")
+		mobile_patterns = [pattern for field, pattern in phone if field == "mobile_no"]
+		self.assertIn("0599998888%", mobile_patterns)
+		self.assertIn("+966599998888%", mobile_patterns)
+		self.assertIn("+966-599998888%", mobile_patterns)
+
+	@patch("pos_next.api.customers.frappe.db.get_value")
+	def test_get_default_loyalty_program_from_settings_uses_explicit_pos_profile(self, mock_get_value):
+		mock_get_value.return_value = "LOYALTY-A"
 
 		result = get_default_loyalty_program_from_settings(pos_profile="POS-A")
 
 		self.assertEqual(result, "LOYALTY-A")
-		mock_db.get_value.assert_called_once_with(
+		mock_get_value.assert_called_once_with(
 			"POS Settings",
 			{"enabled": 1, "pos_profile": "POS-A"},
 			"default_loyalty_program",
@@ -407,6 +407,7 @@ class TestUpdateCustomer(unittest.TestCase):
 		}
 		return doc
 
+	@patch("pos_next.api.customers.resolve_existing_customer", return_value=None)
 	@patch("pos_next.api.customers.get_customer_sync_error", return_value=None)
 	@patch("pos_next.api.customers.after_customer_update")
 	@patch("pos_next.api.customers.sync_primary_contact")
@@ -425,6 +426,7 @@ class TestUpdateCustomer(unittest.TestCase):
 		mock_sync,
 		mock_after,
 		_sync_error,
+		mock_resolve,
 	):
 		customer = self._customer_doc()
 		mock_get_doc.return_value = customer
@@ -456,6 +458,8 @@ class TestUpdateCustomer(unittest.TestCase):
 		mock_after.assert_called_once()
 		self.assertEqual(result["email_id"], "new@example.com")
 		customer.reload.assert_called_once_with()
+		# The changed email/phone is checked against other customers, never this one.
+		self.assertEqual(mock_resolve.call_args.kwargs["exclude_customer"], "CUST-2026-68545")
 
 	@patch("pos_next.api.customers.frappe.get_doc")
 	def test_sync_primary_contact_updates_and_saves_contact(self, mock_get_doc):
@@ -478,6 +482,7 @@ class TestUpdateCustomer(unittest.TestCase):
 		self.assertEqual(contact.email_id, "new@example.com")
 		self.assertEqual(contact.mobile_no, "+964-7111111111")
 
+	@patch("pos_next.api.customers.resolve_existing_customer", return_value=None)
 	@patch("pos_next.api.customers.get_customer_sync_error", return_value=None)
 	@patch("pos_next.api.customers.after_customer_update")
 	@patch("pos_next.api.customers.sync_primary_contact")
@@ -496,6 +501,7 @@ class TestUpdateCustomer(unittest.TestCase):
 		mock_sync,
 		mock_after,
 		_sync_error,
+		mock_resolve,
 	):
 		from pos_next.integrations.registry import ExternalCustomerRejected
 
@@ -595,3 +601,31 @@ class TestGetCustomersSearch(FrappeTestCase):
 
 
 # //// Neoffice ▲▲▲
+
+
+class TestDuplicateDisplayName(unittest.TestCase):
+	def tearDown(self):
+		for name in getattr(self, "created", []):
+			frappe.delete_doc("Customer", name, force=True)
+		frappe.db.commit()
+
+	def test_duplicate_display_name_created_without_message(self):
+		display = f"Dup Name {frappe.generate_hash(length=6)}"
+		self.created = []
+		first = create_customer(
+			customer_name=display, customer_group="Individual", territory="All Territories"
+		)
+		self.created.append(first["name"])
+		frappe.local.message_log = []
+		second = create_customer(
+			customer_name=display, customer_group="Individual", territory="All Territories"
+		)
+		self.created.append(second["name"])
+
+		self.assertTrue(second["name"].endswith(" - 1"))
+		self.assertEqual(second["customer_name"], display)
+		self.assertEqual(first["customer_name"], display)
+		rename_note = frappe._("Changed customer name to '{}' as '{}' already exists.").format(
+			second["name"], display
+		)
+		self.assertNotIn(rename_note, str(frappe.local.message_log))

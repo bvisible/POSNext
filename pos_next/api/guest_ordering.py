@@ -578,6 +578,7 @@ def _without_repricing(invoice_doc):
 
 	invoice_doc.ignore_pricing_rule = 1
 	invoice_doc.flags.ignore_pricing_rule = True
+	invoice_doc.flags.pos_next_api = True  # its offers were written by us: not a Desk copy (sales_invoice_hooks.blank_rule_tags_of_desk_copy)
 	_patch_set_missing_item_details(invoice_doc)
 
 

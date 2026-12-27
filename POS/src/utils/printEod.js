@@ -1,6 +1,7 @@
 //// Neoffice — the papers of the end of the day: on the till's receipt printer, on a QZ Tray one, as a PDF, by e-mail
 //// (maintenance#1235; the browser print dialog is gone, 20.12.2026).
 import { call } from "@/utils/apiWrapper";
+import { parseError } from "./errorHandler";
 import { silentPrintDoc } from "./printInvoice";
 
 const EOD_PRINT_FORMAT = "POS Next EOD Report";
@@ -172,3 +173,14 @@ export function emailDefaultsArgsOf({ closingShift = "", openingShift = "", reca
 
 //// Neoffice — the A4 sheets that the browser print dialog read from the server (`fetchReportHTML`, `fetchXReportHTML`) and its Android tab
 //// are gone (20.12.2026): the PDF routes lay the same sheets out on the server.
+
+/**
+ * What the cashier is told when the EOD report does not print: the reason the server
+ * or the printer gave, so a broken print format is not mistaken for a printer (D-R4-04).
+ */
+export function eodPrintFailureMessage(error) {
+	const reason = error?.messages?.length || error?._server_messages || error?.message ? parseError(error).message : "";
+	return reason
+		? __("EOD report did not print: {0}", [reason])
+		: __("EOD report did not print. Use the Reprint button to retry.");
+}

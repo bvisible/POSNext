@@ -266,6 +266,7 @@
 <script setup>
 import { useFormatters } from "@/composables/useFormatters";
 import { useToast } from "@/composables/useToast";
+//// Neoffice — not taken: upstream's « Create Only Sales Order » goes with its recomputed prices
 import {
 	DEFAULT_CURRENCY,
 	DEFAULT_LOCALE,

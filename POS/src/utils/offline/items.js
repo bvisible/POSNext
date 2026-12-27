@@ -296,14 +296,17 @@ export const getItemWithPrice = async (itemCode, priceList) => {
 	}
 };
 
+//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 // Cache customers
 export const cacheCustomers = async (customers) => {
 	try {
 		if (!customers || customers.length === 0) return;
 
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 		await db.customers.bulkPut(customers);
 		await setSetting("customers_last_sync", Date.now());
 
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 		console.log(`Cached ${customers.length} customers`);
 		return true;
 	} catch (error) {

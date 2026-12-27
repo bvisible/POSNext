@@ -55,9 +55,11 @@ export const usePOSDraftsStore = defineStore("posDrafts", () => {
 		//// Neoffice — a parked ticket in a restaurant has to remember which table it belongs to and
 		//// where the kitchen is with it; upstream's draft is retail and carries neither (458d81a9,
 		//// 2026-03-20 "remove BrainWise branding, add restaurant mode, and code formatting").
-		//// Kept after upstream develop's appliedCoupon, which its callers pass in sixth position.
+		//// Kept after upstream develop's appliedCoupon, which its callers pass in sixth position;
+		//// its grandTotal, seventh there, comes last here.
 		restaurantTable = null,
-		kdsStatus = null
+		kdsStatus = null,
+		grandTotal = null
 	) {
 		if (invoiceItems.length === 0) {
 			showWarning(__("Cannot save an empty cart as draft"));
@@ -78,6 +80,9 @@ export const usePOSDraftsStore = defineStore("posDrafts", () => {
 				//// Neoffice — and so must one on the whole cart, coupon or gift card: upstream kept the line coupons only, so a
 				//// held ticket came back without it (maintenance#3236, #4038).
 				applied_coupon: appliedCoupon || null,
+				// The total the cart showed, header discount included: the draft list shows
+				// it (D-R4-09 a, review M8)
+				grand_total: Number.isFinite(Number(grandTotal)) && grandTotal !== null ? Number(grandTotal) : null,
 			};
 
 			//// Neoffice — a held ticket is written with its owner (utils/draftOwner; 08.11.2026)

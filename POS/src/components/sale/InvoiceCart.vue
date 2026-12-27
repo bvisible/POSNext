@@ -362,6 +362,7 @@
 							class="flex items-center bg-white border border-gray-200 rounded-neo-md p-1.5 shadow-neo flex-shrink-0"
 						>
 							<div class="flex items-center bg-gray-100 rounded-lg p-0.5">
+								<!-- //// Neoffice — ours: our cart's own drawing; upstream's « Create Only Sales Order » and its customer search are not taken -->
 								<button
 									type="button"
 									@click="selectDocType('Sales Invoice')"
@@ -426,6 +427,7 @@
 							<div
 								class="absolute inset-y-0 start-0 ps-3 flex items-center pointer-events-none"
 							>
+								<!-- //// Neoffice — ours: our cart's own drawing; upstream's « Create Only Sales Order » and its customer search are not taken -->
 								<svg
 									v-if="customersLoaded"
 									class="w-4 h-4 text-gray-400"
@@ -502,6 +504,7 @@
 							v-if="settingsStore.allowSalesOrder && !restaurantStore.isEnabled"
 							class="flex items-center bg-gray-100 rounded-xl p-0.5 h-10"
 						>
+							<!-- //// Neoffice — ours: our cart's own drawing; upstream's « Create Only Sales Order » and its customer search are not taken -->
 							<button
 								type="button"
 								@click="selectDocType('Sales Invoice')"
@@ -639,6 +642,7 @@
 									v-if="addressSnippet(cust)"
 									class="text-[9px] text-gray-600 truncate flex items-center gap-0.5"
 								>
+									<!-- //// Neoffice — ours: our cart's own drawing; upstream's « Create Only Sales Order » and its customer search are not taken -->
 									<svg
 										class="w-2.5 h-2.5 flex-shrink-0"
 										fill="none"
@@ -657,6 +661,7 @@
 											d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
 										/>
 									</svg>
+									<!-- //// Neoffice — ours: our cart's own drawing; upstream's « Create Only Sales Order » and its customer search are not taken -->
 									<span class="truncate">{{ addressSnippet(cust) }}</span>
 								</p>
 							</div>
@@ -664,6 +669,7 @@
 					</div>
 
 					<!-- No Results + Create New Option -->
+					<!-- //// Neoffice — not taken: upstream's « searching » and « no answer » rows; the customers are on the computer -->
 					<div v-else-if="customerSearch.trim().length >= 2">
 						<div
 							class="px-2 py-1.5 text-center text-[11px] font-medium text-gray-700 border-b border-gray-100"
@@ -1044,17 +1050,18 @@
 		<WhoServesBar v-if="settingsStore.enableSalesPersons" :pos-profile="posProfile" :items="items" />
 
 		<!-- Cart Items -->
+		<!-- //// Neoffice — ours: our cart's own drawing; upstream's « Create Only Sales Order » and its customer search are not taken -->
 		<div class="flex-1 overflow-y-auto p-0.5 sm:p-1.5 bg-gray-50">
 			<div
 				v-if="items.length === 0"
-				class="flex flex-col items-center justify-center min-h-full px-3 sm:px-4 py-6"
+				class="flex flex-col items-center justify-center min-h-full px-3 sm:px-4 pt-2 pb-4 sm:pt-3 sm:pb-5"
 			>
 				<!-- Empty Cart Icon & Message -->
 				<div
-					class="w-14 h-14 sm:w-16 sm:h-16 bg-gray-100 rounded-full flex items-center justify-center mb-3"
+					class="w-10 h-10 sm:w-11 sm:h-11 bg-gray-100 rounded-full flex items-center justify-center mb-1.5"
 				>
 					<svg
-						class="h-7 w-7 sm:h-8 sm:w-8 text-gray-400"
+						class="h-5 w-5 sm:h-6 sm:w-6 text-gray-400"
 						fill="none"
 						stroke="currentColor"
 						viewBox="0 0 24 24"
@@ -1067,28 +1074,28 @@
 						/>
 					</svg>
 				</div>
-				<p class="text-xs sm:text-sm font-semibold text-gray-900 mb-1">
+				<p class="text-xs sm:text-sm font-semibold text-gray-900 mb-0.5">
 					{{ __("Your cart is empty") }}
 				</p>
-				<p class="text-[10px] sm:text-xs text-gray-500 mb-5 sm:mb-6">
+				<p class="text-[10px] sm:text-xs text-gray-500 mb-3">
 					{{ __("Select items to start or choose a quick action") }}
 				</p>
 
 				<!-- Quick Actions Grid -->
-				<div class="grid grid-cols-2 gap-2 sm:gap-2.5 w-full max-w-lg">
+				<div class="grid grid-cols-2 gap-2 w-full max-w-lg pb-2">
 					<!-- View Shift -->
 					<!-- //// Neoffice — [D] Neoffice theme tokens on the class below, not stock Tailwind (87f168fe). -->
 					<button
 						type="button"
 						@click="$emit('view-shift')"
-						class="flex flex-col items-center justify-center p-3 sm:p-4 bg-white border border-gray-200 rounded-neo-md hover:border-blue-300 hover:bg-blue-50 active:bg-blue-100 transition-colors shadow-neo hover:shadow-neo-md touch-manipulation group"
+						class="flex items-center justify-start gap-2.5 p-2.5 min-h-[48px] bg-white border border-gray-200 rounded-neo-md hover:border-blue-300 hover:bg-blue-50 active:bg-blue-100 transition-colors shadow-neo hover:shadow-neo-md touch-manipulation group text-start"
 						:title="__('View current shift details')"
 					>
 						<div
-							class="w-9 h-9 sm:w-10 sm:h-10 bg-blue-50 rounded-full flex items-center justify-center mb-2 group-hover:bg-blue-100 transition-colors"
+							class="w-8 h-8 shrink-0 bg-blue-50 rounded-full flex items-center justify-center group-hover:bg-blue-100 transition-colors"
 						>
 							<svg
-								class="w-5 h-5 text-blue-600"
+								class="w-4 h-4 text-blue-600"
 								fill="none"
 								stroke="currentColor"
 								viewBox="0 0 24 24"
@@ -1107,7 +1114,7 @@
 								/>
 							</svg>
 						</div>
-						<span class="text-[11px] sm:text-xs font-semibold text-gray-700">{{
+						<span class="text-[11px] sm:text-xs font-semibold text-gray-700 leading-tight">{{
 							__("View Shift")
 						}}</span>
 					</button>
@@ -1117,14 +1124,14 @@
 					<button
 						type="button"
 						@click="$emit('show-drafts')"
-						class="flex flex-col items-center justify-center p-3 sm:p-4 bg-white border border-gray-200 rounded-neo-md hover:border-purple-300 hover:bg-purple-50 active:bg-purple-100 transition-colors shadow-neo hover:shadow-neo-md touch-manipulation group"
+						class="flex items-center justify-start gap-2.5 p-2.5 min-h-[48px] bg-white border border-gray-200 rounded-neo-md hover:border-purple-300 hover:bg-purple-50 active:bg-purple-100 transition-colors shadow-neo hover:shadow-neo-md touch-manipulation group text-start"
 						:title="__('Draft Invoices')"
 					>
 						<div
-							class="w-9 h-9 sm:w-10 sm:h-10 bg-purple-50 rounded-full flex items-center justify-center mb-2 group-hover:bg-purple-100 transition-colors"
+							class="w-8 h-8 shrink-0 bg-purple-50 rounded-full flex items-center justify-center group-hover:bg-purple-100 transition-colors"
 						>
 							<svg
-								class="w-5 h-5 text-purple-600"
+								class="w-4 h-4 text-purple-600"
 								fill="none"
 								stroke="currentColor"
 								viewBox="0 0 24 24"
@@ -1137,7 +1144,7 @@
 								/>
 							</svg>
 						</div>
-						<span class="text-[11px] sm:text-xs font-semibold text-gray-700">{{
+						<span class="text-[11px] sm:text-xs font-semibold text-gray-700 leading-tight">{{
 							__("Draft Invoices")
 						}}</span>
 					</button>
@@ -1147,14 +1154,14 @@
 					<button
 						type="button"
 						@click="$emit('show-history')"
-						class="flex flex-col items-center justify-center p-3 sm:p-4 bg-white border border-gray-200 rounded-neo-md hover:border-gray-300 hover:bg-gray-50 active:bg-gray-100 transition-colors shadow-neo hover:shadow-neo-md touch-manipulation group"
+						class="flex items-center justify-start gap-2.5 p-2.5 min-h-[48px] bg-white border border-gray-200 rounded-neo-md hover:border-gray-300 hover:bg-gray-50 active:bg-gray-100 transition-colors shadow-neo hover:shadow-neo-md touch-manipulation group text-start"
 						:title="__('View invoice history')"
 					>
 						<div
-							class="w-9 h-9 sm:w-10 sm:h-10 bg-gray-50 rounded-full flex items-center justify-center mb-2 group-hover:bg-gray-100 transition-colors"
+							class="w-8 h-8 shrink-0 bg-gray-50 rounded-full flex items-center justify-center group-hover:bg-gray-100 transition-colors"
 						>
 							<svg
-								class="w-5 h-5 text-gray-600"
+								class="w-4 h-4 text-gray-600"
 								fill="none"
 								stroke="currentColor"
 								viewBox="0 0 24 24"
@@ -1167,7 +1174,7 @@
 								/>
 							</svg>
 						</div>
-						<span class="text-[11px] sm:text-xs font-semibold text-gray-700">{{
+						<span class="text-[11px] sm:text-xs font-semibold text-gray-700 leading-tight">{{
 							__("Invoice History")
 						}}</span>
 					</button>
@@ -1179,14 +1186,14 @@
 						v-if="allowReturn"
 						type="button"
 						@click="$emit('show-return')"
-						class="flex flex-col items-center justify-center p-3 sm:p-4 bg-white border border-gray-200 rounded-neo-md hover:border-red-300 hover:bg-red-50 active:bg-red-100 transition-colors shadow-neo hover:shadow-neo-md touch-manipulation group"
+						class="flex items-center justify-start gap-2.5 p-2.5 min-h-[48px] bg-white border border-gray-200 rounded-neo-md hover:border-red-300 hover:bg-red-50 active:bg-red-100 transition-colors shadow-neo hover:shadow-neo-md touch-manipulation group text-start"
 						:title="__('Process return invoice')"
 					>
 						<div
-							class="w-9 h-9 sm:w-10 sm:h-10 bg-red-50 rounded-full flex items-center justify-center mb-2 group-hover:bg-red-100 transition-colors"
+							class="w-8 h-8 shrink-0 bg-red-50 rounded-full flex items-center justify-center group-hover:bg-red-100 transition-colors"
 						>
 							<svg
-								class="w-5 h-5 text-red-600"
+								class="w-4 h-4 text-red-600"
 								fill="none"
 								stroke="currentColor"
 								viewBox="0 0 24 24"
@@ -1199,7 +1206,7 @@
 								/>
 							</svg>
 						</div>
-						<span class="text-[11px] sm:text-xs font-semibold text-gray-700">{{
+						<span class="text-[11px] sm:text-xs font-semibold text-gray-700 leading-tight">{{
 							__("Return Invoice")
 						}}</span>
 					</button>
@@ -1209,14 +1216,14 @@
 						v-if="allowPosExpense"
 						type="button"
 						@click="$emit('show-expense')"
-						class="flex flex-col items-center justify-center p-3 sm:p-4 bg-white border border-gray-200 rounded-lg hover:border-amber-300 hover:bg-amber-50 active:bg-amber-100 transition-colors shadow-sm hover:shadow touch-manipulation group"
+						class="flex items-center justify-start gap-2.5 p-2.5 min-h-[48px] bg-white border border-gray-200 rounded-lg hover:border-amber-300 hover:bg-amber-50 active:bg-amber-100 transition-colors shadow-sm hover:shadow touch-manipulation group text-start"
 						:title="__('Record POS expense')"
 					>
 						<div
-							class="w-9 h-9 sm:w-10 sm:h-10 bg-amber-50 rounded-full flex items-center justify-center mb-2 group-hover:bg-amber-100 transition-colors"
+							class="w-8 h-8 shrink-0 bg-amber-50 rounded-full flex items-center justify-center group-hover:bg-amber-100 transition-colors"
 						>
 							<svg
-								class="w-5 h-5 text-amber-600"
+								class="w-4 h-4 text-amber-600"
 								fill="none"
 								stroke="currentColor"
 								viewBox="0 0 24 24"
@@ -1229,7 +1236,7 @@
 								/>
 							</svg>
 						</div>
-						<span class="text-[11px] sm:text-xs font-semibold text-gray-700">{{
+						<span class="text-[11px] sm:text-xs font-semibold text-gray-700 leading-tight">{{
 							__("POS Expense")
 						}}</span>
 					</button>
@@ -1239,14 +1246,14 @@
 					<button
 						type="button"
 						@click="$emit('close-shift')"
-						class="flex flex-col items-center justify-center p-3 sm:p-4 bg-white border border-gray-200 rounded-neo-md hover:border-orange-300 hover:bg-orange-50 active:bg-orange-100 transition-colors shadow-neo hover:shadow-neo-md touch-manipulation group"
+						class="flex items-center justify-start gap-2.5 p-2.5 min-h-[48px] bg-white border border-gray-200 rounded-neo-md hover:border-orange-300 hover:bg-orange-50 active:bg-orange-100 transition-colors shadow-neo hover:shadow-neo-md touch-manipulation group text-start"
 						:title="__('Close current shift')"
 					>
 						<div
-							class="w-9 h-9 sm:w-10 sm:h-10 bg-orange-50 rounded-full flex items-center justify-center mb-2 group-hover:bg-orange-100 transition-colors"
+							class="w-8 h-8 shrink-0 bg-orange-50 rounded-full flex items-center justify-center group-hover:bg-orange-100 transition-colors"
 						>
 							<svg
-								class="w-5 h-5 text-orange-600"
+								class="w-4 h-4 text-orange-600"
 								fill="none"
 								stroke="currentColor"
 								viewBox="0 0 24 24"
@@ -1259,7 +1266,7 @@
 								/>
 							</svg>
 						</div>
-						<span class="text-[11px] sm:text-xs font-semibold text-gray-700">{{
+						<span class="text-[11px] sm:text-xs font-semibold text-gray-700 leading-tight">{{
 							__("Close Shift")
 						}}</span>
 					</button>
@@ -1269,14 +1276,14 @@
 					<button
 						type="button"
 						@click="$emit('create-customer', '')"
-						class="flex flex-col items-center justify-center p-3 sm:p-4 bg-white border border-gray-200 rounded-neo-md hover:border-green-300 hover:bg-green-50 active:bg-green-100 transition-colors shadow-neo hover:shadow-neo-md touch-manipulation group"
+						class="flex items-center justify-start gap-2.5 p-2.5 min-h-[48px] bg-white border border-gray-200 rounded-neo-md hover:border-green-300 hover:bg-green-50 active:bg-green-100 transition-colors shadow-neo hover:shadow-neo-md touch-manipulation group text-start"
 						:title="__('Create new customer')"
 					>
 						<div
-							class="w-9 h-9 sm:w-10 sm:h-10 bg-green-50 rounded-full flex items-center justify-center mb-2 group-hover:bg-green-100 transition-colors"
+							class="w-8 h-8 shrink-0 bg-green-50 rounded-full flex items-center justify-center group-hover:bg-green-100 transition-colors"
 						>
 							<svg
-								class="w-5 h-5 text-green-600"
+								class="w-4 h-4 text-green-600"
 								fill="none"
 								stroke="currentColor"
 								viewBox="0 0 24 24"
@@ -1289,7 +1296,7 @@
 								/>
 							</svg>
 						</div>
-						<span class="text-[11px] sm:text-xs font-semibold text-gray-700">{{
+						<span class="text-[11px] sm:text-xs font-semibold text-gray-700 leading-tight">{{
 							__("Create Customer")
 						}}</span>
 					</button>
@@ -1298,14 +1305,14 @@
 					<button
 						type="button"
 						@click="$emit('show-shift-history')"
-						class="flex flex-col items-center justify-center p-3 sm:p-4 bg-white border border-gray-200 rounded-lg hover:border-indigo-300 hover:bg-indigo-50 active:bg-indigo-100 transition-colors shadow-sm hover:shadow touch-manipulation group"
+						class="flex items-center justify-start gap-2.5 p-2.5 min-h-[48px] bg-white border border-gray-200 rounded-lg hover:border-indigo-300 hover:bg-indigo-50 active:bg-indigo-100 transition-colors shadow-sm hover:shadow touch-manipulation group text-start"
 						:title="__('View shift history')"
 					>
 						<div
-							class="w-9 h-9 sm:w-10 sm:h-10 bg-indigo-50 rounded-full flex items-center justify-center mb-2 group-hover:bg-indigo-100 transition-colors"
+							class="w-8 h-8 shrink-0 bg-indigo-50 rounded-full flex items-center justify-center group-hover:bg-indigo-100 transition-colors"
 						>
 							<svg
-								class="w-5 h-5 text-indigo-600"
+								class="w-4 h-4 text-indigo-600"
 								fill="none"
 								stroke="currentColor"
 								viewBox="0 0 24 24"
@@ -1318,7 +1325,7 @@
 								/>
 							</svg>
 						</div>
-						<span class="text-[11px] sm:text-xs font-semibold text-gray-700">{{
+						<span class="text-[11px] sm:text-xs font-semibold text-gray-700 leading-tight">{{
 							__("Shift History")
 						}}</span>
 					</button>
@@ -1390,55 +1397,14 @@
 						rowKeyOf(item)
 					"
 				>
-					<!-- Free gift: its own mini line under the line that earned it, no quantity controls -->
-					<div
+					<!-- Free gift: the same full-width card for every kind, after the line that earned it -->
+					<FreeGiftRow
 						v-if="isLockedFreeRow(item)"
-						:class="[
-							'flex items-center gap-2 rounded-md border border-[#0f7a4a]/30 bg-[#e9f5ef] p-2',
-							item._giftOf ? 'ms-6 -mt-0.5' : '',
-						]"
-					>
-						<div
-							class="w-10 h-10 sm:w-12 sm:h-12 flex-shrink-0 rounded-lg overflow-hidden bg-white border border-[#0f7a4a]/20 flex items-center justify-center"
-						>
-							<img
-								v-if="giftImage(item)"
-								:src="giftImage(item)"
-								:alt="item.item_name"
-								loading="lazy"
-								class="w-full h-full object-cover"
-							/>
-							<FeatherIcon v-else name="gift" class="w-5 h-5 text-[#0f7a4a]" />
-						</div>
-						<div class="flex-1 min-w-0">
-							<span
-								class="inline-flex items-center gap-1 rounded-full bg-[#0f7a4a] px-2 py-0.5 text-[11px] font-bold text-white"
-							>
-								<FeatherIcon name="gift" class="w-3 h-3" />{{ __("Free gift") }}
-							</span>
-							<div
-								dir="auto"
-								class="mt-0.5 text-sm font-semibold text-[#1d2433] leading-snug line-clamp-2"
-							>
-								{{ item.item_name }}
-							</div>
-						</div>
-						<div class="flex-shrink-0 text-end tabular-nums">
-							<div class="text-sm font-bold text-[#0f7a4a]">
-								{{ __("Free of charge") }}
-							</div>
-							<div
-								v-if="giftValue(item) > 0"
-								class="text-xs text-gray-500 line-through"
-							>
-								<bdi>{{ formatCurrency(giftValue(item)) }}</bdi>
-							</div>
-							<div class="text-xs text-gray-600 inline-flex items-center gap-1">
-								<bdi>{{ formatQuantity(item.quantity) }}</bdi
-								><span aria-hidden="true">×</span>
-							</div>
-						</div>
-					</div>
+						:item="item"
+						:image="giftImage(item)"
+						:value-text="giftValue(item) > 0 ? formatCurrency(giftValue(item)) : ''"
+						:quantity-text="formatQuantity(item.quantity)"
+					/>
 
 					<!-- //// Neoffice — « Offert » (NeoResto lot 1, task 24): an offered row, under its paid line (nestOfferedRows), -->
 					<!-- //// or on its own when the whole line is offered: « Offert », 0.00 charged, its value struck through. -->
@@ -2126,6 +2092,26 @@
 		<!-- //// the subtotal and the tax were three rows of a 600px-high screen; as three cells of one row (the discount, when there is one, keeps a row of its own) they leave -->
 		<!-- //// the lines room to show. The two `contents` wrappers are invisible from 640px up: nothing changes on a desktop. -->
 		<div class="p-1.5 sm:p-2 bg-white border-t border-gray-200 max-sm:shadow-[0_-6px_10px_-8px_rgba(0,0,0,0.18)]">
+			<!-- D-R2-17: a one-time offer this customer already used is not applied; say so -->
+			<div
+				v-if="items.length > 0 && offersStore.usedOneTimeOffers?.length > 0"
+				class="mb-1.5 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 flex flex-col gap-0.5"
+				role="status"
+				aria-live="polite"
+				data-testid="one-time-offer-used"
+			>
+				<p
+					v-for="offer in offersStore.usedOneTimeOffers"
+					:key="offer.name"
+					class="text-[10px] sm:text-[11px] leading-snug text-amber-800"
+				>
+					{{
+						__("{0} not applied: this customer already used this one-time offer", [
+							offer.title || offer.name,
+						])
+					}}
+				</p>
+			</div>
 			<!-- PN-130: Friends & Family cashier messages (applied / cap / exclusions / comparison) -->
 			<div
 				v-if="fnfCartMessages.length > 0"
@@ -2267,12 +2253,12 @@
 						__("Grand Total")
 					}}</span>
 					<!-- //// Neoffice — in ink and the biggest figure of the cart, see above -->
+					<!-- //// Neoffice — ours: our cart's own drawing; upstream's « Create Only Sales Order » and its customer search are not taken -->
 					<span
 						data-grand-total
 						class="text-[24px] sm:text-[28px] leading-none font-extrabold text-gray-900 tabular-nums whitespace-nowrap"
+						>{{ /* //// Neoffice — the cart's own total, see above */ formatCurrency(displayGrandTotal) }}</span
 					>
-						{{ formatCurrency(displayGrandTotal) }}
-					</span>
 				</div>
 				<!-- //// Neoffice — [G] added: guests pay their own share from their phone, so the -->
 				<!-- //// cashier needs to see what the table already paid, the tip left (voluntary, -->
@@ -2313,6 +2299,7 @@
 					>
 						{{ __("Check the cart {0}", [cartStore.shopCartCheck.code]) }}
 					</button>
+					<!-- //// Neoffice — see above: what is left to collect of a sale paid in parts -->
 					<div class="flex items-center justify-between">
 						<span class="text-xs font-semibold text-orange-600">
 							{{ __("Remaining to collect") }}
@@ -2754,6 +2741,7 @@ const log = logger.create("InvoiceCart");
 import { createResource } from "frappe-ui";
 import { computed, onBeforeUnmount, onMounted, ref, watch, nextTick } from "vue";
 import EditItemDialog from "./EditItemDialog.vue";
+import FreeGiftRow from "./FreeGiftRow.vue";
 //// Neoffice — « Who did the work? » above the cart, and the kind of a line (NeoSalon, lot G1, product owner, 09.11.2026).
 import WhoServesBar from "./WhoServesBar.vue";
 import { kindOfLine } from "@/utils/salesPersonLines";
@@ -2769,7 +2757,10 @@ import {
 import { useLocale } from "@/composables/useLocale";
 import {
 	buildFnfCartMessages,
+	//// Neoffice — ours: our cart's own drawing; upstream's « Create Only Sales Order » and its customer search are not taken
 	discountTotalsBySource,
+	//// Neoffice — ours: our cart's own drawing; upstream's « Create Only Sales Order » and its customer search are not taken
+	lineCouponFnfView,
 	fnfLineNote,
 	LINE_SOURCE,
 	lineBreakdown,
@@ -2778,6 +2769,8 @@ import {
 	lineSourceShortLabel,
 	pickLocalizedMessage,
 } from "@/utils/friendsAndFamily";
+//// Neoffice — ours: our cart's own drawing; upstream's « Create Only Sales Order » and its customer search are not taken
+import { isFullyDiscountedLine, lineDiscountPercent, lineSavingTitle } from "@/utils/cartLineLabels";
 import {
 	getDisplayQuantity as getDisplayQuantityForLine,
 	resolvePaidQuantityFromDisplay as resolvePaidQtyForLine,
@@ -3116,6 +3109,7 @@ const customerSearch = ref(""); // Current search query
 const customerSearchContainer = ref(null); // Ref to search container for click-outside detection
 const customerSearchFocused = ref(false); // Track if search input is focused
 const customerSearchInputRef = ref(null); // Ref to the native search input element
+//// Neoffice — ours: our cart's own drawing; upstream's « Create Only Sales Order » and its customer search are not taken
 // Use Pinia store for allCustomers (shared with CustomerDialog, synced on customer creation)
 const allCustomers = computed(() => customerSearchStore.allCustomers);
 const customersLoaded = computed(() => customerSearchStore.allCustomers.length > 0);
@@ -3157,6 +3151,7 @@ if (props.posProfile) {
 	customerSearchStore.loadAllCustomers(props.posProfile);
 }
 
+//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 // Load offers on component init (uses shared store method to prevent duplicate fetches)
 // ensureOffersFetched handles both online/offline cases and caching
 if (props.posProfile) {
@@ -3280,6 +3275,7 @@ const appliedOfferCount = computed(() => (props.appliedOffers || []).length);
  * Pre-computed customer lookup map for O(1) access by ID.
  * Rebuilt when allCustomers changes.
  */
+//// Neoffice — ours: our cart's own drawing; upstream's « Create Only Sales Order » and its customer search are not taken
 const customerMap = computed(() => {
 	const map = new Map();
 	for (const cust of allCustomers.value) {
@@ -3298,11 +3294,13 @@ const customerMap = computed(() => {
  * @returns {Array} Filtered customer objects matching search query
  */
 const customerResults = computed(() => {
+	//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 	const searchValue = customerSearch.value.trim().toLowerCase();
 
 	// When focused with no/short search term, show frequent customers (top 5)
 	if (searchValue.length < 2) {
 		if (customerSearchFocused.value) {
+			//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 			// Get frequent customer IDs from the store
 			// const frequentIds = customerSearchStore.frequentCustomers.slice(0, 5);
 			// if (frequentIds.length > 0) {
@@ -3381,6 +3379,7 @@ const totalQuantity = computed(() => {
  *
  * @returns {Number} Subtotal amount to display (net amount before tax)
  */
+//// Neoffice — ours: the totals shown are the cart's; upstream shows its server's
 const displaySubtotal = computed(() => {
 	if (cartStore.taxInclusive) {
 		// Tax inclusive: subtotal from store is gross (includes tax)
@@ -3552,6 +3551,7 @@ function kdsStatusBadgeClass(status) {
  * @param {Event} event - Input event from search field
  */
 function handleSearchInput(event) {
+	//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 	customerSearch.value = event.target.value;
 }
 
@@ -3623,6 +3623,7 @@ function handleKeydown(event) {
 		}
 	} else if (event.key === "Escape") {
 		customerSearch.value = "";
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 		changingCustomer.value = false;
 	}
 }
@@ -3634,10 +3635,12 @@ function handleKeydown(event) {
  * @param {Object} cust - Customer object to select
  */
 function selectCustomer(cust) {
+	//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 	// Track selection for frequent customers feature
 	customerSearchStore.trackCustomerSelection(cust.name);
 	emit("select-customer", cust);
 	customerSearch.value = "";
+	//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 	selectedIndex.value = -1;
 	customerSearchFocused.value = false;
 	previousCustomer.value = null;
@@ -3675,6 +3678,7 @@ function createNewCustomer() {
 	const searchValue = customerSearch.value;
 	// Close dropdown immediately
 	customerSearch.value = "";
+	//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 	customerSearchFocused.value = false;
 	// Emit event to open customer creation dialog
 	emit("create-customer", searchValue);
@@ -3785,6 +3789,7 @@ function lineSaving(item) {
 }
 
 function isGwpItem(item) {
+	//// Neoffice — ours: a gift of the same article is part of its line (`gwp_free_qty`)
 	return item?.discount_source === "gwp" || Number.parseFloat(item?.gwp_free_qty) > 0;
 }
 
@@ -3812,25 +3817,13 @@ function savingOffer(item) {
 }
 
 // What the customer gets on this line: "1 free", "20% off", "Coupon WELCOME10"
-function savingTitle(item) {
-	if (item.coupon_code) {
-		// A coupon stacked on a promotion names both
-		const pre = Number(item.pre_coupon_discount?.discount_percentage) || 0;
-		return pre > 0
-			? __("{0}% off + Coupon {1}", [pre.toFixed(0), item.coupon_code])
-			: __("Coupon {0}", [item.coupon_code]);
-	}
-	if (isGiftSaving(item)) {
-		const unit = Number.parseFloat(item.price_list_rate || item.rate) || 0;
-		const units = unit ? Math.round(lineSaving(item) / unit) : 0;
-		if (units > 0) return __("{0} free", [units]);
-	}
-	return __("{0}% off", [Number(getItemDiscountPercent(item)).toFixed(0)]);
-}
+const savingTitle = lineSavingTitle;
 
 // The offer that gave it, shown quieter beside the title
 function savingSource(item) {
-	return item.coupon_code ? "" : savingOffer(item)?.name || "";
+	// A free coupon line's title is "Free": the coupon is named beside it.
+	if (item.coupon_code) return isFullyDiscountedLine(item) ? item.coupon_code : "";
+	return savingOffer(item)?.name || "";
 }
 
 const resolvePaidQuantityFromDisplay = resolvePaidQtyForLine;
@@ -3873,17 +3866,7 @@ function getLineStrikePrice(item) {
 	return list > net + 0.0001 ? list : null;
 }
 
-function getItemDiscountPercent(item) {
-	const pct = Number.parseFloat(item?.discount_percentage) || 0;
-	if (pct > 0) return pct;
-	const discountAmount = Number.parseFloat(item?.discount_amount) || 0;
-	if (discountAmount <= 0) return 0;
-	const qty = Number.parseFloat(item?.quantity || item?.qty) || 0;
-	const rate = Number.parseFloat(item?.price_list_rate || item?.rate) || 0;
-	const base = qty * rate;
-	if (base <= 0) return 0;
-	return (discountAmount / base) * 100;
-}
+const getItemDiscountPercent = lineDiscountPercent;
 
 /**
  * Format a numeric amount as currency string.
@@ -3901,11 +3884,21 @@ function formatCurrency(amount) {
 // ─────────────────────────────────────────────────────────────────────────────
 const { locale } = useLocale();
 
+// A line coupon that took the F&F lines mutes F&F like an order coupon (D-15).
+const fnfView = computed(() => {
+	const view = lineCouponFnfView({
+		result: cartStore.fnfResult,
+		items: props.items,
+		appliedCoupon: cartStore.appliedCoupon,
+	});
+	return { override: cartStore.fnfCouponOverride || view.override, result: view.result };
+});
+
 const fnfCustomerBadge = computed(() => {
 	const eligibility = cartStore.fnfEligibility;
 	if (!eligibility?.eligible) return null;
 	const pct = Number(eligibility.discountPercentage || 0);
-	const override = cartStore.fnfCouponOverride;
+	const override = fnfView.value.override;
 	return {
 		text: __("F&F {0}%", [String(Number(pct.toFixed(2)))]),
 		muted: Boolean(override),
@@ -3918,9 +3911,9 @@ const fnfCustomerBadge = computed(() => {
 
 const fnfCartMessages = computed(() =>
 	buildFnfCartMessages({
-		result: cartStore.fnfResult,
+		result: fnfView.value.result,
 		eligibility: cartStore.fnfEligibility,
-		couponOverride: cartStore.fnfCouponOverride,
+		couponOverride: fnfView.value.override,
 		locale: locale.value,
 		formatAmount: formatCurrency,
 		hasItems: props.items.length > 0,
@@ -3987,7 +3980,7 @@ function getLineBreakdownView(item) {
 function getFnfLineNoteView(item) {
 	if (!item || item.is_free_item) return null;
 	if (!cartStore.fnfEligibility?.eligible && !cartStore.fnfResult) return null;
-	if (cartStore.fnfCouponOverride) return null;
+	if (fnfView.value.override) return null;
 	return fnfLineNote(item, { locale: locale.value });
 }
 
@@ -4564,6 +4557,7 @@ function handleOutsideClick(event) {
 		!customerSearchContainer.value.contains(target)
 	) {
 		customerSearch.value = "";
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 		changingCustomer.value = false;
 
 		// Restore previous customer if set and no customer selected

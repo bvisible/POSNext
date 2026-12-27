@@ -14,7 +14,8 @@ import { withCartRow } from "@/utils/cartRow"
 //// Neoffice — an offered row (NeoResto lot 1, task 24) is no paid line: see findPaidCartItem.
 import { isOfferedRow } from "@/utils/offeredRows"
 
-function findPaidCartItem(items, itemCode, uom) {
+/** The paid line a free row belongs to: same item and unit, else the item's first paid line. */
+export function findPaidCartItem(items, itemCode, uom) {
 	if (!itemCode) return null;
 	//// Neoffice — an offered row is never the paid line a gift nests under nor gets carved units back (task 24).
 	const paid = items.filter((item) => !item.is_free_item && !isOfferedRow(item) && item.item_code === itemCode);
@@ -223,6 +224,8 @@ export function nestFreeRows(items) {
 				...gift,
 				_isStandaloneFreeRow: true,
 				_giftOf: parent ? `${parent.item_code}-${parent.uom || ""}` : null,
+				// The card's "For …" caption: the line that earned the gift
+				_giftFor: parent ? parent.item_name || parent.item_code : null,
 			},
 			gift
 		);

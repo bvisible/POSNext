@@ -748,6 +748,7 @@
 											{{ __("View on Desk") }}
 										</button>
 									</div>
+									<!-- //// Neoffice — ours: the drawer keeps its save button at the foot -->
 									<button
 										type="button"
 										data-test="drawer-save"

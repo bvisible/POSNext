@@ -10,6 +10,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, get_datetime, nowdate, nowtime
 
+from pos_next.api.security import ensure_desk_user, ensure_pos_user, is_pos_supervisor
 from pos_next.api.utilities import get_wallet_payment_modes
 
 
@@ -56,11 +57,7 @@ def _flag_cash_modes(payment_methods):
 @frappe.whitelist()
 def get_opening_dialog_data():
 	"""Get data required for opening shift dialog"""
-	# //// Neoffice — the caller's tills with their companies and payment methods, for the till's shift
-	# //// opening, run by desk accounts: a desk account is required (cash_entry.require_system_user).
-	from pos_next.api.cash_entry import require_system_user
-
-	require_system_user()
+	ensure_desk_user()
 	data = {}
 
 	# Get POS Profiles where current user is defined in POS Profile User table
@@ -141,17 +138,14 @@ def get_opening_dialog_data():
 @frappe.whitelist()
 def check_opening_shift(user=None):
 	"""Check if user has an open shift"""
-	# //// Neoffice — a desk account asks for its own open shift, with its POS Profile and Company
-	# //// documents (the till never names a user: useShift.js, create_opening_shift below); naming
-	# //// another user takes a till manager (cash_entry.TILL_MANAGER_ROLES), who may close any till's
-	# //// shift too.
-	from pos_next.api.cash_entry import is_till_manager, require_system_user
-
-	require_system_user()
-	if user and user != frappe.session.user and not is_till_manager():
-		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	current_user = ensure_desk_user()
 	if not user:
-		user = frappe.session.user
+		user = current_user
+	elif user != current_user and not is_pos_supervisor(current_user):
+		frappe.throw(
+			_("You are not authorized to inspect another user's shift"),
+			frappe.PermissionError,
+		)
 
 	open_shifts = frappe.db.get_all(
 		"POS Opening Shift",
@@ -172,9 +166,9 @@ def check_opening_shift(user=None):
 	shift_data = open_shifts[0]
 	data = {}
 	data["pos_opening_shift"] = frappe.get_doc("POS Opening Shift", shift_data["name"])
-	data["pos_profile"] = frappe.get_doc("POS Profile", shift_data["pos_profile"])
+	data["pos_profile"] = _pos_profile_payload(shift_data["pos_profile"])
 	# //// Neoffice — see company_of_the_till (maintenance#2296)
-	data["company"] = company_of_the_till(data["pos_profile"].company)
+	data["company"] = company_of_the_till(data["pos_profile"]["company"])
 	# //// Neoffice — for the sales this device may have to keep, see offline_proof
 	data["offline_proof"] = offline_proof(shift_data["name"])
 	# Include server timestamp so frontend can compute shift duration
@@ -250,15 +244,15 @@ def get_suggested_opening_balance(pos_profile: str | None):
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
 def create_opening_shift(pos_profile: str | None, company: str | None, balance_details):
 	"""Create a new POS Opening Shift"""
-	# //// Neoffice — opening a shift (inserted and submitted with permissions off) takes the till: a desk
-	# //// account assigned to the POS Profile, or reading sales invoices as every cashier does
-	# //// (cash_entry.require_till_access).
-	from pos_next.api.cash_entry import require_bound_company, require_till_access
-
-	require_till_access(pos_profile)
-	# //// Neoffice — and the company the shift is posted to, which the caller names (maintenance#2838)
-	require_bound_company(company)
+	ensure_pos_user(pos_profile)
 	balance_details = json.loads(balance_details) if isinstance(balance_details, str) else balance_details
+
+	profile_company = frappe.get_cached_value("POS Profile", pos_profile, "company")
+	if not profile_company:
+		frappe.throw(_("POS Profile {0} not found").format(pos_profile))
+	if company and company != profile_company:
+		frappe.throw(_("Company does not match POS Profile"), frappe.ValidationError)
+	company = profile_company
 
 	# Check if user already has an open shift
 	existing_shift = check_opening_shift(frappe.session.user)
@@ -295,6 +289,8 @@ def create_opening_shift(pos_profile: str | None, company: str | None, balance_d
 		)
 
 	new_pos_opening.set("balance_details", formatted_balance_details)
+	# //// Neoffice — permissions off, as v3.0.0 had it (upstream develop dropped it): the till was checked above (ensure_pos_user), and an account that opens a till through its right to read
+	# //// sales invoices has no right on the shift itself. It would be refused the opening it makes every day.
 	new_pos_opening.insert(ignore_permissions=True)
 	new_pos_opening.submit()
 
@@ -302,17 +298,36 @@ def create_opening_shift(pos_profile: str | None, company: str | None, balance_d
 	data["pos_opening_shift"] = new_pos_opening.as_dict()
 	# //// Neoffice — for the sales this device may have to keep, see offline_proof
 	data["offline_proof"] = offline_proof(new_pos_opening.name)
-	data["pos_profile"] = frappe.get_doc("POS Profile", pos_profile)
+	data["pos_profile"] = _pos_profile_payload(pos_profile)
 	# //// Neoffice — see company_of_the_till (maintenance#2296)
 	data["company"] = company_of_the_till(company)
 
 	return data
 
 
+def _pos_profile_payload(pos_profile: str) -> dict:
+	"""The shift's POS Profile for the POS, plus its currency's smallest fraction.
+
+	The POS shows and collects the rounded total when the profile rounds
+	(``disable_rounded_total`` 0), rounded as ERPNext's
+	``round_based_on_smallest_currency_fraction`` does (D-5); cashiers cannot read
+	Currency themselves.
+	"""
+	profile = frappe.get_doc("POS Profile", pos_profile)
+	payload = profile.as_dict(no_nulls=True)
+	payload["smallest_currency_fraction_value"] = (
+		flt(frappe.db.get_value("Currency", profile.currency, "smallest_currency_fraction_value", cache=True))
+		if profile.currency
+		else 0.0
+	)
+	return payload
+
+
 @frappe.whitelist()
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
 def get_closing_shift_data(opening_shift: str | None):
 	"""Get data for closing shift"""
+	ensure_desk_user()
 	# //// Neoffice — require_shift_access added: the gate called below.
 	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import (
 		make_closing_shift_from_opening,
@@ -324,18 +339,13 @@ def get_closing_shift_data(opening_shift: str | None):
 	# //// neither logged nor reworded and nothing is read first.
 	require_shift_access(opening_shift)
 	try:
-		# Get the opening shift document
-		opening_shift_doc = frappe.get_doc("POS Opening Shift", opening_shift)
-
-		# Convert to dict with proper datetime serialization
-		opening_shift_dict = opening_shift_doc.as_dict()
-		opening_shift_json = json.dumps(opening_shift_dict, default=str)
-
-		# Create closing shift from opening shift (returns a dict)
-		closing_data = make_closing_shift_from_opening(opening_shift_json)
+		# Create closing shift from opening shift (validates ownership/supervisor and loads from DB)
+		closing_data = make_closing_shift_from_opening(opening_shift)
 
 		# Ensure datetime values are JSON serializable
 		return json.loads(json.dumps(closing_data, default=str))
+	except frappe.PermissionError:
+		raise
 	except Exception as e:
 		frappe.log_error(frappe.get_traceback(), "Get Closing Shift Data Error")
 		frappe.throw(_("Error getting closing shift data: {0}").format(str(e)))
@@ -344,6 +354,7 @@ def get_closing_shift_data(opening_shift: str | None):
 @frappe.whitelist()
 def submit_closing_shift(closing_shift):
 	"""Submit closing shift"""
+	ensure_desk_user()
 	# //// Neoffice — the closing gate called below, imported next to the function it guards; and the
 	# //// refusal of a closing whose figures miss a drawer movement, let through below (task 15).
 	from pos_next.cash_movement import CashMovementsChanged
@@ -366,6 +377,8 @@ def submit_closing_shift(closing_shift):
 
 		result = submit_shift(closing_shift)
 		return {"name": result, "status": "success"}
+	except frappe.PermissionError:
+		raise
 	# //// Neoffice — a closing whose figures miss a drawer movement recorded meanwhile is refused as it is:
 	# //// the till's closing dialog recognises it and reloads its figures (NeoResto lot 1, task 15).
 	except CashMovementsChanged:
@@ -397,6 +410,7 @@ def get_shift_history(filters=None, limit=25, offset=0, pos_profile=None):
 	Security: The session user restriction is always enforced server-side.
 	Clients cannot override it by passing filters.
 	"""
+	ensure_desk_user()
 	if not frappe.has_permission("POS Opening Shift", "read"):
 		frappe.throw(_("Insufficient permissions to view shift history"))
 
@@ -428,6 +442,7 @@ def get_shift_history(filters=None, limit=25, offset=0, pos_profile=None):
 			values["to_date"] = filters["to_date"]
 
 	if pos_profile:
+		ensure_pos_user(pos_profile)
 		conditions.append("os.pos_profile = %(pos_profile)s")
 		values["pos_profile"] = pos_profile
 

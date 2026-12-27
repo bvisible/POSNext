@@ -15,4 +15,11 @@ describe("the payment window follows the discount of the cart", () => {
 		expect(watcher).toContain("if (!props.modelValue) return;");
 		expect(watcher).toContain("localAdditionalDiscount.value = next;");
 	});
+
+	it("counts a percentage on the subtotal, before the line discounts, as the shops know it", () => {
+		const base = dialogSource.match(/const invoiceDiscountBase = computed\(\(\) => (.*)\);/)?.[1];
+		expect(base).toBe("Math.max(props.subtotal, 0)");
+		expect(dialogSource).toContain("(invoiceDiscountBase.value * localAdditionalDiscount.value) / 100");
+		expect(dialogSource).toContain("base: invoiceDiscountBase.value,");
+	});
 });

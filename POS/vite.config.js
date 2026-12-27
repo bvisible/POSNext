@@ -9,6 +9,7 @@ import { viteStaticCopy } from "vite-plugin-static-copy";
 import { workerDoorRoute } from "./src/utils/offline/workerDoor.js";
 //// Neoffice — a till opened again while its site is closed for an update (25.12.2026)
 import { closedSitePage } from "./src/utils/offline/closedSitePage.js";
+import { satellitePosAssetCaching } from "./src/utils/offline/satelliteAssets.js";
 
 // Get build version from environment or use timestamp
 const buildVersion = process.env.POS_NEXT_BUILD_VERSION || Date.now().toString();
@@ -190,6 +191,9 @@ export default defineConfig({
 							},
 						},
 					},
+					// Scripts optional apps serve for the POS (e.g. promotions' offline offer
+					// strategies), so a reload while offline still has them (G7)
+					satellitePosAssetCaching,
 					// Cache product images with StaleWhileRevalidate for better UX
 					{
 						urlPattern: /\/files\/.*\.(jpg|jpeg|png|gif|webp|svg)$/i,

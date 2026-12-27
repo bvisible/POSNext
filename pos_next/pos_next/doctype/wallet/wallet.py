@@ -135,6 +135,7 @@ def get_customer_wallet_balance(customer, company=None, exclude_invoice=None):
 	Returns:
 		float: Available wallet balance
 	"""
+	# //// Neoffice — ours: called by our own doors (api/wallet.py), which ask the rights; none of it answers the web by itself
 	try:
 		filters = {"customer": customer, "status": "Active"}
 		if company:
@@ -218,6 +219,7 @@ def create_customer_wallet(customer, company, account=None):
 		Wallet document
 	"""
 	# Check if wallet already exists
+	# //// Neoffice — ours: called by our own doors (api/wallet.py), which ask the rights; none of it answers the web by itself
 	existing = frappe.db.exists("Wallet", {"customer": customer, "company": company})
 	if existing:
 		return frappe.get_doc("Wallet", existing)
@@ -238,6 +240,7 @@ def create_customer_wallet(customer, company, account=None):
 			"status": "Active",
 		}
 	)
+	# //// Neoffice — ours: called by our own doors (api/wallet.py), which ask the rights; none of it answers the web by itself
 	wallet.insert(ignore_permissions=True)
 
 	return wallet

@@ -38,6 +38,8 @@ def get_csrf_token():
 	- Session must be valid
 	- User must be enabled
 	"""
+	# //// Neoffice — not upstream's desk account (develop 74d22c81): a customer signed in to the portal asks the token of their own session here to link their account to the table they order
+	# //// from (stores/guestOrder.js, claimSignedInAccount). The token opens nothing the session has not.
 	if frappe.session.user == "Guest":
 		frappe.throw(_("Authentication required"), frappe.AuthenticationError)
 

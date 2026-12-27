@@ -289,6 +289,7 @@ async function loadLocale(locale: string, options: LoadOptions = {}) {
 	const target = locale || FALLBACK_LOCALE
 	let appliedFromCache = false
 
+	//// Neoffice — ours: indented as the rest of the file
 	if (preferCache) {
 		const cached = await translationCache.get(target)
 		if (cached?.messages) {
@@ -322,11 +323,13 @@ async function loadLocale(locale: string, options: LoadOptions = {}) {
 		},
 	)
 
+	//// Neoffice — ours: indented as the rest of the file
 	if (entry?.messages) {
 		applyMessages(entry.messages)
 		return true
 	}
 
+	//// Neoffice — ours: indented as the rest of the file
 	return appliedFromCache
 }
 

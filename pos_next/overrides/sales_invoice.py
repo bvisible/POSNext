@@ -10,6 +10,7 @@ Handles wallet payments that require party information for Receivable accounts.
 import frappe
 from erpnext.accounts.doctype.sales_invoice.sales_invoice import SalesInvoice
 from erpnext.accounts.utils import get_account_currency
+# //// Neoffice — ours kept: return_discount.py and the dialog share out a refund; upstream's server-side cap and rounding of a refund are not taken
 from frappe import _
 from frappe.utils import cint, flt
 
@@ -77,6 +78,7 @@ def _resolve_pos_customer(invoice_doc):
 	return None
 
 
+# //// Neoffice — ours kept: return_discount.py and the dialog share out a refund; upstream's server-side cap and rounding of a refund are not taken
 class CustomSalesInvoice(SalesInvoice):
 	"""
 	Custom Sales Invoice class that handles wallet payments correctly.

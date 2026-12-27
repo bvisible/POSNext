@@ -35,7 +35,7 @@ class TestAnExclusivePriceReturnCreditsItsSale(TakeawayTill, FrappeTestCase):
 		# The same till, its prices now WITHOUT the VAT
 		cls.make_till(enable_restaurant_mode=1, tax_inclusive=0)
 
-	def test_the_return_credits_the_vat_of_its_sale_and_is_paid_in_full(self):
+	def sold(self):
 		sale = self.sale([self.food, self.dessert])
 		frappe.set_user(TILL)
 		try:
@@ -53,13 +53,32 @@ class TestAnExclusivePriceReturnCreditsItsSale(TakeawayTill, FrappeTestCase):
 			invoices.submit_invoice(invoice=json.dumps(paid), data="{}")
 		finally:
 			frappe.set_user("Administrator")
-		sold = frappe.get_doc("Sales Invoice", draft["name"])
+		return frappe.get_doc("Sales Invoice", draft["name"])
+
+	def test_the_return_credits_the_vat_of_its_sale_and_is_paid_in_full(self):
+		sold = self.sold()
 		# The VAT is on top of the prices: the sale's total is its net and its VAT
 		self.assertEqual(sold.docstatus, 1)
 		self.assertGreater(flt(sold.total_taxes_and_charges), 0)
 		self.assertFalse(any(tax.included_in_print_rate for tax in sold.taxes))
 		self.assertEqual(flt(sold.grand_total), flt(flt(sold.net_total) + flt(sold.total_taxes_and_charges), 2))
 
+		self.given_back_whole(sold)
+
+	def test_the_tills_taxes_changed_since_the_sale_the_return_credits_what_was_charged(self):
+		"""The till's template loses the account of the 8.1 %, then takes a rate of its own: the return made after that still credits the VAT of its sale."""
+		sold = self.sold()
+		self.assertGreater(flt(sold.total_taxes_and_charges), 0)
+		template = frappe.get_doc(
+			"Sales Taxes and Charges Template", frappe.db.get_value("POS Profile", self.till, "taxes_and_charges")
+		)
+		template.taxes = [row for row in template.taxes if row.account_head != self.vat_81]
+		template.taxes[0].included_in_print_rate = 0
+		template.save(ignore_permissions=True)
+		frappe.clear_document_cache("POS Profile", self.till)
+		self.given_back_whole(sold)
+
+	def given_back_whole(self, sold):
 		# The return, as the till's return dialog builds it (ReturnInvoiceDialog.vue): no tax category, no template
 		returned = {
 			"doctype": "Sales Invoice",

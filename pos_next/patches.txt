@@ -105,3 +105,8 @@ pos_next.patches.neorestau.the_flows_hold_the_steps_of_their_stations
 pos_next.patches.neorestau.the_flows_say_who_takes_the_dishes
 # //// Neoffice — the gift cards already sold lose the code in their name, and in the title of their rule (24.12.2026). It runs after the doctype sync, which makes the columns it reads.
 pos_next.patches.gift_cards.the_name_of_a_gift_card_no_longer_says_its_code
+pos_next.patches.v2_5_0.report_duplicate_verified_emails
+pos_next.patches.v2_5_0.pos_settings_verification_permlevel
+# //// Neoffice — upstream's pos_next.patches.v2_5_0.enable_pos_returns is NOT played: it ticks « Returns are allowed » on every till, and an owner who switched his returns off since 01.12.2026
+# //// (when the_tills_keep_their_returns, above, did the same once) would find them on again. A contract of NEOFFICE_FORK_MARKERS.md keeps it out.
+pos_next.patches.v3_0_0.add_customer_search_indexes

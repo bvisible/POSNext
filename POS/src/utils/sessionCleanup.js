@@ -2,6 +2,8 @@ import { clearAllOfflineReceiptPayloads } from "@/utils/offline/offlineReceiptCa
 //// Neoffice — upstream also imported clearAllDrafts here: signing out no longer erases the held tickets (see the end of cleanupUserSession; 08.11.2026).
 import { usePOSCartStore } from "@/stores/posCart";
 import { usePOSUIStore } from "@/stores/posUI";
+import { offlineWorker } from "@/utils/offline/workerClient";
+import { useCustomerSearchStore } from "@/stores/customerSearch";
 //// Neoffice — the bootstrap and the till's settings carry what the user may do (restaurant_can, NeoResto lot 1,
 //// task 3): both are reset at logout, below.
 import { useBootstrapStore } from "@/stores/bootstrap";
@@ -64,6 +66,8 @@ export async function cleanupUserSession() {
 	// 2. Clear Pinia stores
 	const cartStore = usePOSCartStore();
 	const uiStore = usePOSUIStore();
+	//// Neoffice — upstream also drops here its `pendingSubmit` and its saved open cart: neither is in our cart (see stores/posCart.js)
+	useCustomerSearchStore().reset();
 	cartStore.clearCart();
 	// Reset shift/profile refs that persist in the useInvoice singleton
 	// (clearCart intentionally does NOT reset these since it's also called between transactions)
@@ -99,6 +103,19 @@ export async function cleanupUserSession() {
 		_initialElapsedMs: 0,
 		_receivedAt: 0,
 	};
+
+	//// Neoffice — ours: the customers go with the session, the held tickets stay (see the end of this function)
+	// 4. Clear cached customer PII from IndexedDB
+	try {
+		await offlineWorker.clearCustomersCache?.();
+	} catch (error) {
+		try {
+			const { clearCustomersCache } = await import("@/utils/offline/items");
+			await clearCustomersCache();
+		} catch (fallbackError) {
+			console.error("Failed to clear customer cache:", error, fallbackError);
+		}
+	}
 
 	//// Neoffice — upstream erased here, in silence, every ticket held on the device. A held ticket is something to do something with (the product owner, 08.11.2026): it stays, with its
 	//// owner (utils/draftOwner), and the closing of the shift and the sign-out dialogs list the ones the user holds so that he keeps or deletes them by his own hand.

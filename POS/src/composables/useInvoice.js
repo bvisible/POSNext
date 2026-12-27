@@ -13,6 +13,7 @@ import { isOffline, getCachedItem } from "@/utils/offline";
 import { useSerialNumberStore } from "@/stores/serialNumber";
 import { shiftState } from "@/composables/useShift";
 import { SKIPPED, SkipIfBusyMutex } from "@/utils/mutex";
+//// Neoffice — not taken: it serves functions of upstream's that are not here
 import { call } from "@/utils/apiWrapper";
 import { logger } from "@/utils/logger";
 import { formatCurrency, roundCurrency } from "@/utils/currency";
@@ -22,6 +23,7 @@ import { shopLineFields, shopSaleFields } from "@/utils/shopDiscounts";
 import { followTheAmountOff, followTheFixedPrice, isAtAFixedPrice } from "@/utils/fixedOfferPrice";
 import { fnfLockedDiscountAmount } from "@/utils/friendsAndFamily";
 import { preCouponLineDiscount } from "@/utils/couponLines";
+import { requestedDiscountAmount } from "@/utils/manualDiscount";
 //// Neoffice — ERPNext's own computation of the invoice's taxes and totals, which the cart shows (Ruling 70).
 import { getPrecision } from "@/utils/currency";
 import { calculateTaxesAndTotals } from "@/utils/invoiceTaxes";
@@ -151,6 +153,10 @@ export function useInvoice() {
 	}
 	const couponCode = ref(null);
 	const taxRules = ref([]); // Tax rules from POS Profile
+	// The server did not answer the last load: the rules are the offline cache's (or none),
+	// and are loaded again when the POS is back online (D-R4-02)
+	const taxRulesNeedReload = ref(false);
+	let taxRulesGeneration = 0;
 	const taxInclusive = ref(false); // Tax inclusive setting from POS Settings
 	//// Neoffice — the cart is a takeaway order, and its number (NeoResto lot 1, task 11). They live here, where the
 	//// lines are taxed and the sale is paid: a takeaway order's lines take their takeaway VAT, and its payment carries
@@ -380,6 +386,7 @@ export function useInvoice() {
 	const totalPaid = computed(() => _cachedTotalPaid.value);
 
 	const remainingAmount = computed(() => {
+		//// Neoffice — ours: counted on the total; the rounding of what is paid is the payment window's (PaymentDialog)
 		return grandTotal.value - totalPaid.value;
 	});
 
@@ -1214,7 +1221,10 @@ export function useInvoice() {
 		if (fnfAmount !== null) {
 			discountAmount = fnfAmount;
 		} else if (!amountMode && item.discount_percentage > 0) {
+			//// Neoffice — ours: a percentage is taken on the line's whole amount; upstream's price a unit goes with its recomputed prices
 			discountAmount = roundCurrency((baseAmount * item.discount_percentage) / 100);
+			// Stacked percentages stop at the line's value (100%), never beyond it.
+			if (item.discount_percentage > 100) item.discount_percentage = 100;
 			item.discount_mode = "percentage";
 			//// Neoffice — no amount was asked for: a percentage is (see the requested amount below).
 			item._requested_discount_amount = undefined;
@@ -1222,11 +1232,8 @@ export function useInvoice() {
 			//// Neoffice — the amount the cashier asked for. The line shows the one the invoice can hold (below), which
 			//// the next recalculation must not take for a new request, or a quantity changed back and forth would move
 			//// it a cent at a time.
-			const requested =
-				item.discount_amount === item._invoice_discount_amount && item._requested_discount_amount > 0
-					? item._requested_discount_amount
-					: item.discount_amount;
-			discountAmount = roundCurrency(requested);
+			//// Upstream has the same rule since develop 74d22c81 (requestedDiscountAmount): its function and its field are used.
+			discountAmount = roundCurrency(requestedDiscountAmount(item));
 			item._requested_discount_amount = discountAmount;
 			// Sync percentage when amount is provided directly
 			//// Neoffice — from the amount asked for, as upstream: it is what the payload carries, and the percentage
@@ -1239,6 +1246,11 @@ export function useInvoice() {
 			item.discount_mode = null;
 			//// Neoffice — no discount: nothing asked for either.
 			item._requested_discount_amount = undefined;
+		}
+		// Stacked discounts stop at the line's value (100%), never beyond it.
+		if (discountAmount > baseAmount) {
+			discountAmount = baseAmount;
+			item.discount_percentage = Math.min(item.discount_percentage || 0, 100);
 		}
 
 		//// Neoffice — the line as the invoice holds it (NeoResto lot 1, Ruling 70). The till sends a unit rate at the cent,
@@ -1253,7 +1265,7 @@ export function useInvoice() {
 		const line = lineTotals(item);
 		const invoiceDiscount = roundCurrency(baseAmount - line.amount);
 		item.discount_amount = invoiceDiscount;
-		item._invoice_discount_amount = invoiceDiscount;
+		item._unit_discount_amount = invoiceDiscount;
 
 		// Update item fields with rounded values
 		//// Neoffice — the line's VAT and net as the invoice computes them (lineTotals above).
@@ -1391,6 +1403,7 @@ export function useInvoice() {
 			out.push(mapRow(item));
 			const fq = Number.parseFloat(item.free_qty) || 0;
 			if (!item.is_free_item && fq > 0) {
+				//// Neoffice — ours: a gift of the same article is written as its own free line here
 				const u = item.uom || item.stock_uom;
 				const hasDedicatedFree = items.some(
 					(i) =>
@@ -1561,12 +1574,14 @@ export function useInvoice() {
 		};
 	}
 
+	//// Neoffice — not taken: upstream's « Create Only Sales Order » goes with its recomputed prices
 	async function saveDraft(targetDoctype = "Sales Invoice") {
 		/**
 		 * Save invoice as draft (Step 1)
 		 * This creates the invoice with docstatus=0
 		 */
 		// Use toRaw() to ensure we get current, non-reactive values (prevents stale cached quantities)
+		//// Neoffice — not taken: upstream's « Create Only Sales Order » goes with its recomputed prices
 		const rawItems = toRaw(invoiceItems.value);
 		const rawPayments = toRaw(payments.value);
 		const { invoicePayments } = buildCustomerCreditPayload(rawPayments);
@@ -1607,6 +1622,7 @@ export function useInvoice() {
 		};
 
 		if (targetDoctype === "Sales Order") {
+			//// Neoffice — not taken: upstream's « Create Only Sales Order » goes with its recomputed prices
 			const today = new Date().toISOString().split("T")[0];
 			invoiceData.delivery_date = today;
 			invoiceData.transaction_date = today;
@@ -1651,6 +1667,7 @@ export function useInvoice() {
 		return error;
 	}
 
+	//// Neoffice — not taken: upstream keeps an unanswered payment in the browser; ours asks the server for the sale by its request key (#2296)
 	async function submitInvoice(
 		targetDoctype = "Sales Invoice",
 		deliveryDate = null,
@@ -1707,6 +1724,7 @@ export function useInvoice() {
 				try {
 					// Step 1: Create invoice draft
 					// Use toRaw() to ensure we get current, non-reactive values (prevents stale cached quantities)
+					//// Neoffice — ours: the payment books the draft by its name, with the payments the draft carries; upstream books the document the till sends back, and asks for a sale without an answer by its request key (#2296)
 					const rawItems = toRaw(invoiceItems.value);
 					const rawPayments = toRaw(payments.value);
 					const rawSalesTeam = toRaw(salesTeam.value);
@@ -1796,6 +1814,7 @@ export function useInvoice() {
 						}));
 					}
 
+					//// Neoffice — ours: the payment books the draft by its name, with the payments the draft carries; upstream books the document the till sends back, and asks for a sale without an answer by its request key (#2296)
 					const submitData = {
 						change_amount:
 							remainingAmount.value < 0 ? Math.abs(remainingAmount.value) : 0,
@@ -1813,6 +1832,7 @@ export function useInvoice() {
 								? rawSalesTeam.map((member) => ({
 										sales_person: member.sales_person,
 										allocated_percentage: member.allocated_percentage || 0,
+								  	//// Neoffice — ours: the payment books the draft by its name, with the payments the draft carries; upstream books the document the till sends back, and asks for a sale without an answer by its request key (#2296)
 								  }))
 								: [],
 					};
@@ -1875,6 +1895,7 @@ export function useInvoice() {
 						inFlight: true,
 					});
 
+					//// Neoffice — ours: the payment books the draft by its name, with the payments the draft carries; upstream books the document the till sends back, and asks for a sale without an answer by its request key (#2296)
 					// The draft of this cart: its name and totals come back, never the document. Each press of
 					// Pay on the same unchanged cart (same key) reuses the draft of the first attempt: no second
 					// draft, no second invoice-number lock.
@@ -1884,6 +1905,7 @@ export function useInvoice() {
 							{ onRetry: logDeadlockRetry }
 						);
 
+						//// Neoffice — ours: the payment books the draft by its name, with the payments the draft carries; upstream books the document the till sends back, and asks for a sale without an answer by its request key (#2296)
 						const draft =
 							draftInvoice &&
 							typeof draftInvoice === "object" &&
@@ -1950,6 +1972,7 @@ export function useInvoice() {
 					try {
 						let result;
 						try {
+							//// Neoffice — ours: the payment books the draft by its name, with the payments the draft carries; upstream books the document the till sends back, and asks for a sale without an answer by its request key (#2296)
 							result = await submitDraft(invoiceDoc);
 						} catch (error) {
 							// A remembered draft may have been deleted since:
@@ -2051,7 +2074,9 @@ export function useInvoice() {
 					// Release the guard so the cashier is never stuck.
 					attempt.abandoned = true;
 					isSubmitting.value = false;
+					//// Neoffice — ours: the payment books the draft by its name, with the payments the draft carries; upstream books the document the till sends back, and asks for a sale without an answer by its request key (#2296)
 				}
+				//// Neoffice — ours: the payment books the draft by its name, with the payments the draft carries; upstream books the document the till sends back, and asks for a sale without an answer by its request key (#2296)
 				const requestId = attempt.key || submitRequests.current();
 				log.warn("Checkout outcome unknown; checking the server", { requestId, kind });
 
@@ -2084,11 +2109,13 @@ export function useInvoice() {
 				// sale may exist. Never waits for the browser's storage and never fails the checkout.
 				if (requestId && attempt.summary) {
 					checkoutAttempts.record({
+						//// Neoffice — ours: the payment books the draft by its name, with the payments the draft carries; upstream books the document the till sends back, and asks for a sale without an answer by its request key (#2296)
 						key: requestId,
 						...attempt.summary,
 						inFlight: false,
 					});
 				}
+				//// Neoffice — ours: the payment books the draft by its name, with the payments the draft carries; upstream books the document the till sends back, and asks for a sale without an answer by its request key (#2296)
 				error.message = `${error.message}. The sale may still be processing on the server: check Invoice History before retrying. Pressing pay again with the same cart will not create a duplicate.`;
 				throw error;
 			}); // End of submitGate.run
@@ -2248,9 +2275,39 @@ export function useInvoice() {
 			taxRules.value = [];
 			return [];
 		}
+		// Only the latest load applies: an older one that answers late (a connection that
+		// flapped) must not undo it (review M3)
+		const generation = ++taxRulesGeneration;
+		const stale = () => generation !== taxRulesGeneration;
 		try {
-			const result = await getTaxesResource.submit({ pos_profile: profileName });
-			taxRules.value = result?.data || result || [];
+			const cacheKey = `tax_rules:${profileName}`;
+			// IndexedDB is a browser API: loaded when needed, not at module load
+			const offlineDb = () => import("@/utils/offline/db");
+			try {
+				const result = await getTaxesResource.submit({ pos_profile: profileName });
+				if (stale()) return taxRules.value;
+				taxRules.value = result?.data || result || [];
+				taxRulesNeedReload.value = false;
+				// Kept for an offline start: without them every line is taxed 0 (D-R4-02)
+				if (profileName) {
+					const rules = JSON.parse(JSON.stringify(taxRules.value));
+					await offlineDb()
+						.then(({ setSetting }) => setSetting(cacheKey, rules))
+						.catch(() => {});
+				}
+			} catch (error) {
+				if (stale()) return taxRules.value;
+				taxRulesNeedReload.value = true;
+				const cached = profileName
+					? await offlineDb()
+							.then(({ getSetting }) => getSetting(cacheKey, null))
+							.catch(() => null)
+					: null;
+				if (stale()) return taxRules.value;
+				if (!Array.isArray(cached)) throw error;
+				console.warn("Tax rules from the offline cache:", error?.message || error);
+				taxRules.value = cached;
+			}
 
 			// Load tax inclusive setting from POS Settings if provided
 			if (posSettings && posSettings.tax_inclusive !== undefined) {
@@ -2265,9 +2322,9 @@ export function useInvoice() {
 
 			return taxRules.value;
 		} catch (error) {
+			// Rules already loaded are kept: a failed reload must not untax the cart
 			console.error("Error loading tax rules:", error);
-			taxRules.value = [];
-			return [];
+			return taxRules.value;
 		}
 	}
 
@@ -2400,6 +2457,7 @@ export function useInvoice() {
 		resetShopDiscounts,
 		couponCode,
 		taxRules,
+		taxRulesNeedReload,
 		taxInclusive,
 		//// Neoffice — the takeaway order and its number (posCart exposes them as its own), the cart's VAT per account,
 		//// and what a takeaway sale's payment carries (NeoResto lot 1, task 11).
@@ -2415,8 +2473,10 @@ export function useInvoice() {
 		// Computed
 		subtotal,
 		totalTax,
+		//// Neoffice — not taken: it serves functions of upstream's that are not here
 		totalDiscount,
 		grandTotal,
+		//// Neoffice — not taken: it serves functions of upstream's that are not here
 		totalPaid,
 		remainingAmount,
 		canSubmit,
@@ -2459,6 +2519,7 @@ export function useInvoice() {
 		recalculateItem,
 		rebuildIncrementalCache,
 		formatItemsForSubmission,
+		//// Neoffice — not taken: it serves functions of upstream's that are not here
 		resolveUomPricing,
 
 		// Resources

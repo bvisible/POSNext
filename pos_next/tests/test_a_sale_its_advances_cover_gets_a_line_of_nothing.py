@@ -6,7 +6,8 @@ invoice (no database), when the line is added and when it never is:
 
 - that a POS sale with an advance row that takes something and no payment line of its own gets exactly one line, of the default mode of its profile, for 0;
 - that the first mode serves when none is marked default, and that a profile with no mode adds nothing (the sale is then refused as before);
-- that a sale with payment lines, with no advance (or an advance that takes nothing), that is not a POS sale, or a return, is left exactly as it is.
+- that a sale with payment lines, with no advance (or an advance that takes nothing), that is not a POS sale, or a return, is left exactly as it is;
+- that the return window still receives this line: without it, the sale is taken for one on account and nothing can be given back.
 """
 
 from unittest.mock import patch
@@ -14,7 +15,7 @@ from unittest.mock import patch
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
-from pos_next.api.invoices import _a_line_for_a_sale_its_advances_cover
+from pos_next.api.invoices import _a_line_for_a_sale_its_advances_cover, _payments_net_of_change
 
 
 class Invoice(frappe._dict):
@@ -86,3 +87,19 @@ class TestASaleItsAdvancesCoverGetsALineOfNothing(FrappeTestCase):
 
 		read.assert_called_once_with("POS Profile", "Till 2")
 		self.assertEqual([row.mode_of_payment for row in sale.payments], ["Card"])
+
+	def test_the_return_window_still_receives_the_line_of_nothing(self):
+		rows = _payments_net_of_change([{"mode_of_payment": "Card", "amount": 0, "base_amount": 0}], 0)
+
+		self.assertEqual([(row.mode_of_payment, row.amount) for row in rows], [("Card", 0)])
+
+	def test_a_row_of_nothing_beside_a_paid_one_is_dropped(self):
+		rows = _payments_net_of_change(
+			[
+				{"mode_of_payment": "Card", "amount": 0, "base_amount": 0},
+				{"mode_of_payment": "Cash", "amount": 70, "base_amount": 70},
+			],
+			0,
+		)
+
+		self.assertEqual([(row.mode_of_payment, row.amount) for row in rows], [("Cash", 70)])

@@ -22,6 +22,24 @@ import os
 import frappe
 from frappe import _
 
+# //// Neoffice — ours: who works at a till is said once, by cash_entry
+from pos_next.api.security import ensure_desk_user
+
+MAX_QZ_MESSAGE_LENGTH = 65536
+
+
+def _ensure_qz_pos_user() -> str:
+	"""Ensure caller is an enabled Desk user who works at a till, or a supervisor."""
+	# //// Neoffice — upstream asks an assignment to a POS Profile; who works at a till is said once, by cash_entry.require_till_user, which also takes the accounts that read sales
+	# //// invoices without a line on the till: they print today.
+	from pos_next.api.cash_entry import require_till_user
+
+	user = ensure_desk_user()
+	# //// Neoffice — ours: who works at a till is said once, by cash_entry
+	require_till_user()
+	return user
+
+
 # ---------------------------------------------------------------------------
 # Paths
 # ---------------------------------------------------------------------------
@@ -49,6 +67,8 @@ def get_certificate():
 	# //// return None instead of throw for missing QZ cert, raise grid/list aut… — 34f4167
 	"""Return the public certificate PEM text for QZ Tray signing.
 	Returns None if no certificate exists (silent print not configured)."""
+	ensure_desk_user()
+	_ensure_qz_pos_user()
 	path = _cert_path()
 	# //// Neoffice — upstream threw when no QZ Tray certificate was installed. Silent printing is
 	# //// optional, so every POS load on a till without QZ raised a server error and an error
@@ -65,6 +85,8 @@ def get_certificate():
 @frappe.whitelist()
 def get_certificate_download():
 	"""Return the certificate PEM and company name for download."""
+	ensure_desk_user()
+	_ensure_qz_pos_user()
 	path = _cert_path()
 	if not os.path.exists(path):
 		frappe.throw(
@@ -89,11 +111,12 @@ def sign_message(message):
 	Returns:
 		Base64-encoded RSA-PKCS1v15-SHA512 signature.
 	"""
-	# //// Neoffice — messages signed with the site's QZ Tray key, for the till (qzTray): only the till's
-	# //// users may call it (cash_entry.require_till_user).
-	from pos_next.api.cash_entry import require_till_user
-
-	require_till_user()
+	ensure_desk_user()
+	_ensure_qz_pos_user()
+	if not isinstance(message, str) or not message:
+		frappe.throw(_("Message to sign is required"), frappe.ValidationError)
+	if len(message) > MAX_QZ_MESSAGE_LENGTH:
+		frappe.throw(_("Message exceeds maximum allowed signing length"), frappe.ValidationError)
 	path = _key_path()
 	if not os.path.exists(path):
 		frappe.throw(
@@ -124,6 +147,7 @@ def setup_qz_certificate():
 	Returns the path to the certificate file so the admin can download
 	and import it into QZ Tray on each POS machine.
 	"""
+	ensure_desk_user()
 	# //// Neoffice — the client's own administrator (the role Admin) sets up the certificate of its tills' printing too:
 	# //// upstream kept it to System Manager, which on our instances only Administrator holds (maintenance#3283, decision
 	# //// of 01.12.2026). System Manager keeps its access.

@@ -129,8 +129,10 @@ def attach_the_discount_per_unit(return_dict: dict) -> dict:
 	dict `prepare_return_invoice` answers; each line is spread by the same rule the credit note's invoice applies."""
 	items = return_dict.get("items") or []
 	state = _state(return_dict.get("return_against")) if return_dict.get("return_against") else None
+	tax_on_net = {}
 	for item in items:
 		item["invoice_discount_per_unit"] = 0
+		tax_on_net[id(item)] = flt(item.pop("tax_on_net", 0))
 	if not state or state["remaining_amount"] <= 0 or state["remaining_discount"] <= 0:
 		return return_dict
 	precision = cint(frappe.get_cached_value("System Settings", None, "currency_precision")) or 2
@@ -138,6 +140,10 @@ def attach_the_discount_per_unit(return_dict: dict) -> dict:
 	for item in items:
 		name = _resolve(state, item.get("sales_invoice_item") or item.get("name"), item.get("item_code"))
 		if name:
-			item["invoice_discount_per_unit"] = flt(state["per_unit"][name] * rate, max(precision, 6))
+			share = state["per_unit"][name] * rate
+			if state["apply_discount_on"] == "Net Total":
+				# taken off the net, the discount takes its tax with it: what the customer gets back is less by both
+				share *= 1 + tax_on_net[id(item)]
+			item["invoice_discount_per_unit"] = flt(share, max(precision, 6))
 	return_dict["invoice_discount_to_return"] = flt(state["remaining_discount"], precision)
 	return return_dict

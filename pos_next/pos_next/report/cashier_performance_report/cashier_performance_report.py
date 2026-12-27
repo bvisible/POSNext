@@ -10,6 +10,7 @@ from pos_next.pos_next.report import user_permission_scope
 
 
 def execute(filters=None):
+	filters = filters or {}
 	columns = get_columns()
 	data = get_data(filters)
 	chart = get_chart_data(data)
@@ -209,13 +210,14 @@ def get_conditions(filters):
 
 def _build_shift_conditions(filters):
 	"""Build WHERE conditions for the shift count query"""
+	filters = filters or {}
 	conditions = []
 
 	if filters.get("from_date"):
-		conditions.append("pcs.period_start_date >= %(from_date)s")
+		conditions.append("DATE(pcs.period_start_date) >= %(from_date)s")
 
 	if filters.get("to_date"):
-		conditions.append("pcs.period_end_date <= %(to_date)s")
+		conditions.append("DATE(pcs.period_end_date) <= %(to_date)s")
 
 	if filters.get("pos_profile"):
 		conditions.append("pcs.pos_profile = %(pos_profile)s")

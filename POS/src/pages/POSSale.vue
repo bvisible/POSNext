@@ -1625,6 +1625,7 @@
 			/>
 
 			<!-- Invoice Detail Dialog -->
+			<!-- //// Neoffice — ours: the windows of our till; upstream's about a total its server decided again, or a sale already saved, are not taken -->
 			<InvoiceDetailDialog
 				v-model="showInvoiceDetail"
 				:invoice-name="selectedInvoiceForView"
@@ -1634,6 +1635,7 @@
 			/>
 
 			<!-- Clear Cart Confirmation Dialog -->
+			<!-- //// Neoffice — ours: the windows of our till; upstream's about a total its server decided again, or a sale already saved, are not taken -->
 			<Dialog
 				v-model="uiStore.showClearCartDialog"
 				:options="{ title: __('Clear Cart?'), size: 'xs' }"
@@ -1679,6 +1681,7 @@
 				</template>
 				<template #actions>
 					<div class="flex gap-2 w-full">
+						<!-- //// Neoffice — ours: the windows of our till; upstream's about a total its server decided again, or a sale already saved, are not taken -->
 						<Button
 							class="flex-1"
 							variant="subtle"
@@ -1718,6 +1721,7 @@
 				:options="{ title: __('New Customer'), size: 'sm' }"
 			>
 				<template #body-content>
+					<!-- //// Neoffice — ours: the windows of our till; upstream's about a total its server decided again, or a sale already saved, are not taken -->
 					<div class="py-4 text-center">
 						<div
 							class="mx-auto flex items-center justify-center h-14 w-14 rounded-full bg-green-100 mb-4"
@@ -1749,13 +1753,16 @@
 				</template>
 				<template #actions>
 					<div class="flex gap-2 w-full">
+						<!-- //// Neoffice — ours: the windows of our till; upstream's about a total its server decided again, or a sale already saved, are not taken -->
 						<Button
 							class="flex-1"
 							variant="subtle"
 							@click="uiStore.clearCustomerCreatedNotification()"
 						>
+							<!-- //// Neoffice — see below -->
 							{{ __("No") }}
 						</Button>
+						<!-- //// Neoffice — ours: the windows of our till; upstream's about a total its server decided again, or a sale already saved, are not taken -->
 						<Button class="flex-1" variant="solid" @click="selectCustomerFromDisplay">
 							{{ __("Yes, select") }}
 						</Button>
@@ -2117,6 +2124,7 @@
 								{{ __("Close") }}
 							</Button>
 							<!-- //// Neoffice — idem -->
+							<!-- //// Neoffice — ours: the windows of our till; upstream's about a total its server decided again, or a sale already saved, are not taken -->
 							<Button
 								size="lg"
 								class="min-h-[48px]"
@@ -2132,6 +2140,7 @@
 			</Dialog>
 
 			<!-- Clear Cache Overlay -->
+			<!-- //// Neoffice — ours: the windows of our till; upstream's about a total its server decided again, or a sale already saved, are not taken -->
 			<ClearCacheOverlay
 				ref="clearCacheOverlayRef"
 				:show="showClearCacheDialog"
@@ -2736,6 +2745,9 @@ import { useStock } from "@/composables/useStock";
 // Pinia Stores
 import { usePOSCartStore } from "@/stores/posCart";
 import { usePOSDraftsStore } from "@/stores/posDrafts";
+import { usePOSOffersStore } from "@/stores/posOffers";
+import { useReconnectRecovery } from "@/composables/useReconnectRecovery";
+import { useCacheWriteWarning } from "@/composables/useCacheWriteWarning";
 import { usePOSSettingsStore } from "@/stores/posSettings";
 import { usePOSShiftStore } from "@/stores/posShift";
 import { usePOSSyncStore } from "@/stores/posSync";
@@ -2778,6 +2790,7 @@ const lastChangeSaid = computed(() =>
 );
 const offlineStore = usePOSSyncStore();
 const draftsStore = usePOSDraftsStore();
+const offersStore = usePOSOffersStore();
 const posSettingsStore = usePOSSettingsStore();
 const itemStore = useItemSearchStore();
 const stockStore = useStockStore();
@@ -2805,6 +2818,19 @@ watch(
 	{ immediate: true }
 );
 const bootstrapStore = useBootstrapStore();
+
+// Back online after an offline start: reload tax rules, offers and items (D-R4-02)
+//// Neoffice — useReadAgainAfterACut (below) reads the session, the settings, the articles and the taxes again after every cut; this one adds the offers and a worker given up
+useReconnectRecovery({
+	isOffline: () => offlineStore.isOffline,
+	isReady: () => Boolean(_initializedKey),
+	cart: cartStore,
+	offers: offersStore,
+	items: itemStore,
+	profileName: () => shiftStore.profileName,
+	settings: () => posSettingsStore.settings,
+	worker: offlineWorker,
+});
 //// Neoffice — the ticket's offered rows (« Offert », task 24).
 const offeredItems = useOfferedItemsStore();
 // Note: settingsStore is an alias to posSettingsStore (same Pinia store singleton)
@@ -2851,6 +2877,8 @@ useCatalogueRefresh();
 
 // Initialize toast
 const { showSuccess, showError, showWarning, showInfo } = useToast(); //// Neoffice — showInfo: the way to install the app by hand (kitchen test, 01.11)
+// An offline cache write lost because the worker is down is said, once in a while
+useCacheWriteWarning(showWarning);
 
 // Initialize logger
 const log = logger.create("POSSale");
@@ -5124,6 +5152,7 @@ function handleMenuConfirmed(menuItems) {
 
 function handleCustomerSelected(selectedCustomer) {
 	if (selectedCustomer) {
+		//// Neoffice — not taken: upstream's price check before the payment window reads the draft its server priced again; ours opens on the draft's own totals
 		cartStore.setCustomer(selectedCustomer);
 		uiStore.showCustomerDialog = false;
 
@@ -5333,12 +5362,15 @@ async function handleDeleteFailedExpense() {
 }
 
 async function handleErrorRetry() {
+	// clearError resets the retry action: read it first.
+	const action = uiStore.errorRetryAction;
 	uiStore.clearError();
-	if (uiStore.errorRetryAction === "payment") {
+	if (action === "payment") {
 		setTimeout(() => {
+			//// Neoffice — not taken: upstream's price check before the payment window reads the draft its server priced again; ours opens on the draft's own totals
 			uiStore.showPaymentDialog = true;
 		}, 300);
-	} else if (uiStore.errorRetryAction === "sync") {
+	} else if (action === "sync") {
 		await offlineStore.loadPendingInvoices();
 		setTimeout(() => {
 			handleSyncClick();
@@ -5573,6 +5605,7 @@ async function processPayment(paymentData, replaceTheCorrectedSale) {
 				await offlineStore.updatePendingCount();
 			}
 
+			//// Neoffice — ours: the payment books the draft by its name, with the payments the draft carries; upstream books the document the till sends back
 			const paidAmount = paymentData.paid_amount ?? cartStore.grandTotal ?? 0;
 			const grandTotal = cartStore.grandTotal || 0;
 			//// Neoffice — what the payment leaves to pay, the points taken off counted: the paper of a sale paid with points said « Unpaid »
@@ -5616,6 +5649,7 @@ async function processPayment(paymentData, replaceTheCorrectedSale) {
 
 			// Deduct sold stock locally; the server refresh after sync replaces it
 			const soldQty = new Map();
+			//// Neoffice — ours: the payment books the draft by its name, with the payments the draft carries; upstream books the document the till sends back
 			for (const item of preparedItems) {
 				const qty = (item.qty || 0) * (item.conversion_factor || 1);
 				soldQty.set(item.item_code, (soldQty.get(item.item_code) || 0) + qty);
@@ -5988,6 +6022,14 @@ async function processPayment(paymentData, replaceTheCorrectedSale) {
 			errorContext.retryable = false;
 			cartStore.forceRefreshOffers();
 		}
+		if (errorContext.couponRefused) {
+			// The coupon was used up before this sale was submitted (D-R3-08): the cart
+			// drops it and is re-priced; the cashier pays again at the new total.
+			cartStore.dropRefusedCoupon();
+			uiStore.showError(errorContext.title, errorContext.message);
+			return;
+		}
+		//// Neoffice — ours: the payment books the draft by its name, with the payments the draft carries; upstream books the document the till sends back
 		uiStore.showError(
 			errorContext.title || __("Error"),
 			errorContext.message || __("An unexpected error occurred"),
@@ -6055,6 +6097,7 @@ async function handleOptionSelected(option) {
 		if (option.type === "variant") {
 			const variant = option.data;
 
+			//// Neoffice — not taken here: the window that offers the variants says which has no price (ItemSelectionDialog)
 			// Early out-of-stock guard for variants
 			// Full qty validation happens in cartStore.addItem()
 			if (settingsStore.shouldEnforceStockValidation() && shouldValidateItemStock(variant)) {
@@ -6149,6 +6192,7 @@ async function handleOptionSelected(option) {
 const { readyToClose } = useClosingRule();
 const theSessionMayClose = () => readyToClose(shiftStore.currentShift?.name || cartStore.posOpeningShift);
 
+//// Neoffice — ours: what is not sent yet is asked by useClosingRule, for every way out of a session
 async function handleCloseShift() {
 	if (!canAccessShiftActions.value) {
 		return;
@@ -6233,7 +6277,11 @@ async function handleSaveDraft() {
 		cartStore.posProfile,
 		cartStore.appliedOffers,
 		cartStore.currentDraftId,
-		cartStore.appliedCoupon
+		cartStore.appliedCoupon,
+		//// Neoffice — our draft may name a table and where the kitchen is with it, before the total (stores/posDrafts.js)
+		null,
+		null,
+		cartStore.resumableGrandTotal()
 	);
 	if (savedDraft) {
 		// The draft now holds the serials
@@ -6253,7 +6301,10 @@ async function handleLoadDraft(draft) {
 				cartStore.posProfile,
 				cartStore.appliedOffers,
 				cartStore.currentDraftId,
-				cartStore.appliedCoupon
+				cartStore.appliedCoupon,
+				null, //// Neoffice — see handleSaveDraft
+				null,
+				cartStore.resumableGrandTotal()
 			);
 
 			if (!saved) {
@@ -6408,7 +6459,10 @@ async function handleCustomerUpdated(updatedCustomer) {
 
 async function handleRefresh() {
 	try {
-		log.info("Manual refresh initiated (items, customers, stock)");
+		log.info("Manual refresh initiated (items, customers, stock, offers)");
+
+		// The refresh rewrites the offline cache: start the worker again if it gave up
+		await offlineWorker.revive().catch(() => false);
 
 		// Refresh items, customers, and stock in parallel
 		await Promise.all([
@@ -6418,13 +6472,19 @@ async function handleRefresh() {
 			customerSearchStore.loadAllCustomers(shiftStore.profileName, true),
 			// Refresh stock from server (preserves reservations internally)
 			stockStore.refresh(null, shiftStore.profileWarehouse),
+			//// Neoffice — not taken: what upstream's « Friends & Family » keeps under a coupon needs the answers of its recomputed prices
+			// Offers too (D-R4-01): a new or ended offer, and the offline cache rewritten.
+			offersStore
+				.refreshOffers(shiftStore.profileName)
+				.then((fetched) => fetched && cartStore.forceRefreshOffers())
+				.catch(() => {}),
 		]);
 
 		// Refresh cache stats to update "Last Updated" timestamp
 		const stats = await offlineWorker.getCacheStats();
 		itemStore.cacheStats = stats;
 
-		log.success("Manual refresh completed (items, customers, stock)");
+		log.success("Manual refresh completed (items, customers, stock, offers)");
 	} catch (error) {
 		log.error("Manual refresh failed:", error);
 	}

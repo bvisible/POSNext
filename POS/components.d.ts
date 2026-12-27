@@ -65,6 +65,7 @@ declare module 'vue' {
     DisplayAuth: typeof import('./src/components/customer-display/DisplayAuth.vue')['default']
     DisplayCart: typeof import('./src/components/customer-display/DisplayCart.vue')['default']
     DisplayHeader: typeof import('./src/components/customer-display/DisplayHeader.vue')['default']
+    CustomerIdentityStrip: typeof import('./src/components/sale/CustomerIdentityStrip.vue')['default']
     DraftInvoicesDialog: typeof import('./src/components/sale/DraftInvoicesDialog.vue')['default']
     //// Neoffice — full meta-driven Customer edit dialog: the cart pencil stays inside the
     //// SPA instead of sending a tablet cashier to the desk form (82fbfd9e, 2026-07-10
@@ -92,6 +93,7 @@ declare module 'vue' {
     GuestCheckout: typeof import('./src/components/guest/GuestCheckout.vue')['default']
     GuestMenuView: typeof import('./src/components/guest/GuestMenuView.vue')['default']
     ImageSearchDialog: typeof import('./src/components/restaurant/ImageSearchDialog.vue')['default']
+    FreeGiftRow: typeof import('./src/components/sale/FreeGiftRow.vue')['default']
     InstallAppBadge: typeof import('./src/components/common/InstallAppBadge.vue')['default']
     InvoiceCart: typeof import('./src/components/sale/InvoiceCart.vue')['default']
     InvoiceDetailDialog: typeof import('./src/components/invoices/InvoiceDetailDialog.vue')['default']
