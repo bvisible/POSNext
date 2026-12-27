@@ -38,7 +38,7 @@
 //// At the next upstream merge: take BrainWise's file wholesale, re-run
 //// `biome check --write`, then re-apply those five changes.
 import { logger } from "../utils/logger";
-import { generateOfflineId } from "../utils/offline/uuid";
+import { queuedOfflineId } from "../utils/offline/uuid";
 //// Neoffice — the place of each payment key (26.12.2026)
 import { inTheirPlaces, withTheirPlaces } from "../utils/paymentMethodPlaces";
 //// Neoffice — the VAT maps are kept by till (utils/offline/vatMaps.js; NeoResto lot 1, task 11).
@@ -491,12 +491,18 @@ async function saveOfflineInvoice(invoiceData, user = null) {
 			throw new Error("Cannot save empty invoice");
 		}
 
-		// Generate unique offline_id for deduplication
-		//// Neoffice — a payment the network left in the middle comes with the key it had begun with: the site may have booked it (24.12.2026)
-		const offlineId = invoiceData.offline_id || generateOfflineId();
+		// The cart's offline_id when it has one (Ruling 136 (d)), else a new one
+		const offlineId = queuedOfflineId(invoiceData);
 
 		// Store offline_id in the invoice data for server-side tracking
 		invoiceData.offline_id = offlineId;
+
+		// The same cart paid again (a restored cart): it is already queued.
+		const existing = await db.table("invoice_queue").where("offline_id").equals(offlineId).first();
+		if (existing) {
+			log.info(`Invoice already in the offline queue with offline_id: ${offlineId}`);
+			return { success: true, id: existing.id, offline_id: offlineId, duplicate: true };
+		}
 
 		const id = await db.table("invoice_queue").add({
 			offline_id: offlineId,
@@ -907,6 +913,8 @@ async function searchCachedCustomers(searchTerm = "", limit = 20) {
 					" " +
 					(cust.mobile_no || "").toLowerCase() +
 					" " +
+					(cust.email_id || "").toLowerCase() +
+					" " +
 					(cust.name || "").toLowerCase();
 
 				return tokens.every((tok) => haystack.includes(tok));
@@ -1083,6 +1091,8 @@ async function cacheItemsFromServer(items, batchSize) {
 	}
 }
 
+//// Neoffice — the whole list, as before: upstream keeps the 50 last customers only (develop 74d22c81, « bounded PII retention »), and a till without the network then finds nobody else.
+//// To follow it, the till would first need another way to find a customer during a cut.
 /**
  * Cache customers with transaction support
  * @param {Array<Object>} customers - Customers to cache
@@ -1110,6 +1120,7 @@ async function cacheCustomersFromServer(customers) {
 			// Update metadata
 			await db.table("settings").put({
 				key: "customers_last_sync",
+				//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 				value: Date.now(),
 			});
 		});
@@ -1124,6 +1135,7 @@ async function cacheCustomersFromServer(customers) {
 
 		log.success(`Cached ${customers.length} customers in ${duration}ms`);
 
+		//// Neoffice — ours: every customer is kept on the computer and searched there, so a till without a network finds them all; upstream asks the server at each letter and keeps 50
 		return { success: true, count: customers.length, duration };
 	} catch (error) {
 		//// Neoffice — Biome reformat only (458d81a9); see the block header at the top of this file.
