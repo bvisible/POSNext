@@ -221,6 +221,13 @@ class TestTheTillTakesTheAppointmentsOfAReservationApp(FrappeTestCase):
 			lane._listed(self.an_appointment(absent_kept="", absent_refund=[1]))["absent_kept"], None
 		)
 
+	def test_past_the_notice_of_a_customer_the_till_says_so_and_still_cancels_and_moves(self):
+		"""The notice is the customer's (27.12.2026): the cashier reads it in the window and goes past it, nothing is refused here."""
+		from pos_next.api import appointments as lane
+
+		self.assertEqual(lane._listed(self.an_appointment(late="Up to 24 hours before."))["late"], "Up to 24 hours before.")
+		self.assertIsNone(lane._listed(self.an_appointment())["late"])
+
 	def test_the_tick_is_off_by_default(self):
 		self.assertEqual(frappe.get_meta("POS Settings").get_field("enable_appointments").default, "0")
 		self.assertEqual(frappe.new_doc("POS Settings").enable_appointments, 0)
@@ -292,6 +299,8 @@ class TestTheTillTakesTheAppointmentsOfAReservationApp(FrappeTestCase):
 				"absent_refund",
 				"cancel_kept",
 				"cancel_refund",
+				# past the notice the business asks of a customer (27.12.2026)
+				"late",
 				"state",
 				"invoice",
 				# the invoice its return was billed on from its booking, still to pay (26.12.2026)

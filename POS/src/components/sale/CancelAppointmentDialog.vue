@@ -6,6 +6,9 @@
 			<div class="space-y-4" data-test="cancel-dialog">
 				<p dir="auto" class="text-[15px] text-gray-800 dark:text-gray-100"><b>{{ appointment.customer_name || __("Walk-in") }}</b> · {{ titleOf(appointment) }} · {{ hourOf(appointment.starts_at) }}</p>
 
+				<!-- //// Neoffice — past the notice the business asks for: the customer could no longer cancel alone, the cashier still can (27.12.2026) -->
+				<p v-if="appointment.late && reason === 'cancelled'" class="rounded-xl bg-yellow-50 px-4 py-3 text-sm leading-snug text-yellow-800 dark:bg-yellow-400/15 dark:text-yellow-100" data-test="cancel-late">{{ appointment.late }}</p>
+
 				<fieldset class="space-y-2">
 					<legend class="mb-1 text-sm font-semibold text-gray-800 dark:text-gray-100">{{ __("Why") }}</legend>
 					<label v-for="option in REASONS" :key="option.value" class="flex min-h-[48px] items-center gap-3 rounded-xl border px-4 text-[15px]" :class="reason === option.value ? 'border-blue-500 bg-blue-50 text-blue-800 dark:bg-blue-400/15 dark:text-blue-100' : 'border-gray-300 text-gray-900 dark:border-gray-600 dark:text-gray-100'">

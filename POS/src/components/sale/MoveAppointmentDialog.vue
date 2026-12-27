@@ -54,6 +54,9 @@
 					<span v-if="cabinNote" class="mt-1 block" data-test="move-cabin">{{ cabinNote }}</span>
 				</p>
 
+				<!-- //// Neoffice — past the notice the business asks for: the customer could no longer move it alone, the cashier still can (27.12.2026) -->
+				<p v-if="shownVerdict?.ok && shownVerdict.late" class="rounded-xl bg-yellow-50 px-4 py-3 text-sm leading-snug text-yellow-800 dark:bg-yellow-400/15 dark:text-yellow-100" data-test="move-late">{{ shownVerdict.late }}</p>
+
 				<label class="flex items-start gap-3 text-[15px] text-gray-900 dark:text-gray-100">
 					<input v-model="notify" type="checkbox" data-test="move-notify" class="mt-1 h-5 w-5 rounded border-gray-400" />
 					<span><b>{{ __("Warn the customer") }}</b><span class="block text-sm text-gray-500 dark:text-gray-400">{{ __("The new time is sent by SMS and e-mail. Untick if the customer has already been told.") }}</span></span>
@@ -252,7 +255,7 @@ function askFit() {
 	if (!props.modelValue || !whenText.value || !store.capabilities.check_move) return
 	asking = setTimeout(async () => {
 		const answer = await checkMove(props.appointment.booking, whenText.value, person.value, ...(ownDay.value ? [ownDay.value] : []))
-		verdict.value = answer ? { ok: Boolean(answer.ok), why: answer.why || "", cabin: answer.cabin || null, ends_at: answer.ends_at || null, minutes: Number(answer.minutes) || 0, fit: answer.fit || "", lost_minutes: Number(answer.lost_minutes) || 0 } : null
+		verdict.value = answer ? { ok: Boolean(answer.ok), why: answer.why || "", cabin: answer.cabin || null, ends_at: answer.ends_at || null, minutes: Number(answer.minutes) || 0, fit: answer.fit || "", late: answer.late || "", lost_minutes: Number(answer.lost_minutes) || 0 } : null
 	}, 300)
 }
 watch([person, day, time], askFit)
