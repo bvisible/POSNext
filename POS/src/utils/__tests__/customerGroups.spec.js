@@ -15,6 +15,15 @@ describe("the group a new customer starts in", () => {
 		expect(preferredCustomerGroup({ type: "Company", groups: ["Commercial", "Individuel", "Zeta"], siteDefault: "Zeta" })).toBe("Commercial")
 	})
 
+	it("is « Entreprise » for a company where the site starts everybody in « Particulier »: our sites have said these two names since 10.11.2026", () => {
+		expect(preferredCustomerGroup({ type: "Company", groups: resellersFirst, siteDefault: "Particulier" })).toBe("Entreprise")
+		expect(preferredCustomerGroup({ type: "Company", groups: ["Association", "Particulier"], siteDefault: "Particulier" })).toBe("Particulier")
+	})
+
+	it("stays the site's own for a company too, where the site says another one than « Particulier »: a group carries prices", () => {
+		expect(preferredCustomerGroup({ type: "Company", groups: resellersFirst, siteDefault: "Revendeur 20%" })).toBe("Revendeur 20%")
+	})
+
 	it("is NONE where the site says none: the first group of the list is never taken", () => {
 		expect(preferredCustomerGroup({ type: "Individual", groups: resellersFirst, siteDefault: "" })).toBe("")
 		expect(preferredCustomerGroup({ type: "Company", groups: resellersFirst, siteDefault: "" })).toBe("")
