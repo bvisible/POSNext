@@ -155,7 +155,7 @@
 						<!-- //// Neoffice — on a laptop it gives its place to a sign: with both, the name of the till was cut to two letters. « View Shift » says it too (27.12.2026). -->
 						<StatusBadge
 							v-if="hasOpenShift && shiftDuration"
-							:class="signed && 'max-2xl:!hidden'"
+							:class="signed && 'max-[1535px]:!hidden'"
 							variant="green"
 							size="xs"
 							:icon="shiftIcon"
