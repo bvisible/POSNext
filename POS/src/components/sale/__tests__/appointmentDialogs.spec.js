@@ -121,6 +121,22 @@ describe("the move dialog", () => {
 		expect(lane.checkMove).toHaveBeenCalledWith("BKG-1", "2026-11-10 16:30:00", "Camille")
 	})
 
+	//// Neoffice — past the notice the business asks of a customer (27.12.2026): the window says it, the cashier still moves the appointment
+	it("says that the customer could no longer move it alone, and lets the cashier do it", async () => {
+		vi.useFakeTimers()
+		lane.checkMove.mockResolvedValue({ ok: true, why: "", late: "A customer moves up to 24 hours before." })
+		const wrapper = mountWith(MoveAppointmentDialog, { modelValue: true, appointment: appointment(), proposal: { person: "Camille", day: "2026-11-10", time: "16:30" } })
+		await vi.advanceTimersByTimeAsync(350)
+		await flushPromises()
+		expect(wrapper.get("[data-test='move-late']").text()).toBe("A customer moves up to 24 hours before.")
+
+		lane.checkMove.mockResolvedValue({ ok: true, why: "" })
+		await wrapper.get("[data-test='move-time']").setValue("16:45")
+		await vi.advanceTimersByTimeAsync(350)
+		await flushPromises()
+		expect(wrapper.find("[data-test='move-late']").exists()).toBe(false)
+	})
+
 	//// Neoffice — a person may take her own time for a service (23.12.2026): the window says how long it lasts with her, before the button
 	it("says how long it lasts with the person it goes to, and what it lasted when that changes", async () => {
 		vi.useFakeTimers()
@@ -713,6 +729,17 @@ describe("the cancel dialog", () => {
 		await wrapper.get("[data-test='cancel-confirm']").trigger("click")
 		await flushPromises()
 		expect(lane.cancel).toHaveBeenCalledWith("BKG-1", { reason: "no_show", notify: false })
+	})
+
+	//// Neoffice — past the notice the business asks of a customer (27.12.2026): said for a customer who cancels, not for one who did not come
+	it("says that the customer could no longer cancel alone, and lets the cashier do it", async () => {
+		const wrapper = open({ late: "A customer cancels up to 24 hours before." })
+		expect(wrapper.get("[data-test='cancel-late']").text()).toBe("A customer cancels up to 24 hours before.")
+		expect(wrapper.get("[data-test='cancel-confirm']").element.disabled).toBe(false)
+
+		await wrapper.get("[data-test='cancel-no_show']").setValue(true)
+		expect(wrapper.find("[data-test='cancel-late']").exists()).toBe(false)
+		expect(open().find("[data-test='cancel-late']").exists()).toBe(false)
 	})
 
 	it("says what was paid online and that it is refunded automatically", () => {

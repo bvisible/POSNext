@@ -510,6 +510,8 @@ def _listed(row) -> dict | None:
 		# ...and what cancelling it now would (the scale at this notice): a late cancellation keeps part of what she paid
 		"cancel_kept": _amount_or_none(row.get("cancel_kept")),
 		"cancel_refund": _amount_or_none(row.get("cancel_refund")),
+		# //// Neoffice — past the notice the business asks for, the customer could no longer cancel it alone: said to the cashier, who still can (27.12.2026)
+		"late": _text(row.get("late"), 300),
 		"state": row.get("state") if row.get("state") in STATES else None,
 		"in_the_till": bool(cint(row.get("in_the_till"))),
 		"can": _gestures(row.get("can")),
@@ -635,6 +637,7 @@ def _appointment(row, listed, clock, may, capabilities, key, whole=None, claiman
 			"absent_refund": None,
 			"cancel_kept": None,
 			"cancel_refund": None,
+			"late": None,  # //// Neoffice — the notice of a customer (27.12.2026)
 			"state": "booked",
 			"invoice": None,
 			"on_invoice": None,  # //// Neoffice — billed away from the till (26.12.2026)
@@ -715,6 +718,7 @@ def _appointment(row, listed, clock, may, capabilities, key, whole=None, claiman
 		"absent_refund": listed.get("absent_refund"),
 		"cancel_kept": listed.get("cancel_kept"),
 		"cancel_refund": listed.get("cancel_refund"),
+		"late": listed.get("late"),  # //// Neoffice — the notice of a customer (27.12.2026)
 		"state": state,
 		"invoice": _text(row.get("invoice")) or listed.get("invoice"),
 		# //// Neoffice — billed away from the till, still to pay (26.12.2026)
@@ -1427,6 +1431,8 @@ def check_appointment_move(
 		# //// Neoffice — what the hour does to the day of whoever it goes to (23.12.2026)
 		**(_fit(answer) if cint(answer.get("ok")) else {}),
 		**({"cabin": cabin} if cabin else {}),
+		# //// Neoffice — past the notice the business asks for, the customer could no longer move it alone: the cashier still can (27.12.2026)
+		**({"late": _text(answer.get("late"), 300)} if _text(answer.get("late"), 300) else {}),
 	}
 
 
