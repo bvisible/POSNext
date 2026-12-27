@@ -122,7 +122,9 @@
 						<!-- //// Neoffice — upstream prints a hardcoded "POS Next" title before the version. The -->
 						<!-- //// title is gone: the logo already says whose product this is (87f168fe, 2026-03-20 -->
 						<!-- //// "align POS design with Neoffice theme and improve customer display"). -->
+						<!-- //// On a tablet held upright the version gives its place to a sign: « v3.0 » was cut in the middle (27.12.2026). -->
 						<span
+							:class="signed && 'max-lg:!hidden'"
 							class="gives-way hidden sm:inline text-xs font-medium text-gray-500 tabular-nums flex-shrink-0"
 							dir="ltr"
 							>v{{ appVersion }}</span

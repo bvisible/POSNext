@@ -56,6 +56,14 @@ describe("the header of a till", () => {
 		expect(words().exists()).toBe(false)
 	})
 
+	it("has the place of the version on a tablet held upright, which was cut in the middle", async () => {
+		header({ printerTroubles: [] })
+		const version = () => wrapper.findAll("span").find((one) => /^v\S/.test(one.text()))
+		expect(version().classes()).not.toContain("max-lg:!hidden")
+		await wrapper.setProps({ printerTroubles: [lacks("drawer")] })
+		expect(version().classes()).toContain("max-lg:!hidden")
+	})
+
 	it("says the printers of the stations too, the most pressing on the sign and all of them at a tap", async () => {
 		header({ printerTroubles: [lacks("paper", { printer: "p2", label: "Star kitchen", place: "Kitchen", receipts: false, drawer: false }), lacks("low")] })
 		expect(pill().text()).toContain("Kitchen · No more paper")
