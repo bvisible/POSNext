@@ -797,24 +797,10 @@ def _process_invoice(
 
 	posting_time = str(invoice.posting_time) if invoice.get("posting_time") is not None else ""
 
-	# Credit returns with no payment rows were added to customer credit —
-	# no money entered or left the drawer.  Skip entirely.
-	if is_return and not invoice.payments:
-		return frappe._dict(
-			{
-				invoice_field: invoice.name,
-				"posting_date": invoice.posting_date,
-				"posting_time": posting_time,
-				"grand_total": 0,
-				"transaction_currency": invoice.get("currency") or company_currency,
-				"transaction_amount": flt(invoice.get("grand_total")),
-				"customer": invoice.customer,
-				"is_return": is_return,
-				"return_against": invoice.get("return_against"),
-				"collected_amount": 0,
-				"outstanding_amount": 0,
-			}
-		)
+	# //// Neoffice — a return that gives no money back (of a sale on account, or kept as the customer's credit) is counted like any other: upstream
+	# //// skipped it whole (« no money entered or left the drawer »), so the invoiced figures, which tie to the GL, kept a sale the books had undone.
+	# //// Seen on 27.12.2026: 47.35 sold on account then returned, and the closing said 31.33 of VAT where the books had 30.13. It has no payment row,
+	# //// so the drawers and the money taken do not move. Remove if upstream counts it in the invoiced figures too.
 
 	# Money actually collected on this sale, in company currency.  A pure
 	# Pay-on-Account credit sale has paid_amount == 0; a partial sale carries
@@ -842,7 +828,11 @@ def _process_invoice(
 			get_base_value(invoice, "rounded_total", "base_rounded_total", conversion_rate)
 			or base_grand_total
 		)
-	outstanding = 0 if is_return else flt(base_owed - base_paid, 2)
+	# //// Neoffice — what a return did not give back in money comes off what is owed (upstream: a return owes nothing), so that a sale on account, or paid in
+	# //// part, returned in the same shift leaves nothing « On Account » (27.12.2026). A few centimes are the rounding of the refund, nobody owes them.
+	outstanding = flt(base_owed - base_paid, 2)
+	if is_return and abs(outstanding) <= 0.05:
+		outstanding = 0
 
 	# Build transaction record
 	transaction = frappe._dict(

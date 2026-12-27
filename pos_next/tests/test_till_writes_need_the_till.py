@@ -267,7 +267,9 @@ class TestTillWritesNeedTheTill(FrappeTestCase):
 			),
 		]
 		for label, endpoint, args in shift_calls:
-			with self.subTest(call=label), self.assertRaises(frappe.PermissionError):
+			# A visitor is asked to sign in (401), an account with no right is refused (403)
+			refusal = frappe.AuthenticationError if user == "Guest" else frappe.PermissionError
+			with self.subTest(call=label), self.assertRaises(refusal):
 				endpoint(*args)
 		with self.subTest(call="update_invoice"):
 			self._gate_refuses(invoices.update_invoice, sale)

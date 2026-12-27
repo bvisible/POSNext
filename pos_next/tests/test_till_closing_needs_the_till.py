@@ -89,6 +89,11 @@ def _till():
 	return frappe._dict(company=company, mode=mode)
 
 
+def _refusal(user):
+	"""A visitor is asked to sign in (401), an account with no right is refused (403)."""
+	return frappe.AuthenticationError if user == "Guest" else frappe.PermissionError
+
+
 def _as(user, call, *args):
 	frappe.set_user(user)
 	try:
@@ -176,7 +181,7 @@ class TestTillClosingNeedsTheTill(FrappeTestCase):
 		closing = _closing(TILL, self.shift, self.till)
 		for user in (PORTAL, "Guest"):
 			with self.subTest(user=user):
-				self._assert_refused(user, closing)
+				self._assert_refused(user, closing, error=_refusal(user))
 		self.assertEqual(self._shift_status(), "Open")
 
 	def test_only_a_new_closing_is_accepted(self):
@@ -303,14 +308,15 @@ class TestTillClosingNeedsTheTill(FrappeTestCase):
 			# a desk account: refused before anything is read or any draft invoice submitted.
 			for user in ("Guest", PORTAL, OTHER_TILL, DESK):
 				for label, call in endpoints:
-					with self.subTest(user=user, endpoint=label), self.assertRaises(frappe.PermissionError):
+					with self.subTest(user=user, endpoint=label), self.assertRaises(_refusal(user)):
 						_as(user, call)
-			# The cashier's own shift, described with another till's values.
-			moved = json.dumps({**json.loads(opening), "pos_profile": "_PNXT tillclose other till"})
-			with self.subTest(payload="another till"), self.assertRaises(frappe.PermissionError):
-				_as(TILL, pos_closing_shift.make_closing_shift_from_opening, moved)
 			submitted.assert_not_called()
 			self.assertEqual(frappe.db.count("Error Log", {"method": "Get Closing Shift Data Error"}), logged)
+			# The cashier's own shift, described with another till's values: only its name is read, the rest is the stored shift's.
+			moved = json.dumps({**json.loads(opening), "pos_profile": "_PNXT tillclose other till", "user": MANAGER})
+			with self.subTest(payload="another till"):
+				figures = _as(TILL, pos_closing_shift.make_closing_shift_from_opening, moved)
+				self.assertEqual((figures["pos_profile"], figures["user"]), (PROFILE, TILL))
 			# The cashier's own shift, and any shift for a till manager.
 			for user in (TILL, MANAGER):
 				for label, call in endpoints:
@@ -325,7 +331,7 @@ class TestTillClosingNeedsTheTill(FrappeTestCase):
 				found = _as(user, shifts.check_opening_shift, TILL)
 				self.assertEqual(found["pos_opening_shift"].name, self.shift)
 		for user in (OTHER_TILL, DESK, PORTAL, "Guest"):
-			with self.subTest(user=user), self.assertRaises(frappe.PermissionError):
+			with self.subTest(user=user), self.assertRaises(_refusal(user)):
 				_as(user, shifts.check_opening_shift, TILL)
 
 	def test_a_closing_carries_its_shifts_till_cashier_and_company(self):

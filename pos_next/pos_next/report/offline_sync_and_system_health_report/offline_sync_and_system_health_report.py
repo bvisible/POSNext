@@ -139,7 +139,9 @@ def get_data(filters):
 
 def get_conditions(filters):
 	"""Build WHERE conditions"""
-	filters = filters or {}
+	# //// Neoffice — the caller's own dict, empty as it may be: `bound_companies` below is written in it for the query (upstream: `filters or {}`, which
+	# //// makes another one of an empty dict, and an account bound to a company could no longer open the report without a filter). To drop with that part.
+	filters = {} if filters is None else filters
 	# Draft-stage rows ("<checkout key>:d<n>", see update_invoice) are bookkeeping for a cart's
 	# draft, not synced invoices. Real keys (pos_online_<uuid>, pos_offline_<uuid>) never contain ":d".
 	# //// Neoffice — nor the traces of the tables' orders sent ("<uuid>:s<n>", pos_next.restaurant.shared_orders), a hundred a day in a restaurant (24.12.2026)

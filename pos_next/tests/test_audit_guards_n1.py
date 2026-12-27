@@ -182,7 +182,15 @@ class TillCase(FrappeTestCase):
 			self.fx,
 			is_return=1,
 			return_against=sale,
-			items=[{"item_code": self.fx.item, "qty": -1, "rate": 10, "price_list_rate": 10}],
+			items=[
+				{
+					"item_code": self.fx.item,
+					"qty": -1,
+					"rate": 10,
+					"price_list_rate": 10,
+					"sales_invoice_item": frappe.db.get_value("Sales Invoice Item", {"parent": sale}, "name"),
+				}
+			],
 			payments=self.a_payment(-total),
 		)
 
@@ -1453,6 +1461,24 @@ class TestTheReportsOfATill(TillCase):
 		self.assertIn(self.fx.item, sold)
 		self.assertNotIn(self.fx.item, kept)
 
+	def test_each_report_opens_with_no_filter_for_an_account_kept_to_a_till(self):
+		"""The values of his User Permissions are written in the filters: an empty dict must stay the one the query reads."""
+		folder = "pos_next.pos_next.report"
+		reports = (
+			"cashier_performance_report",
+			"inventory_impact_and_fast_movers_report",
+			"offline_sync_and_system_health_report",
+			"payments_and_cash_control_report",
+			"sales_vs_shifts_report",
+		)
+		keep_to(KEPT, "POS Profile", self.fx.other_profile)
+		keep_to(KEPT, "Company", self.fx.company)
+		for name in reports:
+			run = frappe.get_attr(f"{folder}.{name}.{name}.execute")
+			for filters in ({}, None):
+				with self.subTest(report=name, filters=filters):
+					self.assertIsInstance(self.rows_of(KEPT, run, filters)[1], list)
+
 	def test_the_chart_helpers_keep_to_the_tills_of_the_user(self):
 		from pos_next.pos_next.report.sales_vs_shifts_report import sales_vs_shifts_report as report
 
@@ -1467,7 +1493,10 @@ class TestTheReportsOfATill(TillCase):
 			for call in charts:
 				with self.subTest(call=call.__name__):
 					self.assertGreater(total(call(filters)), 0)
-					self.assertEqual(total(self.rows_of(KEPT, call, filters)), 0)
+					# A till he is kept out of is refused by its name, and without a name none of its sales is counted
+					with self.assertRaises(frappe.PermissionError):
+						self.rows_of(KEPT, call, filters)
+					self.assertEqual(total(self.rows_of(KEPT, call, "{}")), 0)
 
 	def test_no_user_permission_adds_no_condition(self):
 		from pos_next.pos_next.report import user_permission_scope as scope

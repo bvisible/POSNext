@@ -528,13 +528,7 @@ function set_form_data(data, frm) {
 		const conversion_rate = get_conversion_rate(d);
 		const is_return = d.is_return;
 
-		// Credit returns with no payment rows were added to customer credit —
-		// no money entered or left the drawer.  Skip entirely.
-		if (is_return && (!d.payments || d.payments.length === 0)) {
-			add_to_pos_transaction(d, frm, 0);
-			return;
-		}
-
+		//// Neoffice — a return that gives no money back is counted like any other (27.12.2026), as _process_invoice() does; upstream skipped it whole.
 		const base_grand = get_base_value(d, "grand_total", "base_grand_total", conversion_rate);
 		const base_net = get_base_value(d, "net_total", "base_net_total", conversion_rate);
 
@@ -549,8 +543,10 @@ function set_form_data(data, frm) {
 		);
 		const base_paid =
 			get_base_value(d, "paid_amount", "base_paid_amount", conversion_rate) - base_change;
-		const collected = is_return ? base_grand : base_paid;
-		const outstanding = is_return ? 0 : base_grand - base_paid;
+		//// Neoffice — the money really given back, and what a return did not give back off what is owed (_process_invoice); upstream took the return's total
+		const collected = base_paid;
+		const owed = flt(base_grand - base_paid, 2);
+		const outstanding = is_return && Math.abs(owed) <= 0.05 ? 0 : owed;
 
 		add_to_pos_transaction(d, frm, base_grand);
 		frm.doc.grand_total += base_grand;

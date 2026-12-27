@@ -382,6 +382,7 @@ class TestOpeningARestaurantTill(Tills, FrappeTestCase):
 		self.assertEqual(the_reads_of_the_settings(statements), [])
 
 	def test_a_visitor_is_refused_at_the_restaurant_door_too(self):
+		# He is asked to sign in (401), where an account with no right is refused (403)
 		frappe.set_user("Guest")
-		with self.assertRaises(frappe.PermissionError):
+		with self.assertRaises(frappe.AuthenticationError):
 			get_pos_profiles(mode="restaurant")

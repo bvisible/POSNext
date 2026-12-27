@@ -82,7 +82,7 @@ class TheFloorAndItsUsers(FrappeTestCase):
 		# A restaurant's manager also works at its till, as its cashiers do
 		cls.manager = make_user(MANAGER, [permissions.MANAGER_ROLE, CASHIER_ROLE])
 		cls.kept_to_one = make_user(KEPT_TO_ONE, [permissions.MANAGER_ROLE, CASHIER_ROLE])
-		cls.website_user = make_user(WEBSITE_USER, [])
+		cls.website_user = make_user(WEBSITE_USER, [], user_type="Website User")
 		# A portal account the till's and the restaurant's roles were given by mistake: a role does not make it a desk
 		# account
 		till_fixtures._user(PORTAL, [CASHIER_ROLE, permissions.MANAGER_ROLE], "Website User")

@@ -89,7 +89,10 @@ from pos_next.pos_next.report import user_permission_scope
 def _ensure_report_chart_access(filters: dict) -> None:
 	if filters and filters.get("pos_profile"):
 		ensure_pos_user(filters["pos_profile"])
-	elif not is_pos_supervisor() and not frappe.has_permission("POS Closing Shift", "read"):
+	# //// Neoffice — the right to run the report (« report » on Sales Invoice, its reference doctype), as our helpers asked before the merge; upstream asks « read » on
+	# //// POS Closing Shift, which a sales or accounts manager loses on a site that customized the rights of the shifts (ours do): the report's table was read, its charts
+	# //// refused. The figures stay those of the account's own companies and tills (user_permission_scope). To drop if upstream asks what the report itself asks.
+	elif not is_pos_supervisor() and not frappe.has_permission("Sales Invoice", "report"):
 		frappe.throw(_("You don't have permission to view shift reports"), frappe.PermissionError)
 
 def execute(filters=None):

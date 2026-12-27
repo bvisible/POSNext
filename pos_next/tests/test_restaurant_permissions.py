@@ -243,12 +243,12 @@ class RestaurantRights(FrappeTestCase):
 		self.cashier = make_user(CASHIER, [CASHIER_ROLE])
 		# A restaurant's manager also works at its till, as its cashiers do
 		self.manager = make_user(MANAGER, [permissions.MANAGER_ROLE, CASHIER_ROLE])
-		self.website_user = make_user(WEBSITE_USER, [])
+		self.website_user = make_user(WEBSITE_USER, [], user_type="Website User")
 		# A portal account the till's and the restaurant's roles were given by mistake: a role does not make it a desk
 		# account
 		_user(PORTAL, [CASHIER_ROLE, permissions.MANAGER_ROLE], "Website User")
 		self.portal = PORTAL
-		self.kitchen = make_user(KITCHEN, [permissions.KITCHEN_ROLE])
+		self.kitchen = make_user(KITCHEN, [permissions.KITCHEN_ROLE], user_type="Website User")
 
 	def insert(self, doctype, **values):
 		return frappe.get_doc({"doctype": doctype, **values}).insert(ignore_permissions=True).name

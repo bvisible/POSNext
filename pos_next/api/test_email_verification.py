@@ -87,7 +87,10 @@ class EmailOTPTestBase(unittest.TestCase):
 		self.mock_mark = mocks[7]
 		self.mock_log_error = mocks[8]
 		self.mock_quiet_log = mocks[11]
-		self.addCleanup(lambda: [p.stop() for p in self.patches])
+		# //// Neoffice — last started, first stopped: two of these name the same function (`frappe.log_error`, reached by two modules), and stopped in the order they were
+		# //// started the second one puts the first one's mock back, so that no error was logged any more for the rest of the run (two of our suites read the journal after it).
+		# //// To drop when upstream stops them in reverse.
+		self.addCleanup(lambda: [p.stop() for p in reversed(self.patches)])
 
 	def _get_value(self, doctype, name=None, fields=None, *a, **k):
 		if doctype == "Customer":
