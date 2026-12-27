@@ -76,6 +76,10 @@ export const usePOSOffersStore = defineStore("posOffers", () => {
 		if (offer?.customer_groups && !offer.customer_groups.includes(group)) return true;
 		return Boolean(offer?.territories && !offer.territories.includes(territory));
 	}
+	//// Neoffice — the till works the price out by itself: cut off, or the network is there and the server does not answer (posCart.js, applyOffersOffline). In the second case it did not ask whom an
+	//// offer is for, and a server that restarts gave every passer-by « 10 % off the sale, for resellers » (27.12.2026).
+	const pricesWithoutAnswer = ref(false);
+	const decidesAlone = () => isOffline() || pricesWithoutAnswer.value;
 	const cartSnapshot = ref(defaultSnapshot());
 	const hasFetched = ref(false);
 	// When the list was fetched from the server (a cached list: when it was cached), and
@@ -413,11 +417,11 @@ export const usePOSOffersStore = defineStore("posOffers", () => {
 			};
 		}
 
-		//// Neoffice — without the network the till keeps a reserved offer to the customers it is for, and gives none that only the server can judge (see `isReservedForAnother`, `only_online`)
-		if (isOffline() && isReservedForAnother(offer)) {
+		//// Neoffice — without the server the till keeps a reserved offer to the customers it is for, and gives none that only the server can judge (see `isReservedForAnother`, `only_online`)
+		if (decidesAlone() && isReservedForAnother(offer)) {
 			return { eligible: false, reason: __("Reserved for other customers") };
 		}
-		if (isOffline() && offer?.only_online) {
+		if (decidesAlone() && offer?.only_online) { //// Neoffice — see above
 			return { eligible: false, reason: __("This offer needs the network") };
 		}
 
@@ -741,6 +745,7 @@ export const usePOSOffersStore = defineStore("posOffers", () => {
 		clearOneTimeContext,
 		loadOneTimeContextForCustomer,
 		isReservedForAnother, //// Neoffice
+		setPricesWithoutAnswer: (alone) => (pricesWithoutAnswer.value = alone), //// Neoffice — see `decidesAlone`
 		recordOfflineRedemptions,
 	};
 });
