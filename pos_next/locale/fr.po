@@ -28034,6 +28034,10 @@ msgid "The session of this ticket is closed: only the tickets of an open session
 msgstr "La session de ce ticket est clôturée : seuls les tickets d'une session ouverte peuvent être corrigés."
 
 #: pos_next/api/ticket_correction.py
+msgid "This ticket is of a colleague's session: the colleague or a till manager corrects it."
+msgstr "Ce ticket appartient à la session d'un collègue : seul ce collègue ou un responsable de caisse peut le corriger."
+
+#: pos_next/api/ticket_correction.py
 msgid "This ticket is cancelled: it cannot be corrected."
 msgstr "Ce ticket est annulé : il ne peut pas être corrigé."
 
