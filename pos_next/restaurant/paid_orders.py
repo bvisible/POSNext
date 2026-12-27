@@ -12,12 +12,15 @@ import frappe
 from frappe.utils import add_to_date, get_datetime, now_datetime
 
 from pos_next.restaurant import notes as notes_module
+from pos_next.restaurant import open_orders
 
 # The kitchen's states of a dish sent and not delivered yet (restaurant._KDS_LIVE)
 AT_THE_KITCHEN = ("Pending", "Preparing", "Ready")
 # How long after its payment (its last write) a paid order may still be the kitchen's: a service, not a day. An order paid
 # before this rule, whose dishes nobody could deliver once its ticket had vanished, does not come back on the screens.
 SERVICE_HOURS = 12
+# When a table was last put back in the room (Restaurant Table): the party before has left, whatever was still to serve on its bill
+FREED_AT = "freed_at"
 
 
 def since():
@@ -61,26 +64,61 @@ def paid_orders_at_the_kitchen(fields):
 def lines_to_serve_by_order(tables):
 	"""`{paid order: how many of its lines are still at the kitchen}` for the paid orders of `tables`, written within the hours of a service.
 
-	The same lines the kitchen's and the pass's screens still show (`AT_THE_KITCHEN`), so that a table is kept for a dish somebody can deliver
-	and for none that nobody can. Empty on a site whose lines have no kitchen status yet.
+	The lines the kitchen's and the pass's screens still show (`AT_THE_KITCHEN`), so that a table is kept for a dish somebody can deliver and for
+	none that nobody can. Two kinds of them keep no table (27.12.2026):
+
+	- a line sent to a station that works on paper alone: no screen will ever say it is delivered, and it counts as served, as it does on an open
+	  order (`open_orders.line_states`);
+	- a line of a bill paid before the table was put back in the room (`freed_at`): the party has left, and what it left unticked would keep the
+	  table of the next one, once its own bill is paid and served. The kitchen keeps it on its list all the same.
+
+	Empty on a site whose lines have no kitchen status yet.
 	"""
 	tables = [table for table in tables if table]
 	if not tables or not frappe.db.has_column("Sales Invoice Item", "kds_status"):
 		return {}
 	rows = frappe.db.sql(
 		"""
-		select si.name, count(*)
+		select si.name as `order`, si.restaurant_table as `table`, timestamp(si.posting_date, si.posting_time) as paid_at,
+			sii.preparation_station as station, count(*) as line_count
 		from `tabSales Invoice` si
 		join `tabSales Invoice Item` sii on sii.parent = si.name and sii.parenttype = 'Sales Invoice'
 		where si.docstatus = 1
 			and si.modified >= %(since)s
 			and si.restaurant_table in %(tables)s
 			and sii.kds_status in %(at_the_kitchen)s
-		group by si.name
+		group by si.name, si.restaurant_table, si.posting_date, si.posting_time, sii.preparation_station
 		""",
 		{"since": since(), "tables": tuple(tables), "at_the_kitchen": AT_THE_KITCHEN},
+		as_dict=True,
 	)
-	return {name: count for name, count in rows}
+	if not rows:
+		return {}
+	on_paper, freed = open_orders.paper_only_stations(), _freed_at({row.table for row in rows})
+	left = {}
+	for row in rows:
+		if row.station in on_paper or (freed.get(row.table) and row.paid_at and row.paid_at <= freed[row.table]):
+			continue
+		left[row.order] = left.get(row.order, 0) + row.line_count
+	return left
+
+
+def _freed_at(tables) -> dict:
+	"""`{table: when it was last put back in the room}`. Empty on a site not migrated yet."""
+	if not tables or not frappe.db.has_column("Restaurant Table", FREED_AT):
+		return {}
+	rows = frappe.get_all("Restaurant Table", filters={"name": ["in", list(tables)]}, fields=["name", FREED_AT])
+	return {row.name: row[FREED_AT] for row in rows if row[FREED_AT]}
+
+
+def the_party_has_left(tables) -> None:
+	"""These tables are put back in the room, by a person or by the closing of the service: what is still to serve on the bills paid until now keeps
+	them no more (27.12.2026). A table whose bill is only cancelled is not told so: a correction of its payments cancels it and sells it again."""
+	tables = [table for table in tables if table]
+	if tables and frappe.db.has_column("Restaurant Table", FREED_AT):
+		frappe.db.set_value(
+			"Restaurant Table", {"name": ["in", tables]}, FREED_AT, now_datetime(), update_modified=False
+		)
 
 
 def dishes_left_to_serve(table) -> int:

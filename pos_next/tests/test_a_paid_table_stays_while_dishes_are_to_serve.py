@@ -27,9 +27,11 @@ from pos_next.tests.test_till_writes_need_the_till import TILL, _sale
 
 
 class ServedCase(NotesCase):
-	def pay_lines(self, order, statuses, note=None, table=None):
-		"""The payment of the order as the till sends it, with one line per status given (the kitchen state each line carries)."""
+	def pay_lines(self, order, statuses, note=None, table=None, stations=()):
+		"""The payment of the order as the till sends it, with one line per status given (the kitchen state each line carries) and, for the first ones, the station each goes to."""
 		lines = [self.line(self.soup, status) for status in statuses]
+		for line, station in zip(lines, stations, strict=False):
+			line["preparation_station"] = station
 		# What the draft totals, taxes of the site included (the clone of the shop carries its VAT, a bare CI site none): the payment is exactly that
 		owed = frappe.db.get_value("Sales Invoice", order, ["rounded_total", "grand_total"], as_dict=True)
 		payload = _sale(
@@ -254,3 +256,105 @@ class TestAWaiterMayFreeAPaidTable(ServedCase):
 			restaurant_api.mark_table_available(self.table_a)
 
 		self.assertEqual(self.status_of_table(), "Occupied")
+
+
+class TestAStationOnPaperKeepsNoPaidTable(ServedCase):
+	"""A station that works on paper alone has no screen: nothing will ever say that its dish is delivered (27.12.2026). The open orders already count such a dish as served
+	(open_orders.line_states), and the paid table waited for it all the same, for the hours of a service."""
+
+	def setUp(self):
+		super().setUp()
+		self.on_paper = self.make_station(self.a, station_name="Grill", paper_only=1)
+		self.on_screen = self.make_station(self.a, station_name="Stoves")
+
+	def test_a_dish_sent_on_paper_alone_does_not_keep_the_paid_table(self):
+		for status in ("Pending", "Preparing", "Ready"):
+			with self.subTest(status=status):
+				self.a_paid_order([status], stations=[self.on_paper])
+
+				self.assertEqual(self.status_of_table(), "Cleaning")
+				frappe.db.set_value("Restaurant Table", self.table_a, "status", "Empty")
+
+	def test_the_dish_of_a_station_with_a_screen_keeps_it_alone(self):
+		order = self.a_paid_order(["Pending", "Pending"], stations=[self.on_paper, self.on_screen])
+		_grilled, cooked = self.lines_of_the_order(order)
+
+		self.assertEqual(self.status_of_table(), "Occupied")
+		self.assertEqual(self.floor()[self.table_a]["order_summary"]["item_count"], 1, "what a screen may still deliver")
+
+		self.deliver(order, cooked)
+		self.assertEqual(self.status_of_table(), "Cleaning")
+
+
+class TestThePartyBeforeKeepsNobodySeated(ServedCase):
+	"""A dish nobody ticked, of a party that has left, kept the table of the NEXT party seated once its own bill was paid and served (27.12.2026): the waiter had put the table
+	back in the room in between, and that says what the party before had left to serve is no longer the table's."""
+
+	def freed(self):
+		with self.waiter():
+			restaurant_api.mark_table_available(self.table_a)
+
+	def test_what_a_party_left_unticked_does_not_keep_the_next_one(self):
+		self.a_paid_order(["Ready"])
+		self.assertEqual(self.status_of_table(), "Occupied")
+		self.freed()
+
+		self.a_paid_order(["Delivered"])
+
+		self.assertEqual(self.status_of_table(), "Cleaning")
+
+	def test_the_floor_counts_the_dishes_of_the_party_seated_only(self):
+		self.a_paid_order(["Ready", "Ready"])
+		self.freed()
+
+		own = self.a_paid_order(["Ready"])
+
+		self.assertEqual(self.status_of_table(), "Occupied", "its own dish is still to serve")
+		self.assertEqual(self.floor()[self.table_a]["order_summary"]["item_count"], 1)
+		self.deliver(own)
+		self.assertEqual(self.status_of_table(), "Cleaning")
+
+	def test_a_table_cleaned_or_freed_with_its_whole_room_forgets_them_too(self):
+		self.a_paid_order(["Ready"])
+		frappe.db.set_value("Restaurant Table", self.table_a, "status", "Cleaning")
+		with self.waiter():
+			restaurant_api.free_cleaning_tables(self.room_a, restaurant=self.a)
+		self.assertEqual(self.status_of_table(), "Empty")
+
+		self.a_paid_order(["Delivered"])
+
+		self.assertEqual(self.status_of_table(), "Cleaning")
+
+	def test_a_table_set_to_empty_by_its_status_forgets_them_too(self):
+		self.a_paid_order(["Ready"])
+		with self.waiter():
+			restaurant_api.update_table_status(self.table_a, "Empty")
+
+		self.a_paid_order(["Delivered"])
+
+		self.assertEqual(self.status_of_table(), "Cleaning")
+
+	def test_a_party_that_orders_again_keeps_what_it_has_left_to_serve(self):
+		"""« Order again » at a paid table: the same guests, nobody freed the table."""
+		self.a_paid_order(["Ready"])
+
+		self.a_paid_order(["Delivered"])
+
+		self.assertEqual(self.status_of_table(), "Occupied", "the dish of their first bill is still to serve")
+
+	def test_the_kitchen_keeps_the_dish_of_a_table_that_was_freed(self):
+		"""The party may have moved after it paid: the dish is still to cook, only the table is free."""
+		order = self.a_paid_order(["Pending"])
+		self.freed()
+
+		self.assertIsNotNone(self.kitchen_order(order))
+
+	def test_a_ticket_sold_again_for_a_correction_is_of_the_time_it_was_paid(self):
+		"""The sale made again for a correction of its payments is written later than the table was freed, and paid before (its posting time is the first one's)."""
+		order = self.a_paid_order(["Ready"])
+		self.freed()
+		frappe.db.set_value("Sales Invoice", order, "modified", add_to_date(now_datetime(), minutes=5), update_modified=False)
+
+		self.a_paid_order(["Delivered"])
+
+		self.assertEqual(self.status_of_table(), "Cleaning")

@@ -49,6 +49,8 @@
 					<ul v-if="problems.length" data-flow-problems class="m-0 list-none space-y-1 rounded-[10px] border border-red-200 bg-red-50 px-4 py-3 text-[14px] text-red-700 dark:border-red-900 dark:bg-transparent dark:text-ds-danger">
 						<li v-for="problem in problems" :key="problem.text">{{ problem.text }}</li>
 					</ul>
+					<!-- What no station prepares, unless the flow drawn has a station for it, or prepares nothing itself (27.12.2026) -->
+					<StationlessDishes v-if="stationless.length" :dishes="stationless" :stations="screen.stations" :busy="busy" @give="giveDish" />
 
 					<div class="flex flex-wrap items-end gap-3">
 						<label class="block min-w-[220px] flex-1">
@@ -244,6 +246,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import NextStation from "@/components/restaurant/NextStation.vue";
 import OpenTabletDialog from "@/components/restaurant/OpenTabletDialog.vue";
+import StationlessDishes from "@/components/restaurant/StationlessDishes.vue";
 import StationSteps from "@/components/restaurant/StationSteps.vue";
 import { useToast } from "@/composables/useToast";
 import { useRestaurantStore } from "@/stores/restaurant";
@@ -299,6 +302,7 @@ const draft = ref(draftOf(null));
 const changed = computed(() => isChanged(draft.value, saved.value));
 const problem = computed(() => problemOf(draft.value));
 const problems = computed(() => screen.value.problems.filter((one) => one.flow === draft.value.name));
+const stationless = computed(() => (draft.value.stations.length && !draft.value.default_station ? screen.value.without_station || [] : []));
 
 const stationOf = (name) => screen.value.stations.find((station) => station.name === name) || { label: name, families: [], dishes: 0 };
 const passes = computed(() => screen.value.stations.filter((station) => station.type === "Pass" && station.active));
@@ -410,6 +414,9 @@ async function addStation() {
 }
 async function setActive(station) {
 	if (await ask("set_service_flow_station", { name: station.name, active: station.active ? 0 : 1 }, __("The change was not saved."))) tellTheTill();
+}
+async function giveDish({ item, station }) {
+	if (await ask("give_service_flow_dish", { item, station }, __("The change was not saved."))) tellTheTill();
 }
 async function deleteStation(station) {
 	if (!window.confirm(__("Delete {0}? A station sales already used is put out of service instead.", [station.label]))) return;

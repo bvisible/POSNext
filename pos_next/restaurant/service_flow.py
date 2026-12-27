@@ -30,7 +30,8 @@ def restaurant_tills(restaurant):
 
 
 def read(restaurant=None):
-	"""The flows of the restaurant, its stations, its rooms, its counters and its tills, and what does not hold together."""
+	"""The flows of the restaurant, its stations, its rooms, its counters and its tills, what does not hold together, and the dishes of its cards that no
+	station prepares."""
 	restaurant = restaurant or scope.current_restaurant()
 	drawn = flows.load(restaurant)
 	held = {row["station"] for flow in drawn for row in flow["stations"]}
@@ -77,7 +78,57 @@ def read(restaurant=None):
 		"counters": direct_service.tables_of(restaurant),
 		"tills": restaurant_tills(restaurant),
 		"problems": problems(drawn, stations),
+		"without_station": without_station(restaurant, stations),
 	}
+
+
+def without_station(restaurant, stations):
+	"""The dishes on the restaurant's cards in service that no station in service prepares, as `[{"item", "label"}]`, in the order of the cards.
+
+	Such a dish is served as it is, with no ticket: right for a pack of gum, not for one whose family was never given to a station, which the
+	kitchen never sees (27.12.2026)."""
+	active = [station["name"] for station in stations if station["active"]]
+	cards = frappe.get_all(
+		"Restaurant Card",
+		filters={"is_active": 1},
+		or_filters=scope.restaurant_or_filters(restaurant),
+		order_by="creation asc, name asc",
+		pluck="name",
+	)
+	if not active or not cards:
+		return []
+	rows = frappe.get_all(
+		"Restaurant Card Item",
+		filters={"parent": ["in", cards], "item_type": "Item", "disabled": 0},
+		fields=["item", "parent"],
+		order_by="idx asc",
+	)
+	sold = list(dict.fromkeys(row.item for row in sorted(rows, key=lambda row: cards.index(row.parent)) if row.item))
+	articles = {
+		row.name: row
+		for row in frappe.get_all(
+			"Item", filters={"name": ["in", sold], "disabled": 0}, fields=["name", "item_name", "item_group"]
+		)
+	}
+	prepared = set(frappe.get_all("Preparation Station Item", filters={"parent": ["in", active]}, pluck="item"))
+	families = set(
+		frappe.get_all("Preparation Station Item Group", filters={"parent": ["in", active]}, pluck="item_group")
+	)
+	return [
+		{"item": name, "label": articles[name].item_name or name}
+		for name in sold
+		if name in articles and name not in prepared and articles[name].item_group not in families
+	]
+
+
+def give_dish(item, station):
+	"""Have a station prepare an article: it joins the station's own list, after those it holds; nothing of the article changes. Returns the screen
+	read again."""
+	doc = frappe.get_doc("Preparation Station", station)
+	if all(row.item != item for row in doc.items):
+		doc.append("items", {"item": item})
+		doc.save()
+	return read(doc.restaurant)
 
 
 def _shape(flow):

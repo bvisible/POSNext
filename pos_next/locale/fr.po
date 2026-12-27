@@ -35955,3 +35955,21 @@ msgstr "Cet article est utilisé par le système. Il ne peut pas être modifié 
 #, python-brace-format
 msgid "Billed on invoice {0}: it is paid on that invoice, not at the till."
 msgstr "Facturé sur la facture {0} : le paiement se fait sur cette facture, pas à la caisse."
+
+#: POS/src/components/restaurant/StationlessDishes.vue
+#, python-brace-format
+msgid "On the card, no station prepares: {0}"
+msgstr "Sur la carte, aucun poste ne prépare : {0}"
+
+#: POS/src/components/restaurant/StationlessDishes.vue
+msgid "Give them a station"
+msgstr "Attribuer un poste"
+
+#: POS/src/components/restaurant/StationlessDishes.vue
+#, python-brace-format
+msgid "The station of {0}"
+msgstr "Le poste de {0}"
+
+#: pos_next/api/service_flow.py
+msgid "Pick a station."
+msgstr "Choisissez un poste."
