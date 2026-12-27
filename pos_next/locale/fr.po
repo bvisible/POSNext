@@ -36342,3 +36342,104 @@ msgstr "Votre code de vérification"
 #, python-brace-format
 msgid "Your verification code for {0} is:"
 msgstr "Votre code de vérification pour {0} est :"
+#: POS/src/utils/printerTrouble.js
+msgid "Printer cover open"
+msgstr "Capot ouvert"
+
+#: POS/src/utils/printerTrouble.js
+msgid "No more paper"
+msgstr "Plus de papier"
+
+#: POS/src/utils/printerTrouble.js
+msgid "Drawer unplugged"
+msgstr "Tiroir débranché"
+
+#: POS/src/utils/printerTrouble.js
+msgid "Little paper left"
+msgstr "Presque plus de papier"
+
+#: POS/src/utils/printerTrouble.js
+#, python-brace-format
+msgid "The cash drawer is no longer plugged into the printer {0}"
+msgstr "Le tiroir-caisse n'est plus branché sur {0}"
+
+#: POS/src/utils/printerTrouble.js
+msgid "Look at its cable, behind the printer. Until then, open it with its key."
+msgstr "Vérifiez son câble, à l'arrière de l'imprimante. D'ici là, ouvrez-le avec sa clé."
+
+#: POS/src/utils/printerTrouble.js
+#, python-brace-format
+msgid "Little paper left in the printer {0}"
+msgstr "Presque plus de papier dans l'imprimante {0}"
+
+#: POS/src/utils/printerTrouble.js
+msgid "Keep a new roll at hand."
+msgstr "Gardez un rouleau neuf à portée de main."
+
+#: POS/src/utils/printerTrouble.js
+#, python-brace-format
+msgid "The printer {0} does not answer"
+msgstr "L'imprimante {0} ne répond pas"
+
+#: POS/src/utils/printerTrouble.js
+msgid "See that it is switched on, and that its network cable is plugged in."
+msgstr "Vérifiez qu'elle est allumée et que son câble réseau est branché."
+
+#: POS/src/utils/printerTrouble.js
+#, python-brace-format
+msgid "The cover of the printer {0} is open"
+msgstr "Le capot de l'imprimante {0} est ouvert"
+
+#: POS/src/utils/printerTrouble.js
+msgid "Shut it."
+msgstr "Refermez-le."
+
+#: POS/src/utils/printerTrouble.js
+#, python-brace-format
+msgid "No more paper in the printer {0}"
+msgstr "Plus de papier dans l'imprimante {0}"
+
+#: POS/src/utils/printerTrouble.js
+msgid "Put a new roll in."
+msgstr "Mettez un rouleau neuf."
+
+#: POS/src/utils/printerTrouble.js
+#, python-brace-format
+msgid "The receipts of the last {0} minutes come out by themselves."
+msgstr "Les tickets des {0} dernières minutes sortent tout seuls."
+
+#: POS/src/utils/printerTrouble.js
+msgid "What waits comes out by itself."
+msgstr "Les tickets en attente sortent tout seuls."
+
+#: POS/src/utils/printerTrouble.js
+msgid "Until then the cash drawer stays shut: open it with its key."
+msgstr "D'ici là, le tiroir reste fermé : ouvrez-le avec sa clé."
+
+#: POS/src/utils/printerTrouble.js
+#, python-brace-format
+msgid "Printer cover open: the ticket will come out once it is shut ({0} min)"
+msgstr "Capot ouvert : le ticket sortira dès qu'il sera refermé ({0} min)"
+
+#: POS/src/utils/printerTrouble.js
+#, python-brace-format
+msgid "No more paper: the ticket will come out once the roll is changed ({0} min)"
+msgstr "Plus de papier : le ticket sortira dès que le rouleau sera remplacé ({0} min)"
+
+#: POS/src/utils/printerTrouble.js
+msgid "The drawer is unplugged: open it with its key."
+msgstr "Le tiroir est débranché : ouvrez-le avec sa clé."
+
+#: POS/src/utils/printerTrouble.js
+msgid "The drawer stays shut: open it with its key."
+msgstr "Le tiroir reste fermé : ouvrez-le avec sa clé."
+
+#: POS/src/components/settings/CloudPrntTillSettings.vue
+#, python-brace-format
+msgid "No cash drawer is plugged into {0}"
+msgstr "Aucun tiroir-caisse n'est branché sur {0}"
+
+#: POS/src/pages/POSSale.vue
+#, python-brace-format
+msgid "Invoice {0} created"
+msgstr "Facture {0} créée"

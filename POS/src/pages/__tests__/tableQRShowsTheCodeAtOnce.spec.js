@@ -33,6 +33,8 @@ vi.mock("@/composables/useToast", () => ({ useToast: () => ({ showError }) }))
 // jsdom has no canvas: the library that draws the code is replaced by a spy
 vi.mock("qrcode", () => ({ default: { toCanvas } }))
 // The Print button of the QR dialog reads the till's profile from this store (task 53): not what these specs are about
+// The dialog of a table's code reads what the till's printer lacks (27.12.2026)
+vi.mock("@/stores/cloudPrnt", () => ({ useCloudPrntStore: () => ({ receiptTrouble: null }) }))
 vi.mock("@/stores/posSettings", () => ({
 	usePOSSettingsStore: () => ({ settings: { pos_profile: "Restaurant till" } }),
 }))

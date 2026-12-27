@@ -15,6 +15,8 @@ const toCanvas = vi.hoisted(() => vi.fn(async () => {}))
 const toast = vi.hoisted(() => ({ showSuccess: vi.fn(), showError: vi.fn(), showInfo: vi.fn(), showWarning: vi.fn() }))
 
 vi.mock("qrcode", () => ({ default: { toCanvas } }))
+// The dialog of a table's code reads what the till's printer lacks (27.12.2026)
+vi.mock("@/stores/cloudPrnt", () => ({ useCloudPrntStore: () => ({ receiptTrouble: null }) }))
 vi.mock("@/stores/posSettings", () => ({
 	usePOSSettingsStore: () => ({ settings: { pos_profile: "Restaurant till" } }),
 }))

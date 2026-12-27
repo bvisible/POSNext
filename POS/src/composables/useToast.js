@@ -23,12 +23,13 @@ function clearToastTimer() {
 }
 
 export function useToast() {
-	function showToastNotification(title, message, type = "success") {
+	//// Neoffice — `stays`: how long, for what asks for a gesture and takes longer than 4 s to read (asked on 2026-12-27)
+	function showToastNotification(title, message, type = "success", stays = TOAST_DURATION) {
 		// Latest wins: replace whatever is showing and restart the timer
 		clearToastTimer();
 		currentToast.value = { title, message, type };
 		showToast.value = true;
-		toastTimer = setTimeout(hideToast, TOAST_DURATION);
+		toastTimer = setTimeout(hideToast, stays); //// Neoffice — see above
 	}
 
 	function showSuccess(message) {
@@ -41,8 +42,9 @@ export function useToast() {
 		showToastNotification(__("Error"), typeof message === "string" ? message.replace(LOST, inTheTillsWords) : message, "error");
 	}
 
-	function showWarning(message) {
-		showToastNotification(__("Warning"), message, "warning");
+	//// Neoffice — see showToastNotification
+	function showWarning(message, stays) {
+		showToastNotification(__("Warning"), message, "warning", stays);
 	}
 
 	function showInfo(message) {

@@ -13,6 +13,8 @@ import { useToast } from "@/composables/useToast";
 import { logger } from "@/utils/logger";
 //// Neoffice — « Table 5.2 · Dupont » on the bill of a group when the table has several (NeoResto lot 1, notes)
 import { tableLabel } from "@/utils/tableNotes";
+//// Neoffice — what a waiting ticket waits for (asked on 2026-12-27)
+import { nothingPrints, waitingFor } from "@/utils/printerTrouble";
 
 const log = logger.create("ProvisionalTicket");
 
@@ -180,20 +182,19 @@ async function printProvisionalTicketOnce({
 		return printFromTheBrowser(cartStore, shiftStore, printInBrowser);
 	}
 	const minutes = answer?.valid_minutes || 15;
-	if (answer?.printer_online === false) {
-		show("offline", offlineText(minutes));
-	} else {
-		show("printing", __("Printing…"));
-	}
+	showWhereItStands(answer, cloudPrntStore, minutes);
 	if (answer?.job_token) follow(answer.job_token, cloudPrntStore, minutes);
 	return "cloudprnt";
 }
 
-function offlineText(minutes) {
-	return __(
-		"Printer offline: the ticket will come out when it is back ({0} min)",
-		[minutes],
-	);
+/**
+ * On its way, or held: by a printer the server says is offline, or by one without paper or whose cover is open. That one goes on answering, and the button said « Printing… » for a minute, then
+ * nothing (asked on 2026-12-27; what it lacks is read by stores/cloudPrnt.js).
+ */
+function showWhereItStands(status, cloudPrntStore, minutes) {
+	const lacks = status?.printer_online === false ? "off" : cloudPrntStore.receiptTrouble;
+	if (nothingPrints(lacks)) show("offline", waitingFor(lacks, minutes));
+	else show("printing", __("Printing…"));
 }
 
 /**
@@ -223,8 +224,7 @@ async function follow(job, cloudPrntStore, minutes) {
 			useToast().showError(text);
 			return;
 		}
-		if (status?.printer_online === false) show("offline", offlineText(minutes));
-		else show("printing", __("Printing…"));
+		showWhereItStands(status, cloudPrntStore, minutes);
 	}
 	if (mine === following) showFor(ticketState.phase, ticketState.text);
 }

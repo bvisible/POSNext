@@ -34,6 +34,19 @@ describe("useToast", () => {
 		expect(toast.toastNotification.value.message).toBe("second");
 	});
 
+	//// Neoffice — « No more paper […] open the drawer with its key » was gone before it was read (27.12.2026)
+	it("keeps a warning that asks for a gesture as long as it is told to, and the next one no longer than usual", () => {
+		const toast = useToast();
+		toast.showWarning("No more paper", 10000);
+		vi.advanceTimersByTime(9000);
+		expect(toast.showToast.value).toBe(true);
+		vi.advanceTimersByTime(1500);
+		expect(toast.showToast.value).toBe(false);
+		toast.showWarning("Offer removed");
+		vi.advanceTimersByTime(4500);
+		expect(toast.showToast.value).toBe(false);
+	});
+
 	it("titles warnings as a notice, not a validation error", () => {
 		const toast = useToast();
 		toast.showWarning("Offer removed");
