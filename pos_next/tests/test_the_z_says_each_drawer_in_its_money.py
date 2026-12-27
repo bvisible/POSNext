@@ -162,9 +162,14 @@ class TestTheZSaysEachDrawerInItsMoney(TillPaidInAnotherCurrency):
 		)
 		at = get_datetime(closing.period_end_date)
 		for change in changes:
-			moved = {0.95: add_to_date(at, seconds=-1), 0.97: add_to_date(at, hours=1)}.get(flt(change.rate))
-			if moved:
-				frappe.db.set_value("POS Till Currency Rate", change.name, "valid_from", moved)
+			# Each rate has its moment, the first one before the opening: a quick machine plays the whole day within the second,
+			# and that rate then came after the one that replaces it.
+			moved = {
+				0.93: add_to_date(at, hours=-4),
+				0.95: add_to_date(at, seconds=-1),
+				0.97: add_to_date(at, hours=1),
+			}[flt(change.rate)]
+			frappe.db.set_value("POS Till Currency Rate", change.name, "valid_from", moved)
 		frappe.db.set_value("POS Opening Shift", shift.name, "period_start_date", add_to_date(at, hours=-3))
 
 		rows = self.said(self.section(eod_report.build_ticket_report(closing), _("Cash Withdrawal")))
