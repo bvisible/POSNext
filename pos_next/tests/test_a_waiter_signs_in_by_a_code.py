@@ -65,6 +65,9 @@ class Waiters(Tablets):
 
 	def setUp(self):
 		super().setUp()
+		# Frappe 16 writes the Activity Log of a sign-out with the request's address; a test outside a request has none
+		if not getattr(frappe.local, "request_ip", None):
+			frappe.local.request_ip = "127.0.0.1"
 		for role, desk in ((LEDGERS, 1), (OWN_FILE, 1)):
 			if not frappe.db.exists("Role", role):
 				self.insert("Role", role_name=role, desk_access=desk)
