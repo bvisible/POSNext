@@ -301,6 +301,8 @@ class TestTheTillTakesTheAppointmentsOfAReservationApp(FrappeTestCase):
 				"cancel_refund",
 				# past the notice the business asks of a customer (27.12.2026)
 				"late",
+				# the card that vouches for the appointment, and what each gesture charges to it (28.12.2026)
+				"card",
 				"state",
 				"invoice",
 				# the invoice its return was billed on from its booking, still to pay (26.12.2026)
