@@ -3988,7 +3988,8 @@ function getLineBreakdownView(item) {
 	) {
 		return null;
 	}
-	return { ...view, label: lineSourceLabel(view.source) };
+	//// Neoffice — a line held at the price announced at booking says so in full just above (savingSource): not twice on one line (28.12.2026)
+	return { ...view, label: view.source === LINE_SOURCE.ANNOUNCED ? "" : lineSourceLabel(view.source) };
 }
 
 /** F&F reason note, only while the customer is in the program. */
@@ -4032,6 +4033,8 @@ const discountBreakdownRows = computed(() => {
 	);
 	push(LINE_SOURCE.COUPON, __("Coupon discount"), totals[LINE_SOURCE.COUPON], "text-purple-700");
 	push(LINE_SOURCE.MANUAL, __("Manual discount"), totals[LINE_SOURCE.MANUAL], "text-gray-600");
+	//// Neoffice — what the price announced at booking takes off, by its own name (28.12.2026)
+	push(LINE_SOURCE.ANNOUNCED, lineSourceLabel(LINE_SOURCE.ANNOUNCED), totals[LINE_SOURCE.ANNOUNCED], "text-gray-600");
 	const header = Number.parseFloat(cartStore.additionalDiscount) || 0;
 	const coupon = cartStore.appliedCoupon;
 	push(

@@ -21,6 +21,8 @@
 
 import { COUPON_DISCOUNT_SOURCE, isCouponLine } from "@/utils/couponLines";
 import { getPrecision, roundTo } from "@/utils/currency";
+//// Neoffice — a line held at the price announced at booking (lineDiscountSource)
+import { isHeldAtTheAnnouncedPrice } from "@/utils/announcedPrice";
 //// Neoffice — an offer at a fixed price: its answer is a price (mergeServerLine)
 import { takeTheServersFixedPrice } from "./fixedOfferPrice";
 
@@ -97,6 +99,8 @@ export const LINE_SOURCE = Object.freeze({
 	PROMOTION: "promotion",
 	COUPON: "coupon",
 	MANUAL: "manual",
+	//// Neoffice — the price announced at booking makes the line's price (28.12.2026)
+	ANNOUNCED: "announced",
 	FREE: "free",
 	NONE: "none",
 });
@@ -490,6 +494,9 @@ export function lineDiscountSource(item) {
 	if (num(item.discount_amount) <= 0 && num(item.discount_percentage) <= 0)
 		return LINE_SOURCE.NONE;
 	if (source === "coupon" || item.posnext_coupon_code) return LINE_SOURCE.COUPON;
+	//// Neoffice — held at the price announced at booking: neither a discount the cashier typed nor the offer of today, which leaves the line dearer (28.12.2026, the line said « Manual discount »,
+	//// or « Promo 20% » to somebody with 10 % of her own). What the shop takes off on top of it stays a promotion.
+	if (isHeldAtTheAnnouncedPrice(item) && num(item.shop_discount) <= 0) return LINE_SOURCE.ANNOUNCED;
 	if (PROMOTION_DISCOUNT_SOURCES.has(source) || hasPricingRules(item.pricing_rules)) {
 		return LINE_SOURCE.PROMOTION;
 	}
@@ -508,6 +515,9 @@ export function lineSourceLabel(source) {
 			return t("Coupon");
 		case LINE_SOURCE.MANUAL:
 			return t("Manual discount");
+		//// Neoffice — see lineDiscountSource
+		case LINE_SOURCE.ANNOUNCED:
+			return t("Price announced at booking");
 		case LINE_SOURCE.FREE:
 			return t("Free item offer");
 		default:
@@ -550,6 +560,8 @@ export function discountTotalsBySource(items) {
 		[LINE_SOURCE.PROMOTION]: 0,
 		[LINE_SOURCE.COUPON]: 0,
 		[LINE_SOURCE.MANUAL]: 0,
+		//// Neoffice — see lineDiscountSource
+		[LINE_SOURCE.ANNOUNCED]: 0,
 		[LINE_SOURCE.FREE]: 0,
 	};
 	for (const item of items || []) {

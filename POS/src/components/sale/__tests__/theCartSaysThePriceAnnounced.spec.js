@@ -86,6 +86,26 @@ describe("the cart and the price announced at booking", () => {
 		expect(saving.element.children[1].textContent.trim()).toBe("Price announced at booking")
 	})
 
+	it.each([
+		["with nothing of her own, never a discount the cashier would have typed", held({ pricing_rules: [], _held: { left: { discount_percentage: 0, discount_amount: 0 }, percentage: 20 } })],
+		["with an offer of her own that leaves it dearer, never that offer", held()],
+	])("names no other discount: %s", (_case, item) => {
+		const wrapper = cart([item], [applied("HERS")])
+
+		expect(wrapper.text()).not.toMatch(/Manual discount|Promo/)
+		expect(wrapper.get("[data-testid='line-price-breakdown']").text().replace(/\s+/g, " ")).toMatch(/^\D*50\.00 *− *\D*10\.00 *= *\D*40\.00$/)
+		expect(wrapper.findAll("[data-testid='discount-breakdown-row']").map((row) => row.text())).toEqual([expect.stringMatching(/^Price announced at booking.*10\.00$/)])
+	})
+
+	it("still names the offer that makes the price, and what the shop takes off on top of the price announced", () => {
+		const said = (item) => cart([item], [applied("HERS")]).findAll("[data-testid='discount-breakdown-row']").map((row) => row.text())
+
+		expect(said(byHerOffer())).toEqual([expect.stringMatching(/^Promotion discount/)])
+		expect(said(held({ discount_amount: 14, amount: 36, discount_percentage: 28, shop_discount: 4, _held: { left: { discount_percentage: 10, discount_amount: 0 }, percentage: 20, under_the_share: true } }))).toEqual([
+			expect.stringMatching(/^Promotion discount/),
+		])
+	})
+
 	it("counts no offer that leaves the line dearer", () => {
 		expect(offersButton(cart([held()], [applied("HERS")]))).toBe("Offers")
 		expect(offersButton(cart([byHerOffer()], [applied("HERS")]))).toBe("Offers1")
