@@ -36962,3 +36962,87 @@ msgstr "Connexion par code refusée"
 #, python-brace-format
 msgid "{0} signed in on a device with a code made by {1}"
 msgstr "Connexion de {0} sur un appareil avec un code créé par {1}"
+
+#: POS/src/pages/POSSale.vue
+msgid "See the closing again"
+msgstr "Revoir la clôture"
+
+#: POS/src/components/ClosingPaper.vue
+msgid "The Z"
+msgstr "Le Z"
+
+#: POS/src/components/ClosingPaper.vue
+msgid "As many times as it takes, as long as this page is open."
+msgstr "Autant de fois qu’il faut, tant que cette page reste ouverte."
+
+#: POS/src/components/ClosingPaper.vue
+msgid "Printed at {0} on {1}. Nothing came out? Tap again."
+msgstr "Imprimé à {0} sur {1}. Rien n’est sorti ? Touchez encore."
+
+#: POS/src/components/ClosingPaper.vue
+msgid "Sent at {0} to {1}."
+msgstr "Envoyé à {0}, à {1}."
+
+#: POS/src/components/ClosingPaper.vue
+msgid "Opened as a PDF at {0}."
+msgstr "Ouvert en PDF à {0}."
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "The session is closed. Its figures could not be read."
+msgstr "La session est clôturée. Ses chiffres n’ont pas pu être lus."
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "gap {0}"
+msgstr "écart {0}"
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "And now?"
+msgstr "Et maintenant ?"
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "Closed too early?"
+msgstr "Clôturée trop tôt ?"
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "Your session is closed"
+msgstr "Votre session est clôturée"
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "The till is closed"
+msgstr "La caisse est clôturée"
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "Closed on {0} at {1} by {2}"
+msgstr "Clôturée {0} à {1} par {2}"
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "Closed on {0} at {1}"
+msgstr "Clôturée {0} à {1}"
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "Cash to hand in"
+msgstr "Espèces à remettre"
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "to the main till"
+msgstr "à la caisse principale"
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "Sign out now"
+msgstr "Se déconnecter"
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "the day is over"
+msgstr "la journée est terminée"
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "Open a session"
+msgstr "Ouvrir une session"
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "nothing to count: one tap"
+msgstr "rien à compter : une touche"
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "another service begins"
+msgstr "un autre service commence"

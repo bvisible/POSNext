@@ -355,6 +355,8 @@ doc_events = {
 			"pos_next.restaurant.figures.figures_changed",
 			# //// Neoffice — the dishes renamed during the service take their new name for a reference once no till is open (asked on 23.12.2026)
 			"pos_next.restaurant.item_references.after_a_session",
+			# //// Neoffice — the screens of its person are told at once, a pad closed from the main till first of all (28.12.2026)
+			"pos_next.api.closed_session.tell_its_person",
 		],
 	},
 	# //// Neoffice — added entry (no upstream equivalent): the restaurant's overview counts the sessions open and the bookings of the day, and is told

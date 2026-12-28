@@ -35379,3 +35379,87 @@ msgstr ""
 #, python-brace-format
 msgid "Runner — {0}"
 msgstr ""
+
+#: POS/src/pages/POSSale.vue
+msgid "See the closing again"
+msgstr ""
+
+#: POS/src/components/ClosingPaper.vue
+msgid "The Z"
+msgstr ""
+
+#: POS/src/components/ClosingPaper.vue
+msgid "As many times as it takes, as long as this page is open."
+msgstr ""
+
+#: POS/src/components/ClosingPaper.vue
+msgid "Printed at {0} on {1}. Nothing came out? Tap again."
+msgstr ""
+
+#: POS/src/components/ClosingPaper.vue
+msgid "Sent at {0} to {1}."
+msgstr ""
+
+#: POS/src/components/ClosingPaper.vue
+msgid "Opened as a PDF at {0}."
+msgstr ""
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "The session is closed. Its figures could not be read."
+msgstr ""
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "gap {0}"
+msgstr ""
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "And now?"
+msgstr ""
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "Closed too early?"
+msgstr ""
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "Your session is closed"
+msgstr ""
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "The till is closed"
+msgstr ""
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "Closed on {0} at {1} by {2}"
+msgstr ""
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "Closed on {0} at {1}"
+msgstr ""
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "Cash to hand in"
+msgstr ""
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "to the main till"
+msgstr ""
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "Sign out now"
+msgstr ""
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "the day is over"
+msgstr ""
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "Open a session"
+msgstr ""
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "nothing to count: one tap"
+msgstr ""
+
+#: POS/src/components/SessionEndDrawer.vue
+msgid "another service begins"
+msgstr ""

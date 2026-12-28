@@ -26,6 +26,7 @@
 			<svg
 				viewBox="0 0 120 74"
 				class="mb-2 hidden h-20 w-full rounded bg-gray-100 sm:block"
+				:class="plainWhenShort ? '[@media(max-height:800px)]:!hidden' : ''"
 				aria-hidden="true"
 			>
 				<g
@@ -56,6 +57,8 @@
 defineProps({
 	modelValue: { type: Boolean, default: false },
 	disabled: { type: Boolean, default: false },
+	// In a page that must hold on a tablet: the words alone where the screen is short (28.12.2026)
+	plainWhenShort: { type: Boolean, default: false },
 });
 defineEmits(["update:modelValue"]);
 

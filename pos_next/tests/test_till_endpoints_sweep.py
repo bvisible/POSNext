@@ -28,6 +28,7 @@ from pos_next import realtime_events
 from pos_next.api import (
 	authorization,
 	cash_entry,
+	closed_session,
 	credit_sales,
 	customer_display,
 	customers,
@@ -366,6 +367,7 @@ class TestTillEndpointsSweep(FrappeTestCase):
 			# //// Neoffice — cleanup_old_drafts, get_invoice_for_return and search_invoices_for_return are gone: upstream v3.0.0 deleted them (the till called none of them), 12.12.2026
 			# The invoice history of the till (neoffice-maintenance#2082)
 			("get_invoices", lambda: invoices.get_invoices(PROFILE)),
+			("get_closed_session", lambda: closed_session.get_closed_session(fx.shift)),  # //// Neoffice — the end of a session (28.12.2026)
 			("get_tickets", lambda: ticket_history.get_tickets(PROFILE)),  # //// Neoffice — the search of the till's tickets (28.12.2026)
 			("get_tickets to return", lambda: ticket_history.get_tickets(PROFILE, to_return=1)),  # //// Neoffice — idem
 			("validate_cart_items", lambda: invoices.validate_cart_items("[]", PROFILE)),

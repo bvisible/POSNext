@@ -132,7 +132,6 @@ import {
 	EOD_TILL_PRINTER,
 	emailDefaultsArgsOf,
 	emailPaper,
-	getSavedEodPrinter,
 	pdfUrlOf,
 	printEODReport,
 	printXReport,
@@ -140,13 +139,9 @@ import {
 } from "../utils/printEod";
 import ZPaperChoice from "./ZPaperChoice.vue";
 import { call } from "@/utils/apiWrapper";
-import { useCloudPrntStore } from "@/stores/cloudPrnt";
-import { getSavedPrinterName } from "../utils/qzTray";
+import { useTicketPrinter } from "../composables/useTicketPrinter";
 
 const TILL = EOD_TILL_PRINTER;
-
-// The Star receipt printer of the till, when it has one: a ticket goes there.
-const tillPrinter = computed(() => useCloudPrntStore().receiptPrinter);
 
 const props = defineProps({
 	modelValue: { type: Boolean, required: true },
@@ -169,14 +164,11 @@ const isX = computed(
 // An X ticket and a recap have no QZ Tray printer (the server lays them out for the Star), and no later: the shift is still open
 const noReport = computed(() => isX.value || isRecap.value);
 //// Neoffice — the receipt printer a ticket goes to, with no list to pick from (20.12.2026): the till's own Star one, or, for the end-of-day
-//// report only, the QZ Tray printer saved on this device (the POS settings, or one picked in this dialog before). None: no ticket from here.
-const ticketPrinter = computed(() => {
-	if (tillPrinter.value) return { value: TILL, label: tillPrinter.value.label };
-	if (noReport.value) return null;
-	const picked = getSavedEodPrinter();
-	const name = getSavedPrinterName() || (picked && !picked.startsWith("__") ? picked : "");
-	return name ? { value: name, label: name } : null;
-});
+//// report only, the QZ Tray printer saved on this device (useTicketPrinter.js). None: no ticket from here.
+const { ticketPrinter, readTillPrinter } = useTicketPrinter(
+	() => props.posProfile || props.recap?.posProfile || "",
+	() => noReport.value
+);
 //// Neoffice — the Z with the list of its tickets (22.12.2026): asked for each time, the sheet alone being what is printed every evening. The
 //// list is laid out by the server, for the till's own printer: a QZ Tray one prints a format of the browser's and has only the sheet.
 const withTickets = ref(false);
@@ -246,15 +238,8 @@ function pickWay(way) {
 	wayPicked = true;
 	outputWay.value = way;
 }
-async function readTillPrinter() {
-	const profile = props.posProfile || props.recap?.posProfile || "";
-	const store = useCloudPrntStore();
-	if (!profile || store.receiptPrinter) return;
-	try {
-		await store.load(profile);
-	} catch {
-		return;
-	}
+async function offerTheTicket() {
+	await readTillPrinter();
 	if (props.modelValue && !wayPicked && ticketPrinter.value) outputWay.value = "print";
 }
 watch(
@@ -269,7 +254,7 @@ watch(
 		wayPicked = false;
 		withTickets.value = false;
 		loadEmailDefaults();
-		readTillPrinter();
+		offerTheTicket();
 	},
 	{ immediate: true }
 );
