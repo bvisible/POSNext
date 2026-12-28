@@ -478,6 +478,8 @@ doc_events = {
 		"on_trash": [
 			"pos_next.restaurant.portions.invoice_changed",
 			"pos_next.api.kitchen_events.void_on_trash",
+			# //// Neoffice — the cart of a deleted draft no longer names it: Frappe gives the number to the next sale (28.12.2026)
+			"pos_next.api.sales_invoice_hooks.forget_a_deleted_draft",
 		],
 		# //// Neoffice — everything booked on submit except the stock event and upstream's one-time
 		# //// offer record (v2.0.0, last line) is ours: ERPNext's

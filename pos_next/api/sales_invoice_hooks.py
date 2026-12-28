@@ -268,6 +268,19 @@ def release_one_time_offer_usage(doc, method=None):
 	frappe.db.delete("One Time Customer Offer Usage", {"sales_invoice": doc.name})
 
 
+# //// Neoffice — added (no upstream equivalent), 28.12.2026. The till keeps the draft of each cart in a row of its sync table, and upstream leaves the row
+# //// behind when the draft is deleted. Frappe gives a deleted last number to the next invoice, so the old row then named somebody else's sale: that draft could
+# //// not be deleted any more (an appointment paid without the network stayed « to collect », its draft beside its sale), and the old cart, asked again, was
+# //// given it as its own. Remove once upstream clears the row itself.
+def forget_a_deleted_draft(doc, method=None):
+	"""`Sales Invoice.on_trash`, before Frappe looks for links: no cart names a draft that goes. The row of a booked sale is left as it is."""
+	if cint(doc.docstatus) != 0:
+		return
+	# Read first, written by name: an update that looks for its rows would lock the whole table under the other tills
+	for row in frappe.get_all("Offline Invoice Sync", filters={"sales_invoice": doc.name}, pluck="name"):
+		frappe.db.set_value("Offline Invoice Sync", row, "sales_invoice", "", update_modified=False)
+
+
 def before_cancel(doc, method=None):
 	"""
 	Before Cancel hook for Sales Invoice.
