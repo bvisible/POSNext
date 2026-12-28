@@ -59,11 +59,11 @@ def create_pairing_code(screen, station: str | None = None, restaurant=None):
 
 
 def _make_a_token(restaurant: str, screen: str, station: str | None = None, **what_it_opens) -> dict:
-	"""A new token of the caller for a screen of the restaurant, in the place of the one he made before and nobody used: its address and
-	how long it lives. The token is in the address alone; its hash is what the site keeps."""
-	devices.retire_tokens(frappe.session.user, restaurant, screen, station)
+	"""A new token of the caller for a screen or a person of the restaurant, in the place of the one he made before for the same and nobody
+	used: its address, how long it lives, and the name it is withdrawn by. The token is in the address alone; its hash is what the site keeps."""
+	devices.retire_tokens(frappe.session.user, restaurant, screen, station, what_it_opens.get("staff_user"))
 	token = devices.new_token()
-	frappe.get_doc(
+	pairing = frappe.get_doc(
 		{
 			"doctype": devices.PAIRING,
 			"token_hash": devices.token_hash(token),
@@ -79,6 +79,7 @@ def _make_a_token(restaurant: str, screen: str, station: str | None = None, **wh
 		"url": f"{get_url('/pos/pair')}#{token}",
 		"expires_in": devices.TOKEN_LIFETIME,
 		"restaurant": restaurant,
+		"code": pairing.name,
 	}
 
 
@@ -88,7 +89,8 @@ def create_staff_code(user: str, restaurant=None):
 	"""A one-time token that signs a waiter of the restaurant in on the phone or the tablet that scans it.
 
 	The token and its life are a tablet's; whom it may be made for is staff_codes.why_not's, asked again when it is scanned. The code this
-	maker showed before, for whomever it was, stops opening anything: the till shows one at a time.
+	maker made before for the same person stops opening anything. One made for somebody else goes on: the phones of a team are opened one
+	after the other, sometimes from two tills signed in with one account, and each window withdraws its own when it closes.
 	"""
 	restaurant = _restaurant_to_set_up(restaurant)
 	require_neoresto()
@@ -216,10 +218,18 @@ def disconnect_device(device: str | None):
 
 
 @frappe.whitelist(methods=["POST"])
-def retire_pairing_codes(restaurant=None):
-	"""The tokens the caller made for the restaurant and nobody used stop opening anything (the till's dialog closed)."""
+def retire_pairing_codes(restaurant=None, codes: list | str | None = None):
+	"""The tokens the caller made for the restaurant and nobody used stop opening anything: those the till's window made, by the names it
+	was given with them, now that it closes; or all of them when it names none."""
 	restaurant = _restaurant_to_set_up(restaurant)
-	devices.retire_tokens(frappe.session.user, restaurant)
+	if codes is not None:
+		try:
+			codes = frappe.parse_json(codes)
+		except ValueError:
+			codes = None
+		if not isinstance(codes, list) or not all(isinstance(name, str) for name in codes):
+			frappe.throw(_("Not permitted"))
+	devices.retire_tokens(frappe.session.user, restaurant, names=codes)
 	return {"retired": True}
 
 
@@ -236,12 +246,13 @@ def get_staff(restaurant=None):
 def disconnect_staff(user: str, restaurant=None):
 	"""Sign a waiter out of every device he is signed in on (a phone that is lost). He comes back with a new code or his password.
 
-	A manager's sessions are not ended from here, nor those of anybody who is not on the list of the restaurant's tills.
+	Every device is every one: the computer he works at in the office too. So the sessions of a manager are not ended from here, nor of
+	somebody who has more rights than the caller, nor of anybody who is not on the list of the restaurant's tills.
 	"""
 	restaurant = _restaurant_to_set_up(restaurant)
 	if not isinstance(user, str) or not user:
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	reason = staff_codes.why_not(user, frappe.session.user, restaurant)
-	if reason in (staff_codes.NOT_LISTED, staff_codes.MANAGER):
+	if reason in staff_codes.NONE_OF_THEIR_BUSINESS:
 		staff_codes.refuse(reason, user, frappe.session.user)
 	return {"ended_sessions": staff_codes.sign_out_everywhere(user, frappe.session.user)}

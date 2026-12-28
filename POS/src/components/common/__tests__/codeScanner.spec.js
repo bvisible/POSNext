@@ -76,6 +76,19 @@ describe("the scanner of the till's code", () => {
 		expect(wrapper.emitted("opened")).toHaveLength(1)
 	})
 
+	it.each([
+		["a reason of its own: the hours of the account", { state: "failed", message: "Login not allowed at this time" }, "Login not allowed at this time"],
+		["too many attempts", { state: "busy", message: "" }, "Wait a few minutes, then scan a new code shown at the till."],
+	])("does not send again, every two seconds, a code the site answered no to: %s", async (_why, answer, words) => {
+		handOver.mockResolvedValue(answer)
+		await open()
+		await read(code("a"))
+		await read(code("a"))
+		await read(code("a"))
+		expect(handOver).toHaveBeenCalledTimes(1)
+		expect(said()).toBe(words)
+	})
+
 	it("tries the same code again after a cut: the site never saw it", async () => {
 		handOver.mockResolvedValueOnce({ state: "failed", message: "" })
 		await open()

@@ -229,22 +229,49 @@ class TestMakingACodeForAWaiter(Waiters):
 		with as_user(MANAGER), self.assertRaisesRegex(frappe.ValidationError, "not on the list"):
 			call(CREATE_FOR, user=OUTSIDER, restaurant=self.bistro)
 
-	def test_a_new_code_retires_the_one_the_till_showed_before(self):
+	def test_a_new_code_retires_the_one_made_before_for_the_same_person(self):
 		first = self.code()
+		# The phones of a team are opened one after the other, sometimes from two tills signed in with one account: a code for one never
+		# puts out the code another is scanning
+		colleagues = self.code(user=COLLEAGUE)
 		grill = self.token(station=self.grill)
-		colleagues = self.code(maker=ADMIN)
-		second = self.code(user=COLLEAGUE)
+		by_somebody_else = self.code(maker=ADMIN)
+		second = self.code()
 		with self.browser():
 			self.assert_refused_token(first)
-		for still_valid in (second, colleagues, grill):
+		for still_valid in (second, colleagues, by_somebody_else, grill):
 			self.opened(still_valid)
 
-	def test_closing_the_window_retires_it(self):
-		token = self.code()
+	def test_closing_the_window_retires_the_codes_it_made_and_no_other(self):
+		def made(maker, user):
+			with as_user(maker):
+				answer = call(CREATE_FOR, user=user, restaurant=self.bistro)
+			return answer["code"], token_of(answer["url"])
+
+		(here, token), (theirs, other_makers) = made(MANAGER, WAITER), made(ADMIN, COLLEAGUE)
+		# The same account at another till, whose window stays open
+		other_tills = self.token(station=self.grill)
+		with as_user(MANAGER):
+			# Naming a code somebody else made does nothing to it
+			call(RETIRE, restaurant=self.bistro, codes=json.dumps([here, theirs]))
+		with self.browser():
+			self.assert_refused_token(token)
+		for still_valid in (other_makers, other_tills):
+			self.opened(still_valid)
+
+	def test_a_window_that_names_no_code_retires_all_its_maker_made(self):
+		token, grill = self.code(), self.token(station=self.grill)
+		for nonsense in ({"name": ["!=", ""]}, [["!=", ""]], "x"):
+			with self.subTest(codes=nonsense), as_user(MANAGER), self.assertRaises((frappe.ValidationError, TypeError)):
+				call(RETIRE, restaurant=self.bistro, codes=nonsense)
+		with as_user(MANAGER):
+			call(RETIRE, restaurant=self.bistro, codes=[])
+		self.assertGreater(frappe.db.get_value(PAIRING, self.pairing_of(token), "expires_at"), now_datetime())
 		with as_user(MANAGER):
 			call(RETIRE, restaurant=self.bistro)
 		with self.browser():
 			self.assert_refused_token(token)
+			self.assert_refused_token(grill)
 
 	def test_where_neoresto_is_off_nothing_is_made(self):
 		token = self.code()
@@ -408,9 +435,11 @@ class TestThePeopleOfARestaurant(Waiters):
 			"update `tabSessions` set lastupdate = %s where sid = %s", (add_to_date(now_datetime(), days=-60), old)
 		)
 		self.assertEqual(self.staff()[WAITER]["sessions"], 1)
-		# What a manager has open is not the till's to say
-		self.a_session_of(MANAGER)
-		self.assertFalse(self.staff()[MANAGER]["sessions"])
+		# What a manager has open is not the till's to say, nor what somebody with more rights than who looks has
+		for user in (MANAGER, BOOKKEEPER):
+			self.a_session_of(user)
+			self.assertFalse(self.staff()[user]["sessions"], user)
+			self.assertIsNone(self.staff()[user]["last_seen"], user)
 
 	def test_the_till_learns_that_a_code_was_used(self):
 		# The till waits for it: how many devices he is signed in on may stay the same (an account that opens one device at a time)
@@ -445,8 +474,8 @@ class TestThePeopleOfARestaurant(Waiters):
 		self.opened(self.code())
 		self.assertEqual(len(self.sessions_of(WAITER)), 1)
 
-	def test_nobody_signs_a_manager_or_a_stranger_out(self):
-		for user in (MANAGER, TILL_MANAGER, OUTSIDER, BAR_WAITER, "Administrator"):
+	def test_nobody_signs_out_a_manager_a_stranger_or_somebody_with_more_rights(self):
+		for user in (MANAGER, TILL_MANAGER, OUTSIDER, BAR_WAITER, BOOKKEEPER, "Administrator"):
 			sid = self.a_session_of(user)
 			with self.subTest(user=user), as_user(MANAGER), self.assertRaises(frappe.ValidationError):
 				call(DISCONNECT_STAFF, user=user, restaurant=self.bistro)

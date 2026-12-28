@@ -10,6 +10,10 @@
  * 5. Register router and mount app
  */
 
+//// Neoffice — first of all, before anything imported below asks the site for something: an answer that came after a sign-in put the session of before back, and a phone that opened a code of the till was
+//// signed out (28.12.2026). It stays the first import.
+import "./utils/makeWayForSignIns";
+
 import { createPinia } from "pinia";
 import { createApp } from "vue";
 

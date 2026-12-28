@@ -42,7 +42,7 @@ const video = ref(null)
 const camera = ref("starting")
 const wrong = ref("")
 const busy = ref(false)
-// The site judged them: sent again they would only count against this address
+// The site said no to them: read again every two seconds, they are not sent again (the refused ones count against this address)
 const judged = new Set()
 let reader = null
 let left = false
@@ -85,7 +85,8 @@ async function take(text) {
 		stop()
 		return emit("opened", found)
 	}
-	if (found.state === "refused") judged.add(token)
+	// Only a site that said nothing may say yes the next time: a cut, a restart
+	if (found.state !== "failed" || found.message) judged.add(token)
 	if (found.state === "busy") wrong.value = __("Wait a few minutes, then scan a new code shown at the till.")
 	else wrong.value = found.message || (found.state === "refused" ? __("This code has expired or was already used. Ask for a new one at the till.") : __("Check the connection, then scan the code again."))
 }

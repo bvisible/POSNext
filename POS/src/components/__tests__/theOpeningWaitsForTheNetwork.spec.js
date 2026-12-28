@@ -1,6 +1,8 @@
 //// Neoffice — the opening of the till without a network says that it waits for it, and goes on by itself when it is back (asked on 24.12.2026). It said « No POS Profiles available. Please contact
 //// your administrator. », and stayed there once the network was back.
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
@@ -120,5 +122,25 @@ describe("the opening of the till without a network", () => {
 		await open();
 		expect(wrapper.text()).toContain("No POS Profiles available. Please contact your administrator.");
 		expect(wrapper.find("[data-test=opening-offline]").exists()).toBe(false);
+	});
+});
+
+//// Neoffice — 28.12.2026: « POS Profile: » and « Opened: » stayed in English, in the first window a waiter meets. The markup was written inside the phrase, where Vue reads it: the catalogue has no such phrase.
+describe("a session found open", () => {
+	it("says its till and since when, in phrases the catalogue has", async () => {
+		const catalogue = readFileSync(resolve(__dirname, "../../../../pos_next/locale/fr.po"), "utf8").replaceAll('"\n"', ""); // a long phrase goes on to the next line
+		const plain = globalThis.__;
+		const asked = new Set();
+		globalThis.__ = (phrase, args) => (asked.add(phrase), plain(phrase, args));
+		server.shift = { pos_profile: { name: "Bar" }, pos_opening_shift: { name: "POSA-1", period_start_date: "2026-12-28 18:38:00" } };
+		try {
+			await open();
+		} finally {
+			globalThis.__ = plain;
+		}
+		expect(wrapper.text()).toContain("Existing Shift Found");
+		expect(wrapper.text()).toContain("Till Bar");
+		expect(wrapper.text()).toContain("Session opened at 2026-12-28 18:38:00");
+		expect([...asked].filter((phrase) => !catalogue.includes(`"${phrase}"`))).toEqual([]);
 	});
 });

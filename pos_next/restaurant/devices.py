@@ -165,11 +165,28 @@ def _refuse() -> None:
 	frappe.throw(_("Not permitted"), frappe.PermissionError)
 
 
-def retire_tokens(owner: str, restaurant: str, screen: str | None = None, station: str | None = None) -> None:
-	"""Expire the tokens a maker made and nobody used yet: of one screen (a new token replaces them), or all of a
-	restaurant's (its dialog is closed)."""
+def retire_tokens(
+	owner: str,
+	restaurant: str,
+	screen: str | None = None,
+	station: str | None = None,
+	staff_user: str | None = None,
+	names: list[str] | None = None,
+) -> None:
+	"""Expire the tokens a maker made and nobody used yet: of one screen or one person (a new token replaces them), those named (the
+	window that made them is closed), or all of a restaurant's."""
+	if names is not None and not names:
+		return
 	now = now_datetime()
-	values = {"owner": owner, "restaurant": restaurant, "now": now, "screen": screen, "station": station}
+	values = {
+		"owner": owner,
+		"restaurant": restaurant,
+		"now": now,
+		"screen": screen,
+		"station": station,
+		"staff_user": staff_user or "",
+		"names": tuple(names or ()),
+	}
 	# Written in SQL: Frappe's "is not set" on a Datetime compares it with '', which an UPDATE refuses in strict mode
 	conditions = [
 		"owner = %(owner)s",
@@ -180,6 +197,9 @@ def retire_tokens(owner: str, restaurant: str, screen: str | None = None, statio
 	if screen:
 		conditions.append("screen = %(screen)s")
 		conditions.append("station = %(station)s" if station else "ifnull(station, '') = ''")
+		conditions.append("ifnull(staff_user, '') = %(staff_user)s")
+	if names:
+		conditions.append("name in %(names)s")
 	frappe.db.sql(
 		f"update `tab{PAIRING}` set expires_at = %(now)s where {' and '.join(conditions)}",  # nosemgrep
 		values,
