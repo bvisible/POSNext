@@ -1400,27 +1400,25 @@ class TestATabletSessionThroughTheRequestHandler(FrappeTestCase):
 		signed_in = dict(written(ping, {"sid": self.sids[self.portal]}))
 		visitor = dict(written(ping, {}))
 		ended = {**signed_in, "sid": frappe.generate_hash()}
-		self.assertEqual((of_the_session - set(signed_in), visitor["sid"]), (set(), "Guest"))
+		told = of_the_session.intersection(signed_in)
+		# Frappe 16 says nothing of a picture that nobody has
+		self.assertEqual((of_the_session - told - {"user_image"}, visitor["sid"]), (set(), "Guest"))
 		again_after = {"sid": signed_in["sid"]}  # only the cookie of the session outlives the browser
-		# The till's background script, and the page a code opens, where he signs in at once: on a phone whose session ended in the night, that page took his new one away
-		for path in ("/pos-sw.js", "/pos/pair", "/pos/pair/"):
-			for who, held in {"signed in": signed_in, "a visitor": visitor, "ended": ended, "nobody yet": {}, "started again": again_after}.items():
+		# The till's pages and its background script. In the morning, on a phone whose session ended in the night, a page answered late took his new session away
+		for path in ("/pos-sw.js", "/pos/pair", "/pos/pair/", "/pos", "/pos/kds"):
+			for who, held in {"signed in": signed_in, "a visitor": visitor, "ended": ended, "nobody yet": {}}.items():
 				with self.subTest(path=path, who=who):
 					self.assertEqual(names(path, held), set())
-		for path in ("/pos", "/pos/kds"):
-			with self.subTest(path=path):
-				self.assertEqual(names(path, signed_in), set())
-				self.assertEqual(names(path, visitor), set())
-				# A session that has ended is still taken away: the page knows from its cookies whether somebody is signed in
-				self.assertIn(("sid", ""), written(path, ended))
-				# A browser started again is told who is signed in: the page reads it there
-				again = dict(written(path, again_after))
-				self.assertEqual(of_the_session - set(again), {"sid"})
-				self.assertEqual(again["user_id"], signed_in["user_id"])
-		# Whatever the till asks goes on keeping its session, and the rest of the site is as it was
+			with self.subTest(path=path, who="started again"):
+				# The till's page says who is signed in to a browser started again: it is read there. A code's page and the script do not
+				read_there = path in ("/pos", "/pos/kds")
+				self.assertEqual(names(path, again_after), told - {"sid"} if read_there else set())
+		self.assertEqual(dict(written("/pos", again_after))["user_id"], signed_in["user_id"])
+		# Whatever the till asks goes on keeping its session, and takes away one that has ended. The rest of the site is as it was
 		for path in (ping, "/login"):
 			with self.subTest(path=path):
 				self.assertIn(("sid", "Guest"), written(path, visitor))
+				self.assertIn(("sid", ""), written(path, ended))
 		self.assertIn("sid", names(ping, signed_in))
 
 	def test_a_tablet_reads_the_csrf_token_of_its_own_session_and_nothing_more(self):
