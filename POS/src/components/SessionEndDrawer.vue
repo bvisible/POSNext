@@ -47,8 +47,8 @@
 					<span class="min-w-0 flex-1 basis-32 font-semibold">{{ person.name }}</span>
 					<span class="text-gray-600">{{ person.tickets === 1 ? __("1 ticket") : __("{0} tickets", [person.tickets]) }}</span>
 					<span class="w-24 text-end tabular-nums">{{ formatCurrency(person.sales) }}</span>
-					<span class="w-28 text-end tabular-nums" :class="person.difference ? 'font-semibold text-red-700' : 'text-green-800'">
-						{{ person.difference ? __("gap {0}", [formatCurrency(person.difference)]) : __("Balanced") }}
+					<span class="min-w-[7rem] text-end tabular-nums" :class="gapsIn(person) ? 'font-semibold text-red-700' : 'text-green-800'">
+						{{ gapsIn(person) ? __("gap {0}", [gapsIn(person)]) : __("Balanced") }}
 					</span>
 				</div>
 			</div>
@@ -94,6 +94,7 @@ import NeoDrawer from "./NeoDrawer.vue";
 import { useFormatters } from "../composables/useFormatters";
 import { useRoomForTheCard } from "../composables/useScreenWidth";
 import { useSessionEnd } from "../composables/useSessionEnd";
+import { sayGaps } from "@/utils/cashDrawers";
 import { DEFAULT_LOCALE } from "@/utils/currency";
 
 defineEmits(["sign-out", "open-session", "reopen"]);
@@ -124,12 +125,16 @@ const amountsOf = (value) =>
 			return { figure: figure || line, unit };
 		});
 
+// What is missing or too much, in each money by itself: « -5.00 € », « +1.00 · -5.00 € »
+const gapsIn = (person) => sayGaps(person.differences.map(({ amount, symbol }) => ({ difference: amount, symbol })), formatCurrency);
+
 // A person without a float hands the cash in: what left the drawer and what stays in it is the main till's to say. The order of the tiles is the Z's (open_shifts.py)
 const tiles = computed(() => {
 	if (!end.value) return [];
 	if (!end.value.without_float) return end.value.tiles;
+	const home = amountsOf(end.value.tiles[0]?.value || "")[0].unit;
 	return [
-		{ label: __("Cash to hand in"), value: `${formatCurrency(end.value.in_hand)} ${amountsOf(end.value.tiles[0]?.value || "")[0].unit}`, note: __("to the main till"), strong: true },
+		{ label: __("Cash to hand in"), value: end.value.in_hand.map(({ symbol, amount }) => `${formatCurrency(amount)} ${symbol || home}`).join("\n"), note: __("to the main till"), strong: true },
 		...end.value.tiles.slice(0, 3),
 	];
 });

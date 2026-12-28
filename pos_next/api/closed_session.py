@@ -10,6 +10,7 @@ those of all of them to a till manager, and its own to its person, as the Z does
 import frappe
 from frappe.utils import flt, get_fullname
 
+from pos_next import currency_drawers
 from pos_next.cash_float import holds_no_float
 from pos_next.closing_figures import get_closing_figures, tips_paid
 
@@ -25,15 +26,34 @@ def tell_its_person(doc, method=None):
 
 
 def _in_hand(doc):
-	"""The cash of the company a session was counted with, less the tips paid from it: what a person without a drawer hands in."""
+	"""The cash a session was counted with: what a person without a drawer hands in, ``{symbol, amount}`` for each money, the company's first (no symbol), less the tips paid from it."""
 	from pos_next.api.open_shifts import _is_cash
 
-	cash = sum(
-		flt(row.closing_amount)
-		for row in doc.payment_reconciliation
-		if _is_cash(row.mode_of_payment) and not row.get("currency")
-	)
-	return flt(cash - tips_paid(doc), 2)
+	own, others = 0, {}
+	for row in doc.payment_reconciliation:
+		if row.get("currency"):
+			others[row.currency] = others.get(row.currency, 0) + flt(row.closing_in_currency)
+		elif _is_cash(row.mode_of_payment):
+			own += flt(row.closing_amount)
+	return [
+		{"symbol": "", "amount": flt(own - tips_paid(doc), 2)},
+		*(
+			{"symbol": currency_drawers.symbol_of(currency), "amount": flt(amount, 2)}
+			for currency, amount in others.items()
+		),
+	]
+
+
+def _said_of(doc):
+	"""What the screen says of one of the people closed together: the gap in each money, never their sum (5 € missing were « -4.75 »)."""
+	figures = get_closing_figures(doc)
+	home = frappe.get_cached_value("Company", doc.company, "default_currency")
+	return {
+		"name": get_fullname(doc.user),
+		"tickets": figures.tickets,
+		"sales": flt(flt(doc.grand_total) - flt(figures.tips_total), 2),
+		"differences": currency_drawers.differences(doc.payment_reconciliation, home),
+	}
 
 
 @frappe.whitelist()
@@ -61,17 +81,6 @@ def get_closed_session(opening_shift: str):
 	pos_profile, names = closings_of_the_z(closing.name)
 	docs = [frappe.get_doc("POS Closing Shift", name) for name in names]
 	own = next((doc for doc in docs if doc.name == closing.name), docs[0])
-	people = []
-	for doc in docs if len(docs) > 1 else []:
-		figures = get_closing_figures(doc)
-		people.append(
-			{
-				"name": get_fullname(doc.user),
-				"tickets": figures.tickets,
-				"sales": flt(flt(doc.grand_total) - flt(figures.tips_total), 2),
-				"difference": flt(sum(flt(row.difference) for row in doc.payment_reconciliation), 2),
-			}
-		)
 	without_float = holds_no_float(pos_profile, opening.user)
 	return {
 		"opening_shift": opening_shift,
@@ -81,8 +90,8 @@ def get_closed_session(opening_shift: str):
 		"closed_by": get_fullname(closing.owner) if closing.owner != opening.user else "",
 		"closed_on": closing.creation,
 		"tiles": build_recap_report(docs, False, pos_profile)["sheet"]["tiles"],
-		"people": people,
+		"people": [_said_of(doc) for doc in docs] if len(docs) > 1 else [],
 		"without_float": without_float,
-		"in_hand": _in_hand(own) if without_float else 0,
+		"in_hand": _in_hand(own) if without_float else [],
 		"can_reopen": is_till_manager() and not reopening.refusal(own),
 	}

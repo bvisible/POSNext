@@ -92,8 +92,8 @@ class TestAClosedSessionSaysItsEnd(FrappeTestCase):
 
 		people = self._asked_by(MANAGER)["people"]
 		self.assertEqual(
-			{person["name"]: person["difference"] for person in people},
-			{get_fullname(TILL): 0, get_fullname(OTHER_TILL): -5},
+			{person["name"]: [gap["amount"] for gap in person["differences"]] for person in people},
+			{get_fullname(TILL): [0], get_fullname(OTHER_TILL): [-5]},
 		)
 
 	def test_a_person_without_a_float_is_told_what_to_hand_in(self):
@@ -103,7 +103,30 @@ class TestAClosedSessionSaysItsEnd(FrappeTestCase):
 		frappe.db.set_value("POS Profile User", {"parent": PROFILE, "user": OTHER_TILL}, FIELD, 1)
 		end = self._asked_by(OTHER_TILL, self.other_shift)
 		self.assertTrue(end["without_float"])
-		self.assertEqual(end["in_hand"], 15)
+		self.assertEqual(end["in_hand"], [{"symbol": "", "amount": 15}])
+
+	def test_each_money_is_said_by_itself(self):
+		"""Seen on osiris on 28.12.2026: five euros missing were « -4.75 », their worth in francs added to the francs."""
+		self._close_own()
+		doc = frappe.get_doc("POS Closing Shift", {"pos_opening_shift": self.shift, "docstatus": 1})
+		francs = closed_session._in_hand(doc)
+		doc.append(
+			"payment_reconciliation",
+			{
+				"mode_of_payment": "Euros",
+				"currency": "EUR",
+				"closing_amount": 19,
+				"closing_in_currency": 20,
+				"difference": -4.75,
+				"difference_in_currency": -5,
+			},
+		)
+		euro = frappe.db.get_value("Currency", "EUR", "symbol")
+
+		own, euros = closed_session._said_of(doc)["differences"]
+		self.assertEqual((own["symbol"], own["amount"]), ("", 0))
+		self.assertEqual((euros["symbol"], euros["amount"]), (euro, -5))
+		self.assertEqual(closed_session._in_hand(doc), [*francs, {"symbol": euro, "amount": 20}])
 
 	def test_the_screens_of_the_person_are_told_when_the_closing_is_made(self):
 		told = []
