@@ -3,7 +3,7 @@
   //// searched for come first, with what was typed marked in them. The next page comes by itself when the end of the list is in sight; the list stays where it is meanwhile.
 -->
 <template>
-	<div ref="root" class="ticket-list flex min-w-0 flex-col pt-1" @keydown="walk">
+	<div ref="root" class="ticket-list flex min-w-0 flex-col pt-1" :class="beside ? 'is-beside' : ''" @keydown="walk">
 		<div v-if="state === 'failed' && !tickets.length" class="flex flex-col items-center gap-3 py-12 text-center" role="alert">
 			<p class="text-base text-gray-700">
 				{{ offline ? __("No connection: the tickets are read on the server.") : __("The tickets could not be read.") }}
@@ -105,6 +105,8 @@ const props = defineProps({
 	model: { type: Object, required: true },
 	// The number of the ticket in hand
 	picked: { type: String, default: "" },
+	// The ticket in hand is in the card beside the list: a computer, or a tablet lying down
+	beside: { type: Boolean, default: false },
 	// The till at which one reads: a ticket of another one says which
 	posProfile: { type: String, default: "" },
 	// What a list with no ticket says when nothing narrows it
@@ -211,6 +213,26 @@ mark {
 	.ticket-paid {
 		grid-area: 3 / 2;
 		text-align: end;
+	}
+}
+/* A computer of 1 280 to 1 440 px, the ticket beside: the row stays one, a little tighter. On three lines the list showed six tickets where it showed nine (28.12.2026). */
+@container (min-width: 640px) and (max-width: 760px) {
+	.is-beside .ticket-row {
+		grid-template-columns: 4rem 7.75rem minmax(0, 1fr) minmax(0, 8.75rem) 4.25rem;
+		column-gap: 0.625rem;
+		row-gap: 0;
+	}
+	.is-beside .ticket-row > * {
+		grid-area: auto;
+	}
+	.is-beside .ticket-when {
+		display: block;
+	}
+	.is-beside .ticket-paid {
+		text-align: start;
+	}
+	.is-beside .ticket-name :deep(.rounded-full) {
+		white-space: normal;
 	}
 }
 </style>

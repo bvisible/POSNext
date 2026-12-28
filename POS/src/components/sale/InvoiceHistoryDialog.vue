@@ -21,9 +21,10 @@
 			<div class="mt-2.5 empty:hidden"><HistoryCorrection :model="corrections" /></div>
 		</template>
 
-		<!-- On a phone the ticket takes the place of the list -->
+		<!-- //// Neoffice — on a phone and on a tablet held upright the ticket takes the place of the list; elsewhere it is beside it, and the rows are held low (28.12.2026) -->
 		<div v-show="!onTheTicket">
 			<TicketHistoryList
+				:beside="wide"
 				:model="history"
 				:picked="wide ? picked?.name : ''"
 				:pos-profile="posProfile"
