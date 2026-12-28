@@ -2,12 +2,13 @@
   //// Neoffice — added file (no upstream equivalent). The closing dialog names, at its top, the other sessions open on the till
   //// (18.12.2026): closing only one's own session leaves them open, and the button that closes every session sat in the footer,
   //// where nobody looks before the counting is done. Shown to a till manager only, and only when someone else is still open.
+  //// It stays there while one counts, except under a phone's keyboard: it covered the amount being typed (28.12.2026).
 -->
 <template>
 	<div
 		v-if="others.length"
 		data-other-sessions
-		class="sticky top-0 z-10 flex flex-col gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 sm:flex-row sm:items-center sm:justify-between"
+		class="sticky [@media(max-height:480px)]:static top-0 z-10 flex flex-col gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 sm:flex-row sm:items-center sm:justify-between"
 	>
 		<div class="text-sm text-amber-900">
 			<p class="font-semibold">{{ headline }}</p>

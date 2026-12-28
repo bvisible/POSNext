@@ -140,6 +140,16 @@ describe("the opening balances ask the cash only and name the other modes", () =
 		expect(other.find("input").exists()).toBe(false);
 	});
 
+	// In a tab of Chrome on a phone the keyboard leaves 409 px: « Open the shift » stood under it (seen on 28.12.2026). What asks for nothing makes way
+	it("leaves its height to the button when a phone's keyboard is up", async () => {
+		server.methods = [method("Carte de crédit"), method("Espèces", { is_cash: 1 })];
+		await open();
+		expect(wrapper.find("[data-test=opening-other]").classes()).toContain("[@media(max-height:480px)]:hidden");
+		// 277 px on a tablet laid down, in a tab: the till's name makes way too
+		expect(wrapper.find("[data-test=opening-till]").classes()).toContain("[@media(max-height:300px)]:hidden");
+		expect(wrapper.find("[data-test=opening-cash]").classes().join(" ")).not.toContain("hidden");
+	});
+
 	it("opens every mode, the named ones at zero and the cash at the amount typed", async () => {
 		server.methods = [method("Carte de crédit"), method("Espèces", { is_cash: 1 })];
 		const state = await open();

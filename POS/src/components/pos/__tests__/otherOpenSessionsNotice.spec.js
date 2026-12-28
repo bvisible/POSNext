@@ -94,6 +94,12 @@ describe("the other sessions open on the till, at the top of the closing", () =>
 		expect(wrapper.find("[data-other-sessions]").exists()).toBe(false);
 	});
 
+	// It stays at the top of the closing while one counts; with a phone's keyboard up it stood over the amount being typed (seen in a tab of Chrome, 28.12.2026)
+	it("scrolls away with the rest where the keyboard leaves little height", async () => {
+		const wrapper = await shown();
+		expect(wrapper.find("[data-other-sessions]").classes()).toEqual(expect.arrayContaining(["sticky", "[@media(max-height:480px)]:static"]));
+	});
+
 	it("reads again when the till or the session changes", async () => {
 		const wrapper = await shown();
 		callMock.mockClear();
