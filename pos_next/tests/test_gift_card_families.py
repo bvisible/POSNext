@@ -9,6 +9,7 @@
 
 import frappe
 import unittest
+from frappe.tests.held_commits import HeldCommits
 from frappe.utils import flt, nowdate
 
 # `is_gift_card` is imported inside its own test on purpose: a module-level import
@@ -17,7 +18,7 @@ from frappe.utils import flt, nowdate
 # must still run — and fail on the balance — against the unfixed code.
 # The modules, not their functions: a function imported here would also be reachable under this
 # test module's name.
-from pos_next.api import gift_cards, offers
+from pos_next.api import gift_cards, invoices, offers
 
 
 def _fake_invoice(coupon_name, used):
@@ -37,22 +38,20 @@ def _fake_invoice(coupon_name, used):
 	})
 
 
-class TestGiftCardFamilies(unittest.TestCase):
+class TestGiftCardFamilies(HeldCommits, unittest.TestCase):
 	@classmethod
 	def setUpClass(cls):
+		super().setUpClass()
 		cls.company = frappe.get_all("Company", limit=1)[0].name
-		customers = frappe.get_all("Customer", limit=1)
-		cls.customer = customers[0].name if customers else None
-		cls.created = []
-
-	@classmethod
-	def tearDownClass(cls):
-		for dt, name in cls.created:
-			try:
-				frappe.delete_doc(dt, name, force=True)
-			except Exception:
-				pass
-		frappe.db.commit()
+		# A customer of its own: the first one found was nobody when no test before this one had made any (28.12.2026)
+		customer = frappe.get_doc({
+			"doctype": "Customer",
+			"customer_name": "ZZ Web Card Customer %s" % frappe.generate_hash(length=6),
+			"customer_type": "Individual",
+			"customer_group": invoices._leaf_customer_group(),
+			"territory": frappe.db.get_value("Territory", {"is_group": 0}, "name") or "All Territories",
+		}).insert(ignore_permissions=True)
+		cls.customer = customer.name
 
 	def _web_card(self, amount=100, code="ZZ-WEB-GC-1"):
 		"""A card exactly as the webshop creates it: native type, no POS flag."""
@@ -65,7 +64,6 @@ class TestGiftCardFamilies(unittest.TestCase):
 			"valid_from": nowdate(), "coupon_code_based": 1, "priority": "1",
 		})
 		rule.insert(ignore_permissions=True)
-		self.created.append(("Pricing Rule", rule.name))
 
 		card = frappe.get_doc({
 			"doctype": "Coupon Code", "coupon_name": "ZZ Web Gift Card %s" % code,
@@ -75,7 +73,6 @@ class TestGiftCardFamilies(unittest.TestCase):
 			"customer": self.customer,
 		})
 		card.insert(ignore_permissions=True)
-		self.created.append(("Coupon Code", card.name))
 		frappe.db.commit()
 		return card
 
