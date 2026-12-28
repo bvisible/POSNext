@@ -179,14 +179,14 @@ import RefundInPoints from "./RefundInPoints.vue";
 const props = defineProps({ model: { type: Object, required: true }, headed: { type: Boolean, default: false } });
 const ICONS = { cash: LucideBanknote, card: LucideCreditCard, phone: LucideSmartphone, account: LucideWallet };
 
-// A till with many ways shows the ones the ticket was paid by and the first others, the rest behind one tile
+// A till with many ways shows the ones the ticket was paid by, the first others and the customer's credit; the rest is behind one tile
 const AT_ONCE = 6;
 const everyWay = ref(false);
 const shownWays = computed(() => {
 	const ways = props.model.ways;
 	if (everyWay.value || ways.length <= AT_ONCE) return ways;
-	const first = ways.slice(0, AT_ONCE - 1);
-	return [...first, ...ways.slice(AT_ONCE - 1).filter((way) => way.lit)];
+	const first = AT_ONCE - 2;
+	return ways.filter((way, at) => at < first || way.lit || way.credit);
 });
 const hiddenWays = computed(() => props.model.ways.length > shownWays.value.length);
 watch(

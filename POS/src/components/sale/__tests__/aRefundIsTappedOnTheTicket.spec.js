@@ -44,14 +44,10 @@ const line = (item_name, rate, quantity = 1, extra = {}) => ({
 const TICKET = [line("Assiette valaisanne", 21), line("Carpaccio de bœuf", 23.4, 2), line("Espresso", 4.5, 3), line("Pourboire", 5.1)];
 
 let wrapper;
-async function open({ items = TICKET, payments = [{ mode_of_payment: "Cash", amount: 86.4 }], total = 86.4, sale = {}, room = false } = {}) {
+async function open({ items = TICKET, payments = [{ mode_of_payment: "Cash", amount: 86.4 }], total = 86.4, sale = {}, room = false, modes = ["Cash", "Card", "Twint"] } = {}) {
 	window.matchMedia = () => ({ matches: room, addEventListener() {}, removeEventListener() {} });
 	server.answers = {
-		get_payment_methods: [
-			{ mode_of_payment: "Cash", type: "Cash" },
-			{ mode_of_payment: "Card", type: "Bank" },
-			{ mode_of_payment: "Twint", type: "Bank" },
-		],
+		get_payment_methods: modes.map((mode) => ({ mode_of_payment: mode, type: mode === "Cash" ? "Cash" : "Bank" })),
 		check_invoice_return_validity: { valid: true },
 		prepare_return_invoice: {
 			return_against: "FA-1", customer: "Passage", company: "Company", items,
@@ -223,6 +219,18 @@ describe("the way it is given back", () => {
 		await flushPromises();
 		expect(said()).toEqual(["Card15.75", "Cash5.25"]);
 		expect(wrapper.find('[data-test="refund-as-paid"]').exists()).toBe(false);
+	});
+
+	// Seen on osiris on 28.12.2026: on a till with six ways to pay, the customer's credit was behind « Another way… » with the last of them
+	it("keeps the customer's credit in sight on a till with many ways, the last ways behind one tile", async () => {
+		await open({ modes: ["Cash", "Card", "Twint", "Terminal A", "Terminal B", "Voucher"] });
+		await tap("Carpaccio de bœuf");
+		const ways = () => wrapper.findAll('[data-test="refund-way"]').map((way) => way.attributes("data-mode"));
+		expect(ways()).toEqual(["Cash", "Card", "Twint", "Terminal A"]);
+		expect(wrapper.find('[data-test="refund-way-credit"]').exists()).toBe(true);
+		await wrapper.get('[data-test="refund-other-ways"]').trigger("click");
+		expect(ways()).toHaveLength(6);
+		expect(wrapper.find('[data-test="refund-other-ways"]').exists()).toBe(false);
 	});
 
 	it("is kept for the customer when asked", async () => {
