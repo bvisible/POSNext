@@ -286,10 +286,10 @@ export function useAppointment() {
 			showError(`${__("The appointment of this held ticket cannot be collected:")} ${why}`)
 			return null
 		}
-		if (held.prepared_as && held.prepared_as !== preparedAs(draft)) {
-			showWarning(__("This appointment was changed while its ticket was on hold. To collect it as it is now, delete this held ticket, then take the appointment in the agenda."))
-		}
-		return saleOfTheAppointment(draft, held)
+		const sale = saleOfTheAppointment(draft, held)
+		// Said above the cart until it is paid (AppointmentBanner), through another hold as well: the till shows one message at a time, and « Held invoice opened » hid this one
+		sale.appointment.changed_on_hold = Boolean(held.changed_on_hold || (held.prepared_as && held.prepared_as !== sale.appointment.prepared_as))
+		return sale
 	}
 
 	/** The cart of an appointment made from what the till kept of the agenda, for a till with no network: there is no draft to pay, there is a sale to make. */

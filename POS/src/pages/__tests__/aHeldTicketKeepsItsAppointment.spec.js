@@ -4,6 +4,7 @@
  * //// again. The page is too large to mount: its two functions are taken from its source and played on the real stores, the site and the device's storage standing in.
  * @vitest-environment jsdom
  */
+import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import pageSource from "../POSSale.vue?raw";
@@ -56,6 +57,7 @@ const { usePOSDraftsStore } = await import("@/stores/posDrafts");
 const { useAppointmentsStore } = await import("@/stores/appointments");
 const { useAppointment } = await import("@/composables/useAppointment");
 const { heldLineTerms } = await import("@/utils/linePriceTerms");
+const { default: AppointmentBanner } = await import("@/components/sale/AppointmentBanner.vue");
 
 const line = (code, rate, extra = {}) => ({
 	item_code: code,
@@ -112,6 +114,8 @@ function thePage() {
 }
 
 const lines = (cart) => cart.invoiceItems.filter((item) => !item.is_free_item).map((item) => [item.item_code, item.quantity, item.rate]);
+/** What the cashier reads above the cart. A message that passes proves nothing here: the next one takes its place on the screen. */
+const aboveTheCart = () => mount(AppointmentBanner, { global: { mocks: { __: globalThis.__ } } }).text();
 const asked = (method) => call.mock.calls.filter(([name]) => name.endsWith(method)).map(([, args]) => args);
 
 describe("an appointment put on hold at the till", () => {
@@ -222,8 +226,19 @@ describe("an appointment put on hold at the till", () => {
 
 		await page.handleLoadDraft(ticket);
 
-		expect(toast.showWarning.mock.calls.at(-1)[0]).toMatch(/changed while its ticket was on hold/);
 		expect(cart.appointment.booking).toBe("BKG-1");
+		expect(aboveTheCart()).toMatch(/changed while its ticket was on hold/);
+		// Put on hold again as it is: it still collects what was booked before
+		await page.handleSaveDraft();
+		await page.handleLoadDraft(device.tickets.at(-1));
+		expect(aboveTheCart()).toMatch(/changed while its ticket was on hold/);
+	});
+
+	it("says nothing of the kind when the appointment is as it was", async () => {
+		await page.handleLoadDraft(await held());
+
+		expect(cart.appointment.booking).toBe("BKG-1");
+		expect(aboveTheCart()).not.toMatch(/changed while its ticket was on hold/);
 	});
 
 	it("« Resume » in the agenda opens the ticket on hold, with what was added to it, on whatever step it is pressed", async () => {

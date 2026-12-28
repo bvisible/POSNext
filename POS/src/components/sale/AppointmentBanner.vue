@@ -14,6 +14,8 @@
 			<b dir="auto" class="block truncate text-base font-semibold">{{ title }}</b>
 			<div class="text-sm text-blue-900 dark:text-blue-50">{{ hours }}{{ __("Add a product or change a service; the payment ends the appointment.") }}</div>
 			<div v-if="!appointment.invoice" class="text-xs text-blue-900 dark:text-blue-50" data-test="appointment-banner-offline">{{ __("No network: the appointment is marked paid when the till is back online.") }}</div>
+			<!-- What its held ticket collects is no longer what is booked (useAppointment.takeBack, 28.12.2026) -->
+			<div v-if="appointment.changed_on_hold" class="mt-1 text-sm font-semibold text-blue-900 dark:text-blue-50" data-test="appointment-banner-changed">{{ __("This appointment was changed while its ticket was on hold. To collect it as it is now, delete this held ticket, then take the appointment in the agenda.") }}</div>
 		</div>
 	</div>
 </template>
