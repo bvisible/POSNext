@@ -188,6 +188,23 @@ describe("an appointment put on hold at the till", () => {
 		expect(device.tickets).toHaveLength(1);
 	});
 
+	it("no longer on her agenda that day, the till says so in words, never « Not permitted » (the refusal the site gives, seen on the screen on 28.12.2026)", async () => {
+		const ticket = await held();
+		call.mockRejectedValue({ exc_type: "PermissionError", _server_messages: JSON.stringify([JSON.stringify({ message: "Not permitted" })]) });
+
+		expect(await page.handleLoadDraft(ticket)).toBe(false);
+
+		const said = toast.showError.mock.calls.at(-1)[0];
+		expect(said).toMatch(/held ticket cannot be collected: It is no longer on your agenda of that day/);
+		expect(said).not.toMatch(/Not permitted/);
+		expect(device.tickets).toHaveLength(1);
+
+		// A later refusal for another reason says that reason
+		call.mockRejectedValue({ exc_type: "ValidationError", _server_messages: JSON.stringify([JSON.stringify({ message: "This appointment has already been billed." })]) });
+		await page.handleLoadDraft(ticket);
+		expect(toast.showError.mock.calls.at(-1)[0]).toMatch(/already been billed/);
+	});
+
 	it("without the network it goes on as it was held, and its sale carries the appointment", async () => {
 		const ticket = await held();
 		network.isOffline = true;

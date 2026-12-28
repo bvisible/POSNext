@@ -34901,3 +34901,7 @@ msgstr ""
 #: POS/src/composables/useAppointment.js
 msgid "This appointment was changed while its ticket was on hold. To collect it as it is now, delete this held ticket, then take the appointment in the agenda."
 msgstr ""
+
+#: POS/src/composables/useAppointment.js
+msgid "It is no longer on your agenda of that day: it may have been cancelled or moved."
+msgstr ""

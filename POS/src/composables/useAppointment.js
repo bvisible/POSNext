@@ -132,6 +132,9 @@ export function useAppointment() {
 
 	const profile = () => usePOSShiftStore().profileName
 
+	//// Neoffice — the site says « Not permitted » and nothing more of an appointment that is not on the agenda this cashier reads that day: cancelled, moved, a colleague's (takeBack says it in words)
+	let denied = false
+
 	/**
 	 * Ask the site, and say what it refuses in its own words; null when it did. A gesture on an appointment tells the site the day of the agenda it
 	 * was touched on: the cashier's right to the appointment is read in the day view of that day.
@@ -153,7 +156,10 @@ export function useAppointment() {
 			return answerOf(await waited)
 		} catch (error) {
 			const message = parseError(error).message
-			if (remember) refusal.value = message
+			if (remember) {
+				refusal.value = message
+				denied = error?.exc_type === "PermissionError"
+			}
 			if (!quiet) showError(message)
 			return null
 		} finally {
@@ -270,10 +276,14 @@ export function useAppointment() {
 			return { shopCartInvoice: held.invoice || null, guestPaidAmount: Number(held.paid_amount) || 0, appointment: { ...held } }
 		}
 		refusal.value = ""
+		denied = false
 		const day = held.starts_at?.slice(0, 10)
 		const draft = await ask("take_appointment", { booking: held.booking, ...(day ? { date: day } : {}) }, { quiet: true, remember: true })
 		if (!draft?.invoice) {
-			showError(`${__("The appointment of this held ticket cannot be collected:")} ${refusal.value || __("The till did not get an answer in time.")}`)
+			const why = denied
+				? __("It is no longer on your agenda of that day: it may have been cancelled or moved.")
+				: refusal.value || __("The till did not get an answer in time.")
+			showError(`${__("The appointment of this held ticket cannot be collected:")} ${why}`)
 			return null
 		}
 		if (held.prepared_as && held.prepared_as !== preparedAs(draft)) {
