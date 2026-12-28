@@ -3,7 +3,7 @@
  * //// 08.11.2026). No other table is: after a table with guests is paid the till goes back to the floor, as it always did.
  */
 import { describe, expect, it, vi } from "vitest"
-import { defaultTableOf, isDirectService, reopenDirectTable } from "../directService"
+import { defaultTableOf, isDirectService, orderIsUnderWay, reopenDirectTable } from "../directService"
 
 const BAR = { name: "t-bar", table_name: "Bar", direct_service: 1, status: "Empty" }
 const T1 = { name: "t1", table_name: "T1", direct_service: 0, status: "Cleaning" }
@@ -105,5 +105,22 @@ describe("the table a till is set to open on", () => {
 		await reopenDirectTable(BAR, [BAR], open, "t-gone")
 
 		expect(open).toHaveBeenCalledWith(BAR)
+	})
+})
+
+describe("an order is under way", () => {
+	const table = { name: "T1", direct_service: 0 }
+	const counter = { name: "C", direct_service: 1 }
+
+	it("as soon as a table is open, whose guests are being served, or something is typed", () => {
+		expect(orderIsUnderWay(table, [])).toBe(true)
+		expect(orderIsUnderWay(null, [{ item_code: "Pils" }])).toBe(true)
+		expect(orderIsUnderWay(counter, [{ item_code: "Pils" }])).toBe(true)
+	})
+
+	it("not at a counter that waits for its next guest: its table stays open all day, with an empty ticket", () => {
+		expect(orderIsUnderWay(counter, [])).toBe(false)
+		expect(orderIsUnderWay(null, [])).toBe(false)
+		expect(orderIsUnderWay(undefined, undefined)).toBe(false)
 	})
 })

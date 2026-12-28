@@ -40,6 +40,15 @@ describe("the manifest of the till", () => {
 		for (const icon of maskable) expect(icon.type).toBe("image/png")
 	})
 
+	it("gives the launcher an icon with no hole in it: Android filled them with black (28.12.2026)", () => {
+		for (const icon of icons().filter((one) => one.purpose === "maskable")) {
+			const png = readFileSync(fileOf(icon.src))
+			// Truecolour without an alpha channel (IHDR), and no colour named transparent either (tRNS)
+			expect(png.readUInt8(25), icon.src).toBe(2)
+			expect(png.includes("tRNS"), icon.src).toBe(false)
+		}
+	})
+
 	it("lists no SVG icon: Chrome on Android does not take them, and it left the app a mere shortcut", () => {
 		expect(icons().filter((icon) => icon.type !== "image/png")).toEqual([])
 	})

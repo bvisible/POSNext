@@ -58,6 +58,24 @@ describe("the reader of the shop's labels", () => {
 		expect(FORMATS).toContain("ean_8");
 	});
 
+	it("asks it for the code of the till alone when that is what is aimed at", async () => {
+		const made = [];
+		window.BarcodeDetector = class {
+			static getSupportedFormats() {
+				return Promise.resolve(["qr_code", "ean_13"]);
+			}
+
+			constructor(options) {
+				made.push(options);
+			}
+		};
+
+		await nativeDetector(["qr_code"]);
+		expect(made).toEqual([{ formats: ["qr_code"] }]);
+		// A customer's phone in the shop never takes a table's QR code for a label
+		expect(FORMATS).not.toContain("qr_code");
+	});
+
 	it("leaves the browser's reader aside when it reads none of them", async () => {
 		window.BarcodeDetector = class {
 			static getSupportedFormats() {

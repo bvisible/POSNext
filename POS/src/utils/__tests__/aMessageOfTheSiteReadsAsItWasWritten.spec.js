@@ -42,7 +42,7 @@ const READERS = {
 		return guestFetch("a.method").catch((error) => error.message);
 	},
 	"a refusal of a booking": (message) => ofTheFile("pages/GuestReservation.vue", "refusalOf")({ ok: false }, body(message)),
-	"a device that is not paired": (message) => ofTheFile("pages/PairDevice.vue", "serverMessage")(body(message)),
+	"a device that is not paired": (message) => ofTheFile("utils/tillCode.js", "siteMessage")(body(message)),
 	"a display that is not let in": (message) => ofTheFile("stores/customerDisplay.js", "errorText")(new Error(JSON.parse(body(message)._server_messages)[0])),
 	"a receipt of an expense": (message) => ofTheFile("components/sale/ExpenseDialog.vue", "extractAttachErrorMessage")(body(message), "receipt.jpg"),
 };

@@ -15,8 +15,8 @@ vi.hoisted(() => {
 vi.mock("@/utils/apiWrapper", () => ({ call: vi.fn() }));
 vi.mock("@/composables/useToast", () => ({ useToast: () => toast }));
 vi.mock("@/stores/restaurant", () => ({ useRestaurantStore: () => store }));
-vi.mock("@/components/restaurant/OpenTabletDialog.vue", () => ({
-	default: { name: "OpenTabletDialog", props: ["modelValue", "start"], template: "<div data-tablet-dialog />" },
+vi.mock("@/components/restaurant/OpenDeviceDialog.vue", () => ({
+	default: { name: "OpenDeviceDialog", props: ["modelValue", "start"], template: "<div data-tablet-dialog />" },
 }));
 
 const { call } = await import("@/utils/apiWrapper");
@@ -463,7 +463,7 @@ describe("the stations of the restaurant", () => {
 	it("opens the kitchen's screen of a station, the runner's of a pass", async () => {
 		await open();
 		await all("[data-station-screen]")[2].trigger("click");
-		expect(wrapper.findComponent({ name: "OpenTabletDialog" }).props("start")).toEqual({ screen: "Runner", station: "Pass" });
+		expect(wrapper.findComponent({ name: "OpenDeviceDialog" }).props("start")).toEqual({ screen: "Runner", station: "Pass" });
 	});
 });
 

@@ -10,10 +10,14 @@
   //// rebrand: rename POS Next to Neopos — 771950b
 -->
 <template>
+	<!-- //// Neoffice — the ground of the page a scanned code opens, when the code comes first (28.12.2026) -->
 	<div
-		class="min-h-screen flex flex-col items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8"
+		class="min-h-screen flex flex-col items-center justify-center py-12 px-4 sm:px-6 lg:px-8"
+		:class="byTheCode ? 'bg-[#FAF3EA] dark:bg-[#14161b]' : 'bg-gray-50'"
 	>
-		<div class="max-w-md w-full space-y-8">
+		<!-- //// Neoffice — a phone or a tablet of a restaurant signs in by the code shown at the till: the camera opens inside the app, nothing is typed (asked on 28.12.2026) -->
+		<CodeSignIn v-if="byTheCode" @opened="openTheCode" @password="signInWay = 'password'" />
+		<div v-else class="max-w-md w-full space-y-8">
 			<div class="text-center">
 				<h2 class="mt-6 text-3xl font-extrabold text-gray-900">
 					<!-- //// Neoffice — product name: Neopos, not upstream's "POS Next". This is the -->
@@ -131,6 +135,11 @@
 						</Button>
 					</div>
 				</form>
+				<!-- //// Neoffice — by the code of the till, in one press from here too (28.12.2026) -->
+				<button v-if="scans" type="button" data-test="scan-the-code" class="mt-3 !h-11 w-full" :class="QUIET" :disabled="session.login.loading" @click="scanning = true">
+					{{ __("Scan the code") }}
+				</button>
+				<CodeScanner v-if="scanning" @opened="openTheCode" @close="scanning = false" />
 			</div>
 		</div>
 
@@ -145,8 +154,8 @@
 
 <script setup>
 import { FeatherIcon } from "frappe-ui";
-//// Neoffice — onUnmounted: see the sign-out that waits for the network, below.
-import { onMounted, onUnmounted, reactive, ref, watch } from "vue";
+//// Neoffice — onUnmounted: see the sign-out that waits for the network, below. computed: which way to sign in shows
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from "vue";
 //// Neoffice — useRoute: the pushes to the till below carry the query string of this page on (see `route`).
 import { useRoute, useRouter } from "vue-router";
 import { canLogin, currentLoginEnv } from "@/utils/secureLogin";
@@ -162,6 +171,14 @@ import { sendTheSignOut } from "../utils/signOutOwed";
 import { ensureCSRFToken } from "../utils/csrf";
 import { offlineWorker } from "../utils/offline/workerClient";
 import { logger } from "@/utils/logger";
+//// Neoffice — signing in by the code shown at the till, and what can wait while somebody types (28.12.2026)
+import CodeScanner from "../components/common/CodeScanner.vue";
+import CodeSignIn from "../components/common/CodeSignIn.vue";
+import { useSignedInMeanwhile } from "../composables/useSignedInMeanwhile";
+import { useWork } from "../utils/atWork";
+import { QUIET } from "../utils/drawerLook";
+import { canScanTheCode, keepSignInWay, signInWay } from "../utils/signInWay";
+import { openWhatItOpens } from "../utils/tillCode";
 
 const log = logger.create("Login");
 
@@ -184,6 +201,22 @@ const loginForm = reactive({
 
 const showShiftDialog = ref(false);
 const showPassword = ref(false);
+
+//// Neoffice — by the code or by a password: the way that worked last comes first (utils/signInWay.js). A computer, a shop's till and a page that has no camera keep the form alone.
+const scans = canScanTheCode();
+const scanning = ref(false);
+const byTheCode = computed(() => scans && signInWay.value === "code");
+
+function openTheCode(found) {
+	scanning.value = false;
+	keepSignInWay("code");
+	openWhatItOpens(found);
+}
+
+//// Neoffice — nobody is asked to install the till while he signs in (composables/useInstallOffer.js)
+useWork(() => loginForm.email || loginForm.password || session.login.loading || showShiftDialog.value);
+//// Neoffice — and nobody is asked who he is once the camera of his phone has signed him in, in the browser beside the installed till
+useSignedInMeanwhile(() => !session.isLoggedIn && !session.login.loading);
 
 // Reset state when login page mounts
 onMounted(async () => {
@@ -226,6 +259,7 @@ watch(
 	() => session.isLoggedIn,
 	async (isLoggedIn) => {
 		if (isLoggedIn) {
+			keepSignInWay("password"); //// Neoffice — see `byTheCode`: a code opens the till by another page
 			// Initialize CSRF token after successful login
 			try {
 				log.info("User logged in, initializing CSRF token...");

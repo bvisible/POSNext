@@ -2,8 +2,9 @@
 # //// QR code, with no password typed (NeoResto lot 1, task 16). The till asks for a one-time token, shows it as a QR
 # //// code, lists the restaurant's tablets, disconnects one, and retires its unused tokens when its dialog closes; the
 # //// tablet redeems the token and is signed in with its own device account. The rules are pos_next.restaurant.devices'.
+# //// Since 28.12.2026 a code is made for a waiter too: his phone or his tablet scans it and he is signed in as himself (staff_codes).
 """The endpoints of the restaurant's tablets: make a pairing token, redeem it, list the tablets, disconnect one, retire
-the tokens nobody used.
+the tokens nobody used; and the same for its waiters, each with his own account (pos_next.restaurant.staff_codes).
 
 Making a token, listing the tablets, disconnecting one and retiring tokens are the restaurant's set-up: they need the
 right to set the restaurant up (pos_next.restaurant.permissions, `manage_settings`: write on the Restaurant, checked on
@@ -16,7 +17,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_to_date, get_datetime, get_fullname, get_url, now_datetime
 
-from pos_next.restaurant import devices, permissions, scope
+from pos_next.restaurant import devices, permissions, scope, staff_codes
 from pos_next.restaurant.mode import require_neoresto
 
 
@@ -51,6 +52,15 @@ def create_pairing_code(screen, station: str | None = None, restaurant=None):
 		or scope.restaurant_of_record("Preparation Station", station) != restaurant
 	):
 		frappe.throw(_("This station is not a station of the restaurant."))
+	made = _make_a_token(
+		restaurant, screen, station=station or None, device_name=devices.device_label(screen, station)
+	)
+	return {**made, "screen": screen, "station": station or None}
+
+
+def _make_a_token(restaurant: str, screen: str, station: str | None = None, **what_it_opens) -> dict:
+	"""A new token of the caller for a screen of the restaurant, in the place of the one he made before and nobody used: its address and
+	how long it lives. The token is in the address alone; its hash is what the site keeps."""
 	devices.retire_tokens(frappe.session.user, restaurant, screen, station)
 	token = devices.new_token()
 	frappe.get_doc(
@@ -59,9 +69,9 @@ def create_pairing_code(screen, station: str | None = None, restaurant=None):
 			"token_hash": devices.token_hash(token),
 			"restaurant": restaurant,
 			"screen": screen,
-			"station": station or None,
-			"device_name": devices.device_label(screen, station),
+			"station": station,
 			"expires_at": add_to_date(now_datetime(), seconds=devices.TOKEN_LIFETIME),
+			**what_it_opens,
 		}
 	).insert(ignore_permissions=True)
 	devices.forget_old_tokens()
@@ -69,14 +79,31 @@ def create_pairing_code(screen, station: str | None = None, restaurant=None):
 		"url": f"{get_url('/pos/pair')}#{token}",
 		"expires_in": devices.TOKEN_LIFETIME,
 		"restaurant": restaurant,
-		"screen": screen,
-		"station": station or None,
 	}
+
+
+# //// Neoffice — a code for a person (28.12.2026): the waiter's phone or tablet scans it and he is signed in as himself, with no password
+@frappe.whitelist(methods=["POST"])
+def create_staff_code(user: str, restaurant=None):
+	"""A one-time token that signs a waiter of the restaurant in on the phone or the tablet that scans it.
+
+	The token and its life are a tablet's; whom it may be made for is staff_codes.why_not's, asked again when it is scanned. The code this
+	maker showed before, for whomever it was, stops opening anything: the till shows one at a time.
+	"""
+	restaurant = _restaurant_to_set_up(restaurant)
+	require_neoresto()
+	if not isinstance(user, str) or not user:
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	reason = staff_codes.why_not(user, frappe.session.user, restaurant)
+	if reason:
+		staff_codes.refuse(reason, user, frappe.session.user)
+	return {**_make_a_token(restaurant, staff_codes.TILL, staff_user=user), "user": user}
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 def redeem_pairing_code(token=None):
-	"""Open the tablet a token was made for: sign this browser in with its device account, and say where its screen is.
+	"""Open what a token was made for: sign this browser in with the tablet's own account, or with the account of the waiter it names, and
+	say where its screen, or the till, is.
 
 	The token is hashed and dropped at once (it is named `token`, which Frappe's error snapshots redact, and is held
 	nowhere after). It is spent here, once: its row is read with a lock, so that two tablets scanning the same token
@@ -106,6 +133,10 @@ def redeem_pairing_code(token=None):
 		devices.refuse_token("expired")
 	pairing = found[0]
 	frappe.db.set_value(devices.PAIRING, pairing.name, "used_at", now_datetime(), update_modified=False)
+	# //// Neoffice — made for a person: nobody's tablet is paired (28.12.2026)
+	if pairing.screen == staff_codes.TILL:
+		pairing.staff_user = frappe.db.get_value(devices.PAIRING, pairing.name, "staff_user")
+		return staff_codes.open_the_till(pairing)
 	device, before = devices.pair(pairing)
 	frappe.db.set_value(devices.PAIRING, pairing.name, "device", device.name, update_modified=False)
 	try:
@@ -114,7 +145,14 @@ def redeem_pairing_code(token=None):
 		devices.undo_pairing(pairing, device, before)
 		raise
 	devices.log_pairing(device, pairing.owner)
-	return {"redirect": devices.screen_path(device)}
+	# //// Neoffice — the tablet says what it is now, before its screen opens (28.12.2026)
+	return {
+		"redirect": devices.screen_path(device),
+		"screen": device.screen,
+		"station_name": devices.station_name(device.station),
+		"station_type": device.station
+		and frappe.db.get_value("Preparation Station", device.station, "station_type"),
+	}
 
 
 @frappe.whitelist(methods=["GET"])
@@ -150,9 +188,11 @@ def get_devices(restaurant=None):
 		order_by="screen asc, device_name asc",
 	)
 	stations = scope.labels_of("Preparation Station", "station_name", {row.station for row in rows})
+	types = scope.labels_of("Preparation Station", "station_type", {row.station for row in rows})
 	sessions = devices.open_sessions([row.user for row in rows if row.user])
 	for row in rows:
 		row["station_name"] = stations.get(row.station) or row.station or ""
+		row["station_type"] = types.get(row.station)
 		row["paired_by_name"] = get_fullname(row.paired_by) if row.paired_by else ""
 		row["disconnected"] = bool(row.disconnected)
 		row["sessions"] = int(sessions.get(row.pop("user"), 0))
@@ -181,3 +221,27 @@ def retire_pairing_codes(restaurant=None):
 	restaurant = _restaurant_to_set_up(restaurant)
 	devices.retire_tokens(frappe.session.user, restaurant)
 	return {"retired": True}
+
+
+# //// Neoffice — the waiters beside the tablets, in the same window of the till (28.12.2026)
+@frappe.whitelist()
+def get_staff(restaurant=None):
+	"""The people of the restaurant's tills: whether a code may be made for each, and on how many devices a waiter is signed in."""
+	restaurant = _restaurant_to_set_up(restaurant)
+	require_neoresto()
+	return staff_codes.staff_of(restaurant, frappe.session.user)
+
+
+@frappe.whitelist(methods=["POST"])
+def disconnect_staff(user: str, restaurant=None):
+	"""Sign a waiter out of every device he is signed in on (a phone that is lost). He comes back with a new code or his password.
+
+	A manager's sessions are not ended from here, nor those of anybody who is not on the list of the restaurant's tills.
+	"""
+	restaurant = _restaurant_to_set_up(restaurant)
+	if not isinstance(user, str) or not user:
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	reason = staff_codes.why_not(user, frappe.session.user, restaurant)
+	if reason in (staff_codes.NOT_LISTED, staff_codes.MANAGER):
+		staff_codes.refuse(reason, user, frappe.session.user)
+	return {"ended_sessions": staff_codes.sign_out_everywhere(user, frappe.session.user)}

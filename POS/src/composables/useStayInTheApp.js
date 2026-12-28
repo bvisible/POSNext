@@ -13,6 +13,7 @@ export const STAY_KEY = "stayInTheApp"
  */
 export function useStayInTheApp(active) {
 	let installed = false
+	let watcher = null
 
 	function keep() {
 		window.history.pushState({ ...(window.history.state || {}), [STAY_KEY]: true }, "")
@@ -26,17 +27,35 @@ export function useStayInTheApp(active) {
 		keep()
 	}
 
+	/**
+	 * Chrome counts an entry of the history for one Back between two touches: two in a row closed the installed till, with the order typed in it (seen on a simulated phone, 28.12.2026).
+	 * It hands the Back of an Android phone to a page that asks for it, as often as it is pressed. A browser without it keeps the entry alone.
+	 */
+	function holdTheBack() {
+		if (typeof CloseWatcher !== "function") return
+		watcher = new CloseWatcher()
+		watcher.onclose = () => {
+			holdTheBack()
+			// A dialog waits for this Back on an entry of its own
+			if (window.history.state?.[ENTRY_KEY]) window.history.back()
+		}
+	}
+
 	function install() {
 		if (installed || typeof window === "undefined") return
 		installed = true
-		keep()
+		// Held with every order typed, and let go once it is served: the entry of the order before is still there
+		if (!window.history.state?.[STAY_KEY]) keep()
 		window.addEventListener("popstate", onPop)
+		holdTheBack()
 	}
 
 	function remove() {
 		if (!installed) return
 		installed = false
 		window.removeEventListener("popstate", onPop)
+		watcher?.destroy()
+		watcher = null
 	}
 
 	watch(

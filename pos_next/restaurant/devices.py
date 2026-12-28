@@ -623,19 +623,17 @@ def screen_settings(restaurant: str) -> dict:
 # --- pairing ------------------------------------------------------------------------------------------------------
 
 
+def station_name(station: str | None) -> str | None:
+	"""The name people give a preparation station."""
+	return station and (frappe.db.get_value("Preparation Station", station, "station_name") or station)
+
+
 def device_label(screen: str, station: str | None = None) -> str:
 	"""How a tablet is named: the runner, the kitchen of every station, or the kitchen of one station."""
 	if screen == RUNNER:
 		# //// Neoffice — a runner screen of one place is named after it (21.12.2026)
-		if station:
-			return _("Runner — {0}").format(
-				frappe.db.get_value("Preparation Station", station, "station_name") or station
-			)
-		return _("Runner")
-	if not station:
-		return _("Kitchen, all stations")
-	label = frappe.db.get_value("Preparation Station", station, "station_name") or station
-	return _("Kitchen — {0}").format(label)
+		return _("Runner — {0}").format(station_name(station)) if station else _("Runner")
+	return _("Kitchen — {0}").format(station_name(station)) if station else _("Kitchen, all stations")
 
 
 def device_key(restaurant: str, screen: str, station: str | None) -> str:

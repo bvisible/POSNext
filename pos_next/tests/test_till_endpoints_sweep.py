@@ -564,6 +564,20 @@ class TestTillEndpointsSweep(FrappeTestCase):
 					lambda: restaurant_devices.retire_pairing_codes(restaurant=NONE), frappe.ValidationError
 				),
 			),
+			# The restaurant's waiters, signed in by a code as its tablets are (28.12.2026)
+			(
+				"create_staff_code",
+				_past_the_gate(
+					lambda: restaurant_devices.create_staff_code(NONE, restaurant=NONE), frappe.ValidationError
+				),
+			),
+			("get_staff", _past_the_gate(lambda: restaurant_devices.get_staff(restaurant=NONE), frappe.ValidationError)),
+			(
+				"disconnect_staff",
+				_past_the_gate(
+					lambda: restaurant_devices.disconnect_staff(NONE, restaurant=NONE), frappe.ValidationError
+				),
+			),
 		]
 
 	def _tablet_calls(self):

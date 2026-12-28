@@ -34763,6 +34763,8 @@ msgstr ""
 #: pos_next/templates/emails/customer_email_otp.html:1
 #, python-brace-format
 msgid "Your verification code for {0} is:"
+msgstr ""
+
 #: POS/src/utils/printerTrouble.js
 msgid "Printer cover open"
 msgstr ""
@@ -35146,4 +35148,234 @@ msgstr ""
 
 #: POS/src/components/sale/RefundLine.vue
 msgid "Quantity given back"
+msgstr ""
+
+#: POS/src/components/common/CodeScanner.vue
+msgid "The camera did not open. Allow it for this app, or sign in with a password."
+msgstr ""
+
+#: POS/src/components/common/CodeScanner.vue
+msgid "Aim at the code of the till"
+msgstr ""
+
+#: POS/src/components/common/CodeScanner.vue
+msgid "This is not a code of the till. At the till, choose a screen or a waiter first."
+msgstr ""
+
+#: POS/src/components/common/CodeSignIn.vue
+msgid "With a password"
+msgstr ""
+
+#: POS/src/components/common/CodeSignIn.vue
+msgid "The code is shown at the till."
+msgstr ""
+
+#: POS/src/components/common/CodeSignIn.vue
+#, python-brace-format
+msgid "A manager chooses “{0}” at the till and shows a QR code. Scan it with the camera of this device: the screen opens, with no password."
+msgstr ""
+
+#: POS/src/components/common/InstallInvite.vue
+msgid "Go on here"
+msgstr ""
+
+#: POS/src/components/common/InstallInvite.vue
+msgid "Install the till"
+msgstr ""
+
+#: POS/src/components/common/InstallInvite.vue
+msgid "An icon on the screen, without tabs."
+msgstr ""
+
+#: POS/src/components/common/InstallInvite.vue
+msgctxt "iPhone"
+msgid "Share"
+msgstr ""
+
+#: POS/src/components/common/InstallInvite.vue
+msgctxt "iPhone"
+msgid "Add to Home Screen"
+msgstr ""
+
+#: POS/src/components/common/InstallInvite.vue
+msgid "under « View More »"
+msgstr ""
+
+#: POS/src/components/common/InstallInvite.vue
+msgctxt "iPhone"
+msgid "Add"
+msgstr ""
+
+#: POS/src/components/common/InstallInvite.vue
+msgid "The till is installed"
+msgstr ""
+
+#: POS/src/components/common/InstallInvite.vue
+msgid "The till is being installed…"
+msgstr ""
+
+#: POS/src/components/common/InstallInvite.vue
+msgid "Open it with its icon."
+msgstr ""
+
+#: POS/src/components/common/InstallInvite.vue
+msgid "Its icon is coming to the screen."
+msgstr ""
+
+#: POS/src/components/common/SignInAgain.vue
+msgid "Scan the code"
+msgstr ""
+
+#: POS/src/components/pos/FloorPlanEditor.vue
+msgid "Open a tablet or a phone"
+msgstr ""
+
+#: POS/src/components/restaurant/OpenDeviceDialog.vue
+#, python-brace-format
+msgid "{0} s left"
+msgstr ""
+
+#: POS/src/components/restaurant/OpenDeviceDialog.vue
+#, python-brace-format
+msgid "{0} min {1} left"
+msgstr ""
+
+#: POS/src/components/restaurant/OpenDeviceDialog.vue
+#, python-brace-format
+msgid "{0} scans this code with a phone or a tablet."
+msgstr ""
+
+#: POS/src/components/restaurant/OpenDeviceDialog.vue
+msgid "The device scans this code, or opens this link: the till opens. The person then signs in with their password."
+msgstr ""
+
+#: POS/src/components/restaurant/OpenDeviceDialog.vue
+msgid "The tablet scans this code: its screen opens, with no password."
+msgstr ""
+
+#: POS/src/components/restaurant/OpenDeviceDialog.vue
+msgid "Open on no device"
+msgstr ""
+
+#: POS/src/components/restaurant/OpenDeviceDialog.vue
+msgid "Open on 1 device"
+msgstr ""
+
+#: POS/src/components/restaurant/OpenDeviceDialog.vue
+#, python-brace-format
+msgid "Open on {0} devices"
+msgstr ""
+
+#: POS/src/components/restaurant/OpenDeviceDialog.vue
+#, python-brace-format
+msgid "Sign {0} out of every phone and tablet? A new code, or the password, opens the till again."
+msgstr ""
+
+#: POS/src/components/restaurant/OpenDeviceDialog.vue
+msgid "No waiter yet: add them to the till in the office, « Till settings »."
+msgstr ""
+
+#: POS/src/components/restaurant/OpenDeviceDialog.vue
+#, python-brace-format
+msgid "With their password: {0}."
+msgstr ""
+
+#: POS/src/components/restaurant/OpenDeviceDialog.vue
+#, python-brace-format
+msgid "Without access to the till: {0}."
+msgstr ""
+
+#: POS/src/components/restaurant/OpenDeviceDialog.vue
+msgid "Choose a screen or a waiter: the code to scan shows here."
+msgstr ""
+
+#: POS/src/components/restaurant/OpenDeviceDialog.vue
+msgid "Could not disconnect the device."
+msgstr ""
+
+#: POS/src/components/restaurant/OpenDeviceDialog.vue
+#, python-brace-format
+msgid "{0} can start."
+msgstr ""
+
+#: POS/src/components/restaurant/OpenDeviceDialog.vue
+msgid "With its camera, or with « Scan the code » in the installed till."
+msgstr ""
+
+#: POS/src/components/restaurant/OpenDeviceDialog.vue
+msgid "Open devices"
+msgstr ""
+
+#: POS/src/components/restaurant/OpenDeviceDialog.vue
+msgid "No tablet nor phone yet."
+msgstr ""
+
+#: POS/src/pages/PairDevice.vue
+#, python-brace-format
+msgid "Signed in as {0}"
+msgstr ""
+
+#: POS/src/pages/PairDevice.vue
+#, python-brace-format
+msgid "Tablet connected: {0}"
+msgstr ""
+
+#: POS/src/pages/PairDevice.vue
+msgid "Check the connection, then scan the code again."
+msgstr ""
+
+#: POS/src/utils/tabletScreens.js
+msgid "Runner, all stations"
+msgstr ""
+
+#: pos_next/pos_next/doctype/restaurant_device_pairing/restaurant_device_pairing.json
+msgid "A one-time token that pairs a tablet with the kitchen or runner screen of a restaurant, or signs a waiter in at its till. Only the token's SHA-256 hash is kept."
+msgstr ""
+
+#: pos_next/restaurant/staff_codes.py
+#, python-brace-format
+msgid "{0} is not on the list of this restaurant's tills."
+msgstr ""
+
+#: pos_next/restaurant/staff_codes.py
+#, python-brace-format
+msgid "The account of {0} is switched off."
+msgstr ""
+
+#: pos_next/restaurant/staff_codes.py
+#, python-brace-format
+msgid "{0} manages the restaurant or the till: sign in with the password."
+msgstr ""
+
+#: pos_next/restaurant/staff_codes.py
+#, python-brace-format
+msgid "{0} cannot open the till: the cashier role is missing."
+msgstr ""
+
+#: pos_next/restaurant/staff_codes.py
+#, python-brace-format
+msgid "{0} signs in with a password and a second code: a code from the till cannot replace them."
+msgstr ""
+
+#: pos_next/restaurant/staff_codes.py
+#, python-brace-format
+msgid "{0} has rights that you do not have ({1}): sign in with the password."
+msgstr ""
+
+#: pos_next/restaurant/staff_codes.py
+msgid "Signed in again by a code of the till"
+msgstr ""
+
+#: pos_next/restaurant/staff_codes.py
+msgid "Sign-in by a code refused"
+msgstr ""
+
+#: pos_next/restaurant/staff_codes.py
+#, python-brace-format
+msgid "{0} signed in on a device with a code made by {1}"
+msgstr ""
+
+#: POS/src/utils/tabletScreens.js
+#, python-brace-format
+msgid "Runner — {0}"
 msgstr ""

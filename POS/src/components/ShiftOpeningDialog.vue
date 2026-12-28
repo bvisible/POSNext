@@ -126,7 +126,8 @@
 
 				<!-- Step 2: Enter Opening Balances -->
 				<div v-if="step === 2" class="flex flex-col gap-4">
-					<div class="mb-4">
+					<!-- //// Neoffice — above the keyboard of a tablet laid down a tab of Chrome leaves 277 px: the till's name makes way for « Open the shift » (28.12.2026). -->
+					<div class="mb-4 [@media(max-height:300px)]:hidden" data-test="opening-till">
 						<div class="flex items-center justify-between">
 							<div class="text-start">
 								<h3 class="font-medium text-gray-900">
@@ -206,7 +207,8 @@
 								:pos-profile="selectedProfile?.name || ''"
 								@changed="readRates"
 							/>
-							<div v-if="otherMethods.length" data-test="opening-other">
+							<!-- //// Neoffice — and leaves its height to the button once a phone's keyboard is up: in a tab of Chrome « Open the shift » stood under it (28.12.2026). -->
+							<div v-if="otherMethods.length" class="[@media(max-height:480px)]:hidden" data-test="opening-other">
 								<p class="text-start text-[11px] font-semibold uppercase tracking-wider text-gray-500">
 									<!-- //// Neoffice — without a float there is no field above to add to: the heading says why (24.12.2026). -->
 									{{ noFloat ? __("No cash float") : __("Also at this till") }}
