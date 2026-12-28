@@ -344,8 +344,8 @@
 				<div v-else></div>
 
 				<!-- //// Neoffice — `items-center`, and the way back in the size next to the ink button's: upstream's 28 px one hung 5 px
-				     higher than ours (25.12.2026). -->
-				<div class="flex items-center gap-2">
+				     higher than ours (25.12.2026). On a tablet and a phone they have the height of a finger (28.12.2026). -->
+				<div class="flex items-center gap-2 max-xl:[&>button]:h-11">
 					<!-- //// Neoffice — the two answers to « Reopen the closed day? » (23.12.2026): back to the opening, or the action in ink. -->
 					<Button v-if="step === REOPEN" variant="subtle" size="md" :disabled="reopening.busy" @click="step = 2">
 						{{ __("Back") }}
