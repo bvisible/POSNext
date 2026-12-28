@@ -1240,10 +1240,11 @@
 								class="mt-2 px-1 text-start text-xs text-gray-500"
 							>
 								{{ __("Nothing to count for: {0}", [quietNames]) }}
+								<!-- //// Neoffice — the height of a finger on a tablet and a phone (28.12.2026) -->
 								<button
 									v-if="!showSuccessReport"
 									type="button"
-									class="ms-1 font-medium text-gray-700 underline hover:text-gray-900"
+									class="ms-1 font-medium text-gray-700 underline hover:text-gray-900 max-xl:min-h-[2.5rem]"
 									@click="showQuietPayments = true"
 								>
 									{{ __("Enter an amount anyway") }}
@@ -1813,6 +1814,16 @@ const canAskForX = computed(
 //// When this device's own session was among them, the till leaves it as it does after its own closing.
 //// Neoffice — 20.12.2026: it is a mode of THIS window, not a second pop-up over it. The state of the sessions lives in a composable.
 const allShiftsMode = ref(false);
+//// Neoffice — the session this window is on (28.12.2026). The till forgets it as soon as the server has closed it, before the window ends: asked then, it was nobody's, and the page of
+//// the end never came.
+const sessionInHand = ref("");
+watch(
+	() => props.openingShift,
+	(name) => {
+		if (name) sessionInHand.value = name;
+	},
+	{ immediate: true }
+);
 const allShifts = useAllShiftsClosing(() => closingData.value?.pos_profile || "");
 //// Neoffice — added block (26.12.2026): a till manager is asked once, each time the closing is opened, about the sessions he would leave open.
 const asked = ref([]);
@@ -2423,7 +2434,7 @@ function finishClosing() {
 		// Invoice list stays collapsed in the report too — expand on demand.
 	} else {
 		// Normal mode: close immediately
-		emit("shift-closed", { opening_shift: props.openingShift }); //// Neoffice — which session it was: the till stays on its end (28.12.2026)
+		emit("shift-closed", { opening_shift: sessionInHand.value }); //// Neoffice — which session it was: the till stays on its end (28.12.2026)
 		//// Neoffice — removed here: the old retryEodPrint's catch/finally ("EOD report did not
 		//// print. Please check QZ Tray and retry.") — printing is no longer automatic, so there
 		//// is nothing left to retry (5024c1cd, maintenance#1235).
@@ -2451,7 +2462,7 @@ function endTheClosing() {
 function closeDialog() {
 	// Emit shift-closed event if we're closing from success report
 	if (showSuccessReport.value) {
-		emit("shift-closed", { opening_shift: props.openingShift }); //// Neoffice — which session it was: the till stays on its end (28.12.2026)
+		emit("shift-closed", { opening_shift: sessionInHand.value }); //// Neoffice — which session it was: the till stays on its end (28.12.2026)
 	}
 
 	open.value = false;

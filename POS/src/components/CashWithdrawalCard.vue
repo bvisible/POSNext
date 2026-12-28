@@ -58,7 +58,7 @@
 								:value="row.typed"
 								:max="row.available"
 								:disabled="disabled"
-								class="w-full min-w-0 rounded-lg border border-gray-300 bg-white px-2.5 py-2 text-lg text-gray-900 [appearance:textfield] focus:outline-none focus:ring-2 focus:ring-blue-500 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+								class="w-full min-w-0 max-xl:min-h-[2.75rem] rounded-lg border border-gray-300 bg-white px-2.5 py-2 text-lg text-gray-900 [appearance:textfield] focus:outline-none focus:ring-2 focus:ring-blue-500 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
 								@focus="selectAmount"
 								@input="(event) => $emit('take', row.mode, event.target.value)"
 							/>

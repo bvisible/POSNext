@@ -334,6 +334,21 @@ describe("the closing of one session", () => {
 		expect(read).toHaveBeenCalledTimes(1);
 	});
 
+	// Seen on osiris on 28.12.2026: the till forgets its session as soon as the server has closed it, before the window ends; the page of the end was asked for nobody's session and never came.
+	it("says which session it closed, though the till has forgotten it by then", async () => {
+		const wrapper = await open();
+		await wrapper.setProps({ staysOnTheEnd: true });
+		submit.mockImplementation(async () => {
+			await wrapper.setProps({ openingShift: undefined });
+			return { name: "CS-1" };
+		});
+		await count(wrapper, 0, "659.9");
+		await count(wrapper, 1, "582.6");
+		await confirmed(wrapper);
+
+		expect(wrapper.emitted("shift-closed")).toEqual([[{ opening_shift: "OS-1" }]]);
+	});
+
 	it.each([
 		["left while the printer works: the paper that comes out later", ["later", "done"]],
 		["printed, then left", ["done", "later"]],

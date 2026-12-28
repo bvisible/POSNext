@@ -249,6 +249,49 @@ describe("the ticket in hand", () => {
 	});
 });
 
+describe("how a ticket was paid", () => {
+	const two = { payments: [{ mode_of_payment: "Card", amount: 60, type: "Bank" }, { mode_of_payment: "Cash", amount: 50, type: "Cash" }], change_amount: 30, grand_total: 80, rounded_total: 80 };
+	const amounts = (text) => text.match(/\d+[.,]\d{2}/g);
+
+	it("gives the amount of each way, on its row and in the card, the change taken off the cash", async () => {
+		state.answer = () => ({ tickets: [ticket("FA-1", undefined, two)], found: 1, modes: [] });
+		await open();
+		for (const place of ["paid-FA-1", "ticket-paid"]) {
+			expect(at(place).text()).toMatch(/Card.*Cash/s);
+			expect(amounts(at(place).text())).toEqual(["60.00", "20.00"]);
+		}
+	});
+
+	it("names the way alone when there is one: its amount is the ticket's", async () => {
+		await open();
+		expect(at("paid-FA-2").exists()).toBe(false);
+		expect(at("ticket-paid").text()).toBe("Cash");
+	});
+
+	it("says a way used twice once, with what both make", async () => {
+		const twice = { payments: [{ mode_of_payment: "Card", amount: 25 }, { mode_of_payment: "Card", amount: 15 }, { mode_of_payment: "Cash", amount: 5 }] };
+		state.answer = () => ({ tickets: [ticket("FA-1", undefined, twice)], found: 1, modes: [] });
+		await open();
+		expect(amounts(at("ticket-paid").text())).toEqual(["40.00", "5.00"]);
+	});
+});
+
+describe("the button that refunds", () => {
+	it("says that a part can be given back, unless the ticket is of one thing", async () => {
+		state.answer = () => ({ tickets: [ticket("FA-1", [dish("Soup"), dish("Espresso")])], found: 1, modes: [] });
+		await open();
+		expect(at("history-refund").text()).toContain("Refund all or part");
+		wrapper.unmount();
+		state.answer = () => ({ tickets: [ticket("FA-1", [dish("Soup", 2)])], found: 1, modes: [] });
+		await open();
+		expect(at("history-refund").text()).toContain("Refund all or part");
+		wrapper.unmount();
+		state.answer = () => ({ tickets: [ticket("FA-1", [dish("Soup")])], found: 1, modes: [] });
+		await open();
+		expect(at("history-refund").text()).toContain("Refund this ticket");
+	});
+});
+
 describe("opened to refund", () => {
 	it("lists what a customer may bring back, those of another till named, and closes once it is done", async () => {
 		state.answer = () => ({ tickets: [ticket("FA-1", undefined, { pos_profile: "Terrace" })], found: 1, modes: [] });

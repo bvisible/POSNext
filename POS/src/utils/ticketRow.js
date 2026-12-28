@@ -1,6 +1,7 @@
 //// Neoffice — added file (no upstream equivalent). What a ticket of the history says on its row and in the card beside the list (28.12.2026).
 import { useFormatters } from "@/composables/useFormatters";
 import { roundCurrency } from "@/utils/currency";
+import { sayPayment } from "@/utils/currencyTender";
 import { invoicePreview } from "@/utils/invoicePreview";
 import { lookingFor, patternOf } from "@/utils/spellings";
 
@@ -44,6 +45,27 @@ export function dishesOf(ticket, search) {
 		lines: preview.lines.map((line) => ({ parts: partsOf(line.text, search), title: line.title })),
 		hidden: preview.hidden,
 	};
+}
+
+/**
+ * How a ticket was paid, a line for each way with its amount (asked on 28.12.2026). They add up to the ticket: the change of a note comes off the cash it was handed with, and a way used
+ * twice is said once.
+ * @returns {{ name: string, amount: number }[]}
+ */
+export function waysPaid(ticket) {
+	const ways = [];
+	for (const payment of ticket?.payments || []) {
+		const amount = Number(payment.amount) || 0;
+		if (!payment.mode_of_payment || !amount) continue;
+		const name = sayPayment(payment);
+		const known = ways.find((way) => way.name === name);
+		if (known) known.amount = roundCurrency(known.amount + amount);
+		else ways.push({ name, amount, inHand: payment.type === "Cash" && !payment.drawer_currency });
+	}
+	const change = Number(ticket?.change_amount) || 0;
+	const drawer = change > 0 && ways.find((way) => way.inHand && way.amount > change);
+	if (drawer) drawer.amount = roundCurrency(drawer.amount - change);
+	return ways.map(({ name, amount }) => ({ name, amount }));
 }
 
 /** « Refunded », « Refunded in part », or nothing. */

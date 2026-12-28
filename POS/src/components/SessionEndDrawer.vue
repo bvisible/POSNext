@@ -28,8 +28,8 @@
 					:class="tile.negative ? 'border-red-300 bg-red-50' : tile.strong ? 'border-gray-900 bg-white' : 'border-gray-200 bg-white'"
 				>
 					<p class="text-sm text-gray-600">{{ tile.label }}</p>
-					<p v-for="(amount, at) in amountsOf(tile.value)" :key="at" class="mt-0.5 whitespace-nowrap text-[1.375rem] font-bold sm:text-[1.625rem] leading-tight tracking-tight tabular-nums text-gray-900">
-						{{ amount.figure }}<span v-if="amount.unit" class="ms-1 text-sm font-semibold tracking-normal text-gray-600">{{ amount.unit }}</span>
+					<p v-for="(amount, at) in amountsOf(tile.value)" :key="at" class="mt-0.5 flex flex-wrap items-baseline gap-x-1 text-[1.375rem] font-bold sm:text-[1.625rem] leading-tight tracking-tight tabular-nums text-gray-900">
+						<span class="whitespace-nowrap">{{ amount.figure }}</span><span v-if="amount.unit" class="text-sm font-semibold tracking-normal text-gray-600">{{ amount.unit }}</span>
 					</p>
 					<p v-if="tile.note" class="mt-0.5 whitespace-pre-line text-sm" :class="tile.negative ? 'text-red-800' : 'text-gray-600'">{{ tile.note }}</p>
 				</div>

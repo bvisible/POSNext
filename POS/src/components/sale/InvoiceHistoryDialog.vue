@@ -53,7 +53,8 @@
 						@click="openReturnModal(picked)"
 					>
 						<LucideUndo2 class="h-5 w-5" aria-hidden="true" />
-						{{ __("Refund this ticket") }}
+						<!-- //// Neoffice — a part of a ticket can be given back too, and the button says so (asked on 28.12.2026); a ticket of one thing has no part -->
+						{{ isOneThing(picked) ? __("Refund this ticket") : __("Refund all or part") }}
 					</button>
 					<div class="flex flex-col gap-2 max-md:flex-row max-md:flex-wrap max-md:[&>*]:flex-[1_1_45%]">
 						<button type="button" data-test="history-print" :class="quiet" @click="printInvoice(picked)">
@@ -344,6 +345,9 @@ function canCreateReturn(invoice) {
 	//// on, so that the second dish of a ticket could not be refunded from here (28.12.2026); and 4. the till allows returns (bvisible/neoffice-maintenance#3063, 01.12.2026)
 	return props.allowReturn && invoice.docstatus === 1 && !invoice.is_return && Boolean(invoice.can_return);
 }
+
+//// Neoffice — a ticket of one thing has no part to give back (28.12.2026)
+const isOneThing = (invoice) => invoice.items?.length === 1 && Number(invoice.items[0].qty) <= 1;
 
 function openReturnModal(invoice) {
 	selectedInvoiceForReturn.value = invoice;
