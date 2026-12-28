@@ -787,6 +787,18 @@ describe("the cancel dialog", () => {
 			expect(lane.toast.showWarning).toHaveBeenCalledWith(refused)
 		})
 
+		it("offers no absence before the hour of the appointment, and offers it once it has come", async () => {
+			const tomorrow = new Date(Date.now() + 864e5).toISOString().slice(0, 19).replace("T", " ")
+			const early = open({ card: { ...card, begun: false }, starts_at: tomorrow })
+			expect(early.find("[data-test='cancel-no_show']").exists()).toBe(false)
+			expect(early.get("[data-test='cancel-confirm']").text()).toBe("Cancel the appointment")
+			// Read in the morning, opened after the hour: the agenda on screen says what was true then
+			const later = open({ card: { ...card, begun: false }, starts_at: "2026-01-05 09:00:00" })
+			expect(later.find("[data-test='cancel-no_show']").exists()).toBe(true)
+			// No card: nothing changes
+			expect(open({ starts_at: tomorrow }).find("[data-test='cancel-no_show']").exists()).toBe(true)
+		})
+
 		it("speaks of no charge for a customer who cancels in time, and of one when it is too late", () => {
 			expect(open({ card }).find("[data-test='cancel-card']").exists()).toBe(false)
 			expect(open({ card }).get("[data-test='cancel-confirm']").text()).toBe("Cancel the appointment")
