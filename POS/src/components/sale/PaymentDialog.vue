@@ -2930,6 +2930,8 @@ import { useQuickAmounts } from "@/composables/useQuickAmounts";
 // QRPaymentDialog for any QR-based provider (TWINT…). The PSP is chosen via the
 // mapping's `provider` — the dialogs never know which PSP is behind them.
 import { usePaymentDriver } from "@/composables/usePaymentDriver";
+//// Neoffice — see onTerminalStart
+import { alreadyCollected, useSaleToCollect } from "@/composables/useSaleToCollect";
 import { pushPaymentQR, clearPaymentQR } from "@/composables/useCustomerDisplaySync";
 import CardPresentDialog from "@/components/payments/CardPresentDialog.vue";
 import QRPaymentDialog from "@/components/payments/QRPaymentDialog.vue";
@@ -3241,6 +3243,9 @@ const {
 	cancel: cancelTerminalIntent,
 	reset: resetTerminalDriver,
 } = usePaymentDriver();
+//// Neoffice — see onTerminalStart
+const saleToCollect = useSaleToCollect();
+let askingTheSite = false;
 
 // The dialog is chosen by the mapping's channel:
 //   terminal  → CardPresentDialog (Stripe Terminal, Worldline, Saferpay…)
@@ -5075,6 +5080,18 @@ async function onTerminalStart({ amount, device }) {
 	if (!method) return;
 	if (!(amount > 0)) {
 		showWarning(__("Invalid amount"));
+		return;
+	}
+
+	//// Neoffice — a sale another till has collected since this window opened is not charged (composables/useSaleToCollect, 28.12.2026)
+	if (askingTheSite) return; // pressed twice while the site is asked: one charge
+	askingTheSite = true;
+	const { why, paidSince } = await saleToCollect.check().finally(() => {
+		askingTheSite = false;
+	});
+	if (why || paidSince) {
+		showWarning(why ? alreadyCollected(cartStore, why).message : __("The customer has just paid on the phone. Check the cart, then collect what is left."));
+		await closeTerminalDialog();
 		return;
 	}
 

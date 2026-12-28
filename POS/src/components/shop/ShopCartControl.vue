@@ -39,7 +39,8 @@
 							<span class="text-sm text-gray-600 tabular-nums">× {{ line.qty }}</span>
 							<span class="w-20 text-end text-sm tabular-nums">{{ money(line.amount) }}</span>
 						</div>
-						<div class="flex items-center gap-2 ps-9">
+						<!-- Nothing is marked missing once the till has added an article: this check would validate the phone's articles alone (28.12.2026) -->
+						<div v-if="!left" class="flex items-center gap-2 ps-9">
 							<button
 								v-if="!missing[line.line]"
 								type="button"
@@ -84,8 +85,11 @@
 					]"
 				>
 					<span class="text-sm font-semibold">{{ refund > 0 ? __("To refund") : __("Left to pay") }}</span>
-					<span class="text-lg font-bold tabular-nums">{{ money(refund > 0 ? refund : 0) }}</span>
+					<span class="text-lg font-bold tabular-nums">{{ money(refund > 0 ? refund : left) }}</span>
 				</div>
+				<p v-if="left > 0" class="text-sm text-gray-700" data-test="shop-cart-added">
+					{{ __("An article was added at the till. Take what is missing off the cart, then collect what is left.") }}
+				</p>
 				<p v-if="error" class="text-sm text-red-700 dark:text-red-200" role="alert">{{ error }}</p>
 			</div>
 		</template>
@@ -93,7 +97,10 @@
 			<div class="flex flex-wrap gap-2 w-full">
 				<Button variant="subtle" @click="foundInTheBag">{{ __("Article found in the bag") }}</Button>
 				<span class="flex-1"></span>
-				<Button variant="solid" :disabled="!ready" :loading="busy" @click="validate">
+				<Button v-if="left > 0" variant="solid" @click="cartStore.$patch({ shopCartCheckOpen: false })">
+					{{ __("Back to the cart") }}
+				</Button>
+				<Button v-else variant="solid" :disabled="!ready" :loading="busy" @click="validate">
 					{{ refund > 0 ? __("Refund {0} and validate", [money(refund)]) : __("All there · Validate the cart") }}
 				</Button>
 			</div>
@@ -104,6 +111,7 @@
 <script setup>
 import { useToast } from "@/composables/useToast"
 import { usePOSCartStore } from "@/stores/posCart"
+import { usePOSDraftsStore } from "@/stores/posDrafts"
 import { usePOSSettingsStore } from "@/stores/posSettings"
 import { usePOSShiftStore } from "@/stores/posShift"
 import { call } from "@/utils/apiWrapper"
@@ -158,6 +166,19 @@ const refund = computed(() => {
 	return Math.max(0, roundCurrency(Number(check.value?.paid_amount || 0) - due))
 })
 
+//// Neoffice — what the customer still owes for an article the till added to her cart (found in the bag): « Validate » books the phone's articles alone, and that one left the shop unpaid,
+//// without a word (28.12.2026). 0 when the cart is hers and nothing else.
+const left = computed(() => {
+	const paidFor = {}
+	for (const line of check.value?.lines || []) paidFor[line.item_code] = (paidFor[line.item_code] || 0) + Number(line.qty || 0)
+	const added = (cartStore.invoiceItems || []).some((line) => {
+		if (line.is_free_item) return false
+		paidFor[line.item_code] = (paidFor[line.item_code] || 0) - Number(line.quantity ?? line.qty ?? 0)
+		return paidFor[line.item_code] < -0.0001
+	})
+	return added ? Math.max(0, roundCurrency(Number(cartStore.grandTotal || 0) - Number(check.value?.paid_amount || 0))) : 0
+})
+
 function money(value) {
 	return formatCurrency(
 		value,
@@ -203,7 +224,10 @@ async function validate() {
 			pos_opening_shift: cartStore.posOpeningShift || null,
 		})
 		const code = check.value.code
+		//// Neoffice — its ticket was on hold: the sale is made, the ticket goes (28.12.2026)
+		const held = cartStore.currentDraftId
 		await cartStore.clearCart({ returnSerials: false })
+		if (held) await usePOSDraftsStore().deleteDraft(held)
 		showSuccess(
 			answer?.refunded > 0
 				? __("Cart {0} validated, {1} refunded.", [

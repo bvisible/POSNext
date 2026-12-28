@@ -80,6 +80,7 @@ from frappe import _
 from frappe.utils import cint, flt, get_datetime, getdate, nowdate
 
 from pos_next.db_errors import reraise_if_lock_error
+from pos_next.stock_of_lines import with_their_stock  # //// Neoffice — 28.12.2026
 
 # //// Neoffice — the day view is read under a name that says what it is (13.11.2026: a software for every trade, nothing named « salon » that a garage or a
 # //// practice would read), and under the old name when the site still declares that one (a lane renames its declaration when it is ready)
@@ -927,7 +928,8 @@ def _draft(answer, booking: str, pos_profile: str) -> dict:
 		"customer_name": doc.customer_name,
 		"starts_at": _moment(answer.get("starts_at")),
 		"ends_at": _moment(answer.get("ends_at")),
-		"items": [_line(row, hints, names) for row in rows],
+		# //// Neoffice — with whether each article has a stock (pos_next/stock_of_lines.py, 28.12.2026)
+		"items": with_their_stock([_line(row, hints, names) for row in rows], pos_profile),
 		"additional_discount_percentage": flt(doc.additional_discount_percentage),
 		"discount_amount": flt(doc.discount_amount),
 		"apply_discount_on": doc.apply_discount_on,
@@ -1261,6 +1263,8 @@ def get_appointments(pos_profile: str, date: str | None = None, providers=None) 
 		row = _listed(row)
 		if row:
 			listed[row["booking"]] = row
+	# //// Neoffice — a service has no stock, and the till must know it (pos_next/stock_of_lines.py, 28.12.2026): a sale made of the agenda without the network too
+	with_their_stock([step for row in listed.values() for step in row["steps"]], pos_profile)
 	capabilities = _capabilities()
 	mine = _my_sales_people()
 	rows, people = [], []

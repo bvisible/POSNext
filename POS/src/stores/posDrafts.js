@@ -63,7 +63,9 @@ export const usePOSDraftsStore = defineStore("posDrafts", () => {
 		kdsStatus = null,
 		grandTotal = null,
 		//// Neoffice — the appointment of a salon the cart was taken from (cartStore.appointment), null for any other sale (28.12.2026)
-		appointment = null
+		appointment = null,
+		//// Neoffice — the cart of a customer's phone the ticket sells (composables/useShopCart.phoneCartToHold), null for any other sale (28.12.2026)
+		phoneCart = null
 	) {
 		if (invoiceItems.length === 0) {
 			showWarning(__("Cannot save an empty cart as draft"));
@@ -83,6 +85,8 @@ export const usePOSDraftsStore = defineStore("posDrafts", () => {
 				//// Neoffice — whose appointment this ticket collects: held without it, the ticket came back as an ordinary sale, its payment made a second invoice and the appointment,
 				//// still « Unpaid », could be collected again (28.12.2026). composables/useAppointment.takeBack reads it when the ticket is opened again.
 				appointment,
+				//// Neoffice — and which phone's cart: held without it, what the customer had paid on her phone was asked of her again, on a second invoice (28.12.2026)
+				phone_cart: phoneCart,
 				// Scoped coupons live on the lines; the coupon must travel with them.
 				//// Neoffice — and so must one on the whole cart, coupon or gift card: upstream kept the line coupons only, so a
 				//// held ticket came back without it (maintenance#3236, #4038).
@@ -147,6 +151,14 @@ export const usePOSDraftsStore = defineStore("posDrafts", () => {
 		);
 	}
 
+	//// Neoffice — and a phone's cart taken over again opens its held ticket, with what was added at the till (28.12.2026)
+	/** The user's held ticket that sells the phone's cart of this code, or null. */
+	async function heldTicketOfCart(code) {
+		await loadDrafts();
+		const plain = (text) => String(text || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+		return drafts.value.find(({ phone_cart }) => phone_cart && plain(phone_cart.code) === plain(code)) || null;
+	}
+
 	// Return a parked draft's serials to the offline cache
 	function returnDraftSerials(draft) {
 		for (const item of draft?.items || []) {
@@ -184,6 +196,7 @@ export const usePOSDraftsStore = defineStore("posDrafts", () => {
 		saveDraftInvoice,
 		loadDraft,
 		heldTicketOf, //// Neoffice — see above
+		heldTicketOfCart, //// Neoffice — see above
 		deleteDraft: deleteDraftById,
 		returnDraftSerials,
 	};

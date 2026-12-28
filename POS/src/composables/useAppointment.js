@@ -63,6 +63,9 @@ export function cartLineOfAppointment(line, dayRate = null, announced = false) {
 			stock_uom: line.stock_uom || line.uom,
 			conversion_factor: line.conversion_factor || 1,
 			image: line.image,
+			// //// Neoffice — a service has no stock: a line that did not say so was an article of which none was left, and its quantity could not be raised (28.12.2026)
+			is_stock_item: line.is_stock_item,
+			actual_qty: line.actual_qty,
 			posa_item_modifiers: line.posa_item_modifiers || null,
 			_modifiers_applied: adjustment,
 			price_note: priceNote,
@@ -310,6 +313,7 @@ export function useAppointment() {
 				announced_rate: announcedPriceOfStep(step, appointment),
 				announced_price: step.announced_price,
 				day_rate: step.day_rate,
+				is_stock_item: step.is_stock_item, // //// Neoffice — see cartLineOfAppointment
 				sales_person: step.sales_person,
 				sales_person_name: step.sales_person_name,
 			})),

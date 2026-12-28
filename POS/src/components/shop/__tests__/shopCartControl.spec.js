@@ -17,9 +17,11 @@ const fx = vi.hoisted(() => ({
 	cart: null,
 	call: null,
 	toast: null,
+	deleteDraft: null,
 	settings: { disableRoundedTotal: false },
 }))
 vi.mock("@/stores/posCart", () => ({ usePOSCartStore: () => fx.cart }))
+vi.mock("@/stores/posDrafts", () => ({ usePOSDraftsStore: () => ({ deleteDraft: (...args) => fx.deleteDraft(...args) }) }))
 vi.mock("@/stores/posSettings", () => ({ usePOSSettingsStore: () => fx.settings }))
 vi.mock("@/stores/posShift", () => ({
 	usePOSShiftStore: () => ({
@@ -97,6 +99,7 @@ describe("the seller's check of a cart paid on the phone", () => {
 			grand_total: 38,
 		}))
 		fx.toast = { showSuccess: vi.fn(), showWarning: vi.fn() }
+		fx.deleteDraft = vi.fn(async () => {})
 		fx.settings = { disableRoundedTotal: false }
 	})
 
@@ -219,6 +222,44 @@ describe("the seller's check of a cart paid on the phone", () => {
 
 		expect(wrapper.text()).toContain("The provider did not perform the refund")
 		expect(fx.cart.clearCart).not.toHaveBeenCalled()
+	})
+
+	// 28.12.2026: « Validate » books the phone's articles alone, and the article the till had added left the shop unpaid
+	it("asks what an article added at the till still owes, and validates nothing meanwhile", async () => {
+		fx.cart.shopCartCheck.lines = CHECK.lines.map((line) => ({ ...line, item_code: line.item_name }))
+		Object.assign(fx.cart, {
+			invoiceItems: [
+				{ item_code: "Tea", quantity: 2 },
+				{ item_code: "Knife", quantity: 1 },
+			],
+			grandTotal: 38,
+		})
+		const wrapper = aCheck()
+		expect(wrapper.find('[data-test="shop-cart-added"]').exists()).toBe(false)
+
+		fx.cart.invoiceItems = [...fx.cart.invoiceItems, { item_code: "Filter", quantity: 1 }]
+		fx.cart.grandTotal = 48
+		await flushPromises()
+
+		expect(wrapper.text()).toContain("Left to pay")
+		expect(wrapper.text()).toContain("CHF 10.00")
+		expect(wrapper.find('[data-test="shop-cart-added"]').exists()).toBe(true)
+		expect(wrapper.findAll("button").some((button) => button.text() === "Missing")).toBe(false)
+		expect(validateButton(wrapper).text()).toBe("Back to the cart")
+		await validateButton(wrapper).trigger("click")
+		await flushPromises()
+		expect(fx.call).not.toHaveBeenCalled()
+		expect(fx.cart.shopCartCheckOpen).toBe(false)
+	})
+
+	it("drops the held ticket of the cart it validates", async () => {
+		fx.cart.currentDraftId = "DRAFT-9"
+		const wrapper = aCheck()
+		await wrapper.find("#check-L1").setValue(true)
+		await wrapper.find("#check-L2").setValue(true)
+		await validateButton(wrapper).trigger("click")
+		await flushPromises()
+		expect(fx.deleteDraft).toHaveBeenCalledWith("DRAFT-9")
 	})
 
 	it("sends the seller to scan an article found in the bag", async () => {

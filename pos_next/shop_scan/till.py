@@ -19,6 +19,7 @@ from pos_next.shop_scan.cart import (
 	read_code,
 )
 from pos_next.shop_scan.catalogue import needs_counter_validation
+from pos_next.stock_of_lines import with_their_stock
 
 # The carts a till lists at most: more than a shop has customers at once
 MAX_LISTED = 50
@@ -44,7 +45,8 @@ def open_cart(code: str, pos_profile: str) -> dict | None:
 			"Guest Order Token", session.name, "cart_status", AT_THE_COUNTER, update_modified=False
 		)
 	cart = frappe.get_doc("Sales Invoice", session.invoice)
-	lines = lines_of(cart)
+	# Whether each article has a stock, for the till's « + » (28.12.2026)
+	lines = with_their_stock(lines_of(cart), pos_profile)
 	return {
 		"invoice": cart.name,
 		"code": display_code(session.cart_code),
