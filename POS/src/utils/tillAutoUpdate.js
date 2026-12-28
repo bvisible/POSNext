@@ -63,12 +63,26 @@ async function fetchDeployedVersion() {
 	return String(body?.version || "")
 }
 
+// The fields somebody typed in that are still on the page: a till stays open for days, and keeps none of its closed windows
+const typedIn = new Set()
+function remember(event) {
+	for (const field of typedIn) if (!field.isConnected) typedIn.delete(field)
+	typedIn.add(event.target)
+}
+
+/** Whether something is being written in a window that covers the till (Tailwind's `fixed inset-0`). An emptied field, as the lock's after a wrong code, is nobody's work. */
+function isBeingWritten() {
+	return [...typedIn].some((field) => field.isConnected && field.value && field.closest(".fixed.inset-0") && field.checkVisibility?.() !== false)
+}
+
 /**
  * At rest = reloading right now would cost nothing.
  *
  * - Empty cart: no sale in progress, therefore no payment in flight either.
  * - No dialog: shift closing, invoice created, customer edit — reloading there
  *   yanks the screen from under the cashier.
+ * - Nothing written in a window that says no role: about thirty of them (an
+ *   expense, a booking, a card of the restaurant) were not seen as windows.
  * - Online with an empty offline queue: the IndexedDB queue does survive a
  *   reload, but draining a queue written by the old build with the new one is
  *   a risk worth nothing to take.
@@ -76,6 +90,7 @@ async function fetchDeployedVersion() {
 async function isAtRest() {
 	try {
 		if (document.querySelector('[role="dialog"], .modal.show')) return false
+		if (isBeingWritten()) return false
 
 		const cart = usePOSCartStore()
 		if ((cart.invoiceItems?.length ?? 0) > 0) return false
@@ -97,6 +112,8 @@ export function setupTillAutoUpdate() {
 		log.warn("no build stamp in this bundle — auto-update disabled")
 		return
 	}
+
+	document.addEventListener("input", remember, { capture: true, passive: true })
 
 	let idleTimer = null
 
