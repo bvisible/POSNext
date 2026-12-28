@@ -229,6 +229,19 @@ describe("the page read again", () => {
 		expect(await sessionEnd.restore()).toBe(false);
 		expect(state.asked).toEqual([]);
 	});
+
+	// Seen on osiris on 28.12.2026, on a till two people share: the server was asked for the closing of the one before, and refused it
+	it("asks nothing for the person who signs in after her on the same till, and comes back to it for her", async () => {
+		document.cookie = "user_id=maud@example.com";
+		await open();
+		document.cookie = "user_id=ana@example.com";
+		state.asked = [];
+		expect(await sessionEnd.restore()).toBe(false);
+		expect(state.asked).toEqual([]);
+		document.cookie = "user_id=maud@example.com";
+		expect(await sessionEnd.restore()).toBe(true);
+		document.cookie = "user_id=; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+	});
 });
 
 describe("the page of the till", () => {
