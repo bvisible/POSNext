@@ -4089,10 +4089,16 @@ const remainingAvailableCredit = computed(() => {
 	return remaining > 0 ? roundCurrency(remaining) : 0;
 });
 
-//// Neoffice — the total the invoice discount applies to is the subtotal BEFORE the line discounts, as at our tills today. Upstream (develop 74d22c81) takes the line discounts off
-//// it first: on an article of 100.00 already 20 % off, « 10 % » on the sale would go from 10.00 to 8.00 the day of the update, and no merge changes what a customer pays.
-//// To take as it is the day the shops are told.
-const invoiceDiscountBase = computed(() => Math.max(props.subtotal, 0));
+//// Neoffice — upstream's own computation (develop 74d22c81), taken as it is on 28.12.2026: ours counted before the line discounts, 10.00 for « 10 % » where an invoice of the desk takes 8.00
+// The total the invoice discount applies to: the subtotal after line discounts
+// (the server measures the manual invoice discount on it).
+const invoiceDiscountBase = computed(() => {
+	const lineDiscounts = props.items.reduce(
+		(sum, item) => sum + (Number.parseFloat(item.discount_amount) || 0),
+		0
+	);
+	return Math.max(props.subtotal - lineDiscounts, 0);
+});
 
 // Calculate the actual discount amount based on type (percentage or fixed amount)
 const calculatedAdditionalDiscount = computed(() => {
