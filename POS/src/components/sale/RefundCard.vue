@@ -9,7 +9,7 @@
 			<!-- In the drawer's card the caption is on the line of the cross (its `card-head`) -->
 			<p v-if="!headed" class="text-xs font-semibold uppercase tracking-wider text-gray-600" data-test="refund-caption">{{ model.caption }}</p>
 			<p
-				class="mt-0.5 whitespace-nowrap text-[2.75rem] font-bold leading-tight tracking-tight tabular-nums"
+				class="mt-0.5 whitespace-nowrap text-[2.75rem] font-bold leading-tight tracking-tight tabular-nums md:text-[3.5rem] lg:text-[3.25rem]"
 				:class="model.nothingChosen ? 'text-gray-400' : ''"
 				data-test="refund-amount"
 			>
@@ -17,7 +17,7 @@
 			</p>
 		</div>
 
-		<dl class="flex flex-col gap-1.5 border-t border-gray-300 pt-3 text-sm tabular-nums" data-test="refund-sum">
+		<dl class="flex flex-col gap-1.5 border-t border-gray-300 pt-3 text-sm tabular-nums md:text-[1.125rem] lg:text-[1.0625rem]" data-test="refund-sum">
 			<div class="flex justify-between gap-3">
 				<dt>{{ __("Ticket") }}</dt>
 				<dd>{{ model.figure(model.ticketTotal) }}</dd>
@@ -62,7 +62,7 @@
 
 		<section v-else-if="!model.allInPoints" :aria-label="__('How to give it back')" data-test="refund-money">
 			<p class="text-xs font-semibold uppercase tracking-wider text-gray-600">{{ __("How to give it back") }}</p>
-			<div v-if="!model.adjusting" class="mt-2 grid grid-cols-2 gap-2" role="group">
+			<div v-if="!model.adjusting" class="mt-2 grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2" role="group">
 				<button
 					v-for="way in shownWays"
 					:key="way.key"

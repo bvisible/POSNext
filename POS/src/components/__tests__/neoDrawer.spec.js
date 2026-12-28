@@ -207,6 +207,27 @@ describe("the card folds to a strip on a narrow screen", () => {
 		expect($("[data-neo-drawer]").className).toContain("1000px");
 	});
 
+	// Validated on 28.12.2026 on a board of every device: a summary keeps its narrow card, a card one reads and acts on takes 40 %
+	it("gives a card that is read 40 % of the drawer, and a summary its 320 px", async () => {
+		open({ cardStays: true, cardReads: true });
+		await nextTick();
+		expect($("[data-drawer-card]").className).toContain("w-[clamp(20rem,40%,38rem)]");
+		mounted.pop().unmount();
+		open();
+		await nextTick();
+		expect($("[data-drawer-card]").className).toMatch(/(^| )w-80( |$)/);
+	});
+
+	it("shows one thing at a time where a card that is read has no room: its foot under the work, no strip, whatever was chosen for the others", async () => {
+		localStorage.setItem("pos_drawer_card_folded", "0");
+		setScreen(820);
+		open({ cardStays: false, cardReads: true });
+		await nextTick();
+		expect($("[data-drawer-bar] [data-foot-action]")).toBeTruthy();
+		expect($("[data-drawer-card]")).toBeNull();
+		expect($("[data-drawer-strip]")).toBeNull();
+	});
+
 	it("unfolds on the arrow, at any size, and keeps the choice for the next drawer", async () => {
 		setScreen(1280);
 		open();
