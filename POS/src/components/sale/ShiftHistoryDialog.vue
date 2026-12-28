@@ -754,7 +754,7 @@ function loadShifts() {
    //// buttons were out of sight at the right. There each session is a card: when and its state, who and what was sold, the gap, then its buttons, as high as a finger. */
 @media (max-width: 1023px) {
 	/* The dates, the quick ranges and the tools of the head */
-	.shift-history button,
+	.shift-history :deep(button),
 	.shift-history :deep(input) {
 		min-height: 2.5rem;
 	}
