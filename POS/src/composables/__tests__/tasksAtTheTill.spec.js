@@ -1,6 +1,6 @@
 /**
  * //// Neoffice — added file (no upstream equivalent). The tasks between colleagues at the till (composables/useTasks.js): their line stands in the
- * //// rail and in the user menu of an account whose page carries the door of the drawer, says how many wait today, opens it, and while it is open the
+ * //// rail and in the user menu of an account whose page carries the door of the drawer, says how many wait, opens it, and while it is open the
  * //// till's sale shortcuts are silent. An account without tasks sees nothing.
  * @vitest-environment jsdom
  */
@@ -24,7 +24,7 @@ vi.mock("@/composables/useLocale", () => ({
 	}),
 }))
 
-let now
+let counts
 let mounted = []
 
 async function till({ door = true } = {}) {
@@ -47,11 +47,11 @@ async function till({ door = true } = {}) {
 }
 
 beforeEach(() => {
-	now = 3
+	counts = { waiting: 3, now: 1 }
 	window.neoTasks = { open: vi.fn() }
 	globalThis.fetch = vi.fn(async () => ({
 		ok: true,
-		json: async () => ({ message: { now } }),
+		json: async () => ({ message: counts }),
 	}))
 })
 
@@ -62,10 +62,16 @@ afterEach(() => {
 })
 
 describe("the tasks between colleagues at the till", () => {
-	it("stand in the rail and in the user menu, with what waits today", async () => {
+	it("stand in the rail and in the user menu, with all that waits: the number of the desk's own menu", async () => {
 		const { rail, menu } = await till()
 		expect(rail.find('[data-test="rail-tasks-count"]').text()).toBe("3")
 		expect(menu.find('[data-test="menu-tasks"]').text()).toMatch(/Tasks\s*3/)
+	})
+
+	it("say what calls today where the theme does not count all that waits yet", async () => {
+		counts = { now: 2 }
+		const { rail } = await till()
+		expect(rail.find('[data-test="rail-tasks-count"]').text()).toBe("2")
 	})
 
 	it("open the one drawer from both", async () => {
@@ -77,7 +83,7 @@ describe("the tasks between colleagues at the till", () => {
 
 	it("are counted again when a task moves, and keep their number when the server is away", async () => {
 		const { rail } = await till()
-		now = 1
+		counts = { waiting: 1, now: 0 }
 		window.dispatchEvent(new CustomEvent("neo:tasks-changed"))
 		await flushPromises()
 		expect(rail.find('[data-test="rail-tasks-count"]').text()).toBe("1")

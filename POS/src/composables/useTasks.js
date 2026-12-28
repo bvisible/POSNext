@@ -1,7 +1,7 @@
 //// Neoffice — added file (no upstream equivalent). The tasks between colleagues at the till (neoffice_theme/tasks, 22.12.2026). The drawer is the
 //// theme's own, the one of the desk and of every application: the page carries its door (POS/index.html), written by the server for an account that
-//// has tasks, and for nobody else. The till has its own menus, so it only needs a way in: this says whether there is one, how many tasks are waited
-//// for today, and opens the drawer. While the drawer is open the till counts it as one of its windows: no sale shortcut answers a key pressed in it.
+//// has tasks, and for nobody else. The till has its own menus, so it only needs a way in: this says whether there is one, how many tasks wait (all of
+//// them, the number of the desk's own menu since 28.12.2026), and opens the drawer. While the drawer is open the till counts it as one of its windows: no sale shortcut answers a key pressed in it.
 import { useDialog } from "@/composables/useDialogState"
 import { ref } from "vue"
 
@@ -14,7 +14,7 @@ const waited = ref(0)
 const { isOpen } = useDialog("tasks")
 let started = false
 
-/** How many tasks are waited for today; what was known stays when the server does not answer (offline, a restart). */
+/** How many tasks wait (`now`, what calls today, from a theme that does not count them all yet); what was known stays when the server does not answer (offline, a restart). */
 async function count() {
 	if (document.visibilityState !== "visible" || navigator.onLine === false)
 		return
@@ -23,8 +23,10 @@ async function count() {
 			credentials: "same-origin",
 			headers: { Accept: "application/json" },
 		})
-		if (answer.ok)
-			waited.value = Number((await answer.json()).message?.now) || 0
+		if (answer.ok) {
+			const { waiting, now } = (await answer.json()).message ?? {}
+			waited.value = Number(waiting ?? now) || 0
+		}
 	} catch {
 		// the next count asks again
 	}
