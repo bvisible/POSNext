@@ -4,6 +4,7 @@
 //// The server side is pos_next/api/closed_session.py.
 import { ref } from "vue";
 import { call } from "@/utils/apiWrapper";
+import { currentUser } from "@/utils/draftOwner";
 import { logger } from "@/utils/logger";
 
 const log = logger.create("SessionEnd");
@@ -18,9 +19,10 @@ const shown = ref(false);
 // "" | "reading" | "failed": in both the figures are not there, the two ways on are
 const state = ref("");
 
+// Kept with whose it is: on a till several people share, the next one to sign in is neither shown it nor refused it by the server
 function keep(name) {
 	try {
-		if (name) localStorage.setItem(KEY, name);
+		if (name) localStorage.setItem(KEY, JSON.stringify({ name, user: currentUser() }));
 		else localStorage.removeItem(KEY);
 	} catch {
 		// No storage: the page that is open says it, the next one does not
@@ -28,8 +30,10 @@ function keep(name) {
 }
 function kept() {
 	try {
-		return localStorage.getItem(KEY) || "";
+		const { name = "", user = "" } = JSON.parse(localStorage.getItem(KEY)) || {};
+		return user === currentUser() ? name : "";
 	} catch {
+		// No storage, or something else under this name
 		return "";
 	}
 }
