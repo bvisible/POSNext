@@ -742,6 +742,60 @@ describe("the cancel dialog", () => {
 		expect(open().find("[data-test='cancel-late']").exists()).toBe(false)
 	})
 
+	//// Neoffice — a card vouches for the appointment (28.12.2026)
+	describe("with a card kept for the appointment", () => {
+		const card = { label: "Visa •••• 4242", percent: 50, accepted_on: "3 January 2027", absent: 102.5, cancel: 0 }
+
+		it("says the amount, the card and the rule before anything is pressed, and charges once", async () => {
+			let answer
+			lane.cancel.mockReturnValue(new Promise((done) => { answer = done }))
+			const wrapper = open({ card })
+			await wrapper.get("[data-test='cancel-no_show']").setValue(true)
+
+			const said = wrapper.get("[data-test='cancel-card']").text()
+			for (const part of ["50 %", "Visa •••• 4242", "CHF 102.50", "3 January 2027"]) expect(said).toContain(part)
+			expect(wrapper.find("[data-test='cancel-confirm']").exists()).toBe(false)
+			expect(wrapper.get("[data-test='cancel-no-message']").text()).toContain("receives a receipt")
+			expect(lane.cancel).not.toHaveBeenCalled()
+
+			await wrapper.get("[data-test='cancel-charge']").trigger("click")
+			await wrapper.get("[data-test='cancel-charge']").trigger("click")
+			await wrapper.get("[data-test='cancel-free']").trigger("click")
+			expect(lane.cancel.mock.calls).toEqual([["BKG-1", { reason: "no_show", notify: false, charge: true }]])
+			answer({ booking: "BKG-1", state: "absent", card: "CHF 102.50 charged to Visa •••• 4242.", charged: "Paid" })
+			await flushPromises()
+			expect(lane.toast.showInfo).toHaveBeenCalledWith("CHF 102.50 charged to Visa •••• 4242.")
+		})
+
+		it("marks the customer absent and charges nothing when asked to", async () => {
+			lane.cancel.mockResolvedValue({ booking: "BKG-1", state: "absent" })
+			const wrapper = open({ card })
+			await wrapper.get("[data-test='cancel-no_show']").setValue(true)
+			await wrapper.get("[data-test='cancel-free']").trigger("click")
+			await flushPromises()
+			expect(lane.cancel).toHaveBeenCalledWith("BKG-1", { reason: "no_show", notify: false, charge: false })
+			expect(wrapper.emitted("cancelled")).toHaveLength(1)
+		})
+
+		it("says a refusal of the bank as a warning", async () => {
+			const refused = "CHF 102.50 refused by the bank: the customer received a link to pay."
+			lane.cancel.mockResolvedValue({ booking: "BKG-1", state: "absent", card: refused, charged: "Refused" })
+			const wrapper = open({ card })
+			await wrapper.get("[data-test='cancel-no_show']").setValue(true)
+			await wrapper.get("[data-test='cancel-charge']").trigger("click")
+			await flushPromises()
+			expect(lane.toast.showWarning).toHaveBeenCalledWith(refused)
+		})
+
+		it("speaks of no charge for a customer who cancels in time, and of one when it is too late", () => {
+			expect(open({ card }).find("[data-test='cancel-card']").exists()).toBe(false)
+			expect(open({ card }).get("[data-test='cancel-confirm']").text()).toBe("Cancel the appointment")
+			const late = open({ card: { ...card, cancel: 102.5 } })
+			expect(late.get("[data-test='cancel-charge']").text()).toBe("Charge CHF 102.50")
+			expect(late.get("[data-test='cancel-free']").text()).toBe("Cancel without charging")
+		})
+	})
+
 	it("says what was paid online and that it is refunded automatically", () => {
 		const wrapper = open({ paid_amount: 40 })
 

@@ -58,6 +58,10 @@ def cancel(*args):
 	return _record("cancel", *args)
 
 
+def cancel_by_card(booking, pos_profile, reason, notify, charge=None):
+	return _record("cancel_by_card", booking, pos_profile, reason, notify, charge)
+
+
 def time_action(*args):
 	return _record("time_action", *args)
 
@@ -576,6 +580,8 @@ class TestTheTillMovesCancelsClocksAndBooksAppointments(FrappeTestCase):
 				"refunded": 40.0,
 				"to_refund": 0.0,
 				"refund_notice": None,
+				"card": None,
+				"charged": None,
 			},
 		)
 		self.assertEqual(SITE["calls"], [("cancel", "BKG-1", self.fx.profile, "cancelled", True)])
@@ -607,9 +613,38 @@ class TestTheTillMovesCancelsClocksAndBooksAppointments(FrappeTestCase):
 				"refunded": 0.0,
 				"to_refund": 12.0,
 				"refund_notice": None,
+				"card": None,
+				"charged": None,
 			},
 		)
 		self.assertEqual(SITE["calls"][0][-2:], ("no_show", False))
+
+	def test_what_the_cashier_pressed_for_a_card_reaches_a_reservation_that_knows_of_it_and_no_other(self):
+		self.site_has(cancel=["cancel"])
+		SITE["answer"] = {"state": "absent"}
+		self.as_the_cashier(appointments.cancel_appointment, "BKG-1", self.fx.profile, "no_show", 0, None, 1)
+		self.assertEqual(SITE.pop("calls"), [("cancel", "BKG-1", self.fx.profile, "no_show", False)])
+
+		self.site_has(cancel=["cancel_by_card"])
+		said = "CHF 102.50 charged to Visa •••• 4242."
+		SITE["answer"] = {"state": "absent", "card": said, "charged": "Paid"}
+		for given, pressed in ((1, 1), ("1", 1), (0, 0), ("0", 0), (None, None), ("", None)):
+			with self.subTest(given=given):
+				answer = self.as_the_cashier(
+					appointments.cancel_appointment, "BKG-1", self.fx.profile, "no_show", 0, None, given
+				)
+				self.assertEqual(SITE.pop("calls")[0][-1], pressed)
+				self.assertEqual((answer["card"], answer["charged"]), (said, "Paid"))
+		SITE["answer"] = {"state": "absent", "charged": "sk_live_secret"}
+		answer = self.as_the_cashier(appointments.cancel_appointment, "BKG-1", self.fx.profile, "no_show")
+		self.assertIsNone(answer["charged"])
+
+	def test_only_the_name_of_a_card_and_its_amounts_reach_the_till(self):
+		card = {"label": "Visa •••• 4242", "percent": 50, "accepted_on": "3 January 2027", "absent": 102.5}
+		told = appointments._kept_card({**card, "cancel": -1, "method": "pm_123"})
+		self.assertEqual(told, {**card, "percent": 50.0, "cancel": 0.0})
+		for nothing in (None, "", [], {}, {"percent": 50}):
+			self.assertIsNone(appointments._kept_card(nothing))
 
 	def test_a_reason_the_contract_does_not_have_is_refused(self):
 		self.site_has(cancel=["cancel"])

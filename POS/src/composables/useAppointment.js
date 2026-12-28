@@ -446,12 +446,17 @@ export function useAppointment() {
 		return done
 	}
 
-	/** Cancel an appointment, or mark it absent (`reason`: `cancelled` | `no_show`). @returns {Promise<object|null>} `{ booking, state, refunded, to_refund, refund_notice }` */
-	async function cancel(booking, { reason = "cancelled", notify = true } = {}) {
+	/**
+	 * Cancel an appointment, or mark it absent (`reason`: `cancelled` | `no_show`).
+	 * @returns {Promise<object|null>} `{ booking, state, refunded, to_refund, refund_notice, card, charged }`
+	 */
+	//// Neoffice — `charge`: what was pressed for an appointment a card vouches for (28.12.2026), true to charge it, false to ask nothing. Left out, nothing is charged.
+	async function cancel(booking, { reason = "cancelled", notify = true, charge = null } = {}) {
 		const done = await ask("cancel_appointment", {
 			booking,
 			reason,
 			notify: notify ? 1 : 0,
+			...(charge == null ? {} : { charge: charge ? 1 : 0 }),
 		})
 		if (done)
 			showSuccess(
