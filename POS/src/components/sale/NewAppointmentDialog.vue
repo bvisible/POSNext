@@ -2,10 +2,10 @@
 	<!-- //// Neoffice — added file (no upstream equivalent). Book an appointment at the till (NeoSalon, step 2, lot G4, plan « Le mode salon de la caisse », board 5): the customer, the services (with their -->
 	<!-- //// options, as a plate has its supplements), the person or « whoever », and a free slot the reservation offers. The reservation lane knows what can be booked and when: the till does not guess. -->
 	<!-- //// Neoffice — the till's drawer instead of a small window in the middle (23.12.2026): at the right, beside the appointment as it takes shape, what the customer has already done and bought (her card, CustomerBrief.vue), so that whoever books her knows it -->
-	<NeoDrawer v-model="show" :eyebrow="__('Creation')" :title="__('New appointment')" card-stays narrow>
+	<NeoDrawer v-model="show" :eyebrow="__('Creation')" :title="__('New appointment')" card-stays card-reads narrow>
 			<div class="space-y-4 pt-4" data-test="new-dialog">
 				<!-- //// Neoffice — her history in a sentence or two, at a height kept from the start: nothing moves when it arrives (23.12.2026) -->
-				<CustomerSentence v-if="brief?.sentence" :text="sentence" :fallback="brief.short" class="max-md:hidden" />
+				<CustomerSentence v-if="brief?.sentence" :text="sentence" :fallback="brief.short" class="max-lg:hidden" />
 				<!-- //// Neoffice — a new appointment is the site's: offline the window says so instead of « No service can be booked at this till » and a confirmation that fails (the tester, 19.11.2026) -->
 				<p v-if="offline" class="rounded-xl bg-yellow-50 px-4 py-3 text-sm text-yellow-800 dark:bg-yellow-400/15 dark:text-yellow-100" data-test="new-offline">{{ __("No network: a new appointment, and a new customer, wait for it.") }}</p>
 				<div class="space-y-1.5">
@@ -31,8 +31,8 @@
 					</template>
 				</div>
 
-				<!-- //// Neoffice — on a phone the card at the right has no room: the same, folded, under her name -->
-				<CustomerBrief v-if="brief" :brief="brief" :chosen="codes" compact class="md:hidden" data-test="new-brief-phone">
+				<!-- //// Neoffice — on a phone, and on a tablet held upright (28.12.2026), the card at the right has no room: the same, folded, under her name -->
+				<CustomerBrief v-if="brief" :brief="brief" :chosen="codes" compact class="lg:hidden" data-test="new-brief-phone">
 					<template #sentence><p v-if="sentence" dir="auto" class="mt-3 rounded-xl bg-gray-100 px-3 py-2 dark:bg-gray-800">{{ sentence }}</p></template>
 				</CustomerBrief>
 
@@ -101,16 +101,16 @@
 			</div>
 
 			<template #card-head>
-				<!-- on a phone her card is in the work: this card only says what will be created -->
-				<p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400"><span v-if="brief" class="max-md:hidden">{{ __("Customer") }}</span><span :class="brief ? 'md:hidden' : ''">{{ __("What will be created") }}</span></p>
+				<!-- on a phone and on a tablet held upright her card is in the work: this card only says what will be created -->
+				<p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400"><span v-if="brief" class="max-lg:hidden">{{ __("Customer") }}</span><span :class="brief ? 'lg:hidden' : ''">{{ __("What will be created") }}</span></p>
 			</template>
 			<template #card>
-				<CustomerBrief v-if="brief" :brief="brief" :chosen="codes" class="max-md:hidden" />
+				<CustomerBrief v-if="brief" :brief="brief" :chosen="codes" class="max-lg:hidden" />
 			</template>
 			<template #foot>
 				<!-- //// Neoffice — the appointment as it takes shape, in three lines above the button: it stays in view while her card scrolls -->
 				<div class="flex flex-col gap-0.5 pt-1 text-sm text-gray-900 dark:text-gray-100" data-test="new-recap">
-					<p v-if="brief" class="mb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500 max-md:hidden dark:text-gray-400">{{ __("What will be created") }}</p>
+					<p v-if="brief" class="mb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500 max-lg:hidden dark:text-gray-400">{{ __("What will be created") }}</p>
 					<p class="flex justify-between gap-2"><b>{{ whenText }}</b><span class="text-end text-gray-500 dark:text-gray-400">{{ whoText }}</span></p>
 					<p v-if="picks.length" class="flex justify-between gap-2"><span dir="auto" class="min-w-0">{{ picks.map(namedPick).join(", ") }}</span><b class="flex-none tabular-nums" data-test="new-total">{{ unanswered.length ? "" : money(total) }}</b></p>
 					<!-- //// Neoffice — why it is longer than its services, why it costs less: what holds for her at every appointment (23.12.2026) -->

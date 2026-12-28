@@ -2,10 +2,9 @@
 //// phone shows one after the other (28.12.2026).
 import { onScopeDispose, ref } from "vue";
 
-const BESIDE = "(min-width: 768px)";
-
-export function useRoomForTheCard() {
-	const media = typeof matchMedia === "function" ? matchMedia(BESIDE) : null;
+/** `from`: 768 px for a card that sums up, 1 024 px for one that is read and acted on (`cardReads`), which takes 40 % of the drawer. */
+export function useRoomForTheCard(from = 768) {
+	const media = typeof matchMedia === "function" ? matchMedia(`(min-width: ${from}px)`) : null;
 	const room = ref(media ? media.matches : true);
 	const read = (event) => (room.value = event.matches);
 	media?.addEventListener?.("change", read);

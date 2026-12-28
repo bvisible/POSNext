@@ -5,14 +5,14 @@
 	<div v-if="ticket" class="flex flex-col gap-3 text-gray-900" data-test="ticket-card">
 		<div>
 			<p v-if="!headed" class="text-xs font-semibold uppercase tracking-wider text-gray-600">{{ ticket.name }}</p>
-			<p class="mt-0.5 text-[2.5rem] font-bold leading-tight tracking-tight tabular-nums" data-test="ticket-total">
+			<p class="mt-0.5 text-[2.5rem] font-bold leading-tight tracking-tight tabular-nums md:text-[3.5rem] lg:text-[3.25rem]" data-test="ticket-total">
 				<span class="me-1.5 text-[1.125rem] font-semibold">{{ currency }}</span>{{ formatCurrency(ticketTotal(ticket)) }}
 			</p>
 			<TotalInCurrency :sale="ticket" />
-			<p class="mt-1 text-sm text-gray-700">
+			<p class="mt-1 text-sm text-gray-700 md:text-base">
 				{{ formatDate(ticket.posting_date) }} {{ formatTime(ticket.posting_time) }} · {{ ticket.customer_name }}
 			</p>
-			<p v-if="ways.length < 2" class="mt-0.5 text-sm text-gray-700" data-test="ticket-paid">{{ ways[0]?.name || notPaid }}</p>
+			<p v-if="ways.length < 2" class="mt-0.5 text-sm text-gray-700 md:text-base" data-test="ticket-paid">{{ ways[0]?.name || notPaid }}</p>
 			<span
 				v-if="room"
 				:data-test="`room-card-${ticket.name}`"
@@ -22,13 +22,13 @@
 			<TicketStatus v-if="!onRoom" :ticket="ticket" class="mt-1.5" />
 		</div>
 		<!-- Paid several ways: a line for each, with its amount (asked on 28.12.2026) -->
-		<dl v-if="ways.length > 1" class="flex flex-col gap-1 border-t border-gray-300 pt-3 text-sm" data-test="ticket-paid">
+		<dl v-if="ways.length > 1" class="flex flex-col gap-1 border-t border-gray-300 pt-3 text-sm md:text-[1.125rem] lg:text-[1.0625rem]" data-test="ticket-paid">
 			<div v-for="way in ways" :key="way.name" class="flex justify-between gap-3">
 				<dt class="min-w-0">{{ way.name }}</dt>
 				<dd class="flex-none tabular-nums">{{ formatCurrency(way.amount) }}</dd>
 			</div>
 		</dl>
-		<dl v-if="sum.lines.length" class="flex flex-col gap-1.5 border-t border-gray-300 pt-3 text-sm">
+		<dl v-if="sum.lines.length" class="flex flex-col gap-1.5 border-t border-gray-300 pt-3 text-sm md:text-[1.125rem] lg:text-[1.0625rem]">
 			<div v-for="(line, index) in sum.lines" :key="index" class="flex justify-between gap-3" data-test="ticket-line">
 				<dt class="min-w-0">{{ line.quantity }} × {{ line.name }}</dt>
 				<dd class="flex-none tabular-nums">{{ formatCurrency(line.amount) }}</dd>

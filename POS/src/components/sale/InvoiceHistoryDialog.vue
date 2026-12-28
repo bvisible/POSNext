@@ -1,8 +1,10 @@
 <!-- //// Neoffice — the window is the till's wide drawer (28.12.2026; upstream draws a centered pop-up with a list in it that scrolls in the window that scrolls). The list at the left, searched on the server
      over all the tickets; the ticket in hand at the right, in words, with what can be done with it. « Refund » goes on in the same drawer (ReturnInvoiceDialog.vue). It serves the « Return Invoice »
      entry of the till too (`purpose` « return »): the same list, held to the sales of which something can still be brought back. -->
+<!-- //// Neoffice — `card-reads`: the ticket at the right is what one reads and acts on, it takes 40 % of the drawer (28.12.2026) -->
 <template>
 	<NeoDrawer
+		card-reads
 		v-model="drawerOpen"
 		:title="onTheTicket ? picked.name : heading.title"
 		:eyebrow="posProfile"
@@ -140,7 +142,7 @@ import { useHistoryCorrections } from "@/composables/useHistoryCorrections";
 //// Neoffice — said once a meal put on a room was moved or taken off
 const { showSuccess } = useToast();
 const { isOffline } = useOfflineStatus();
-const wide = useRoomForTheCard();
+const wide = useRoomForTheCard(1024);
 
 const props = defineProps({
 	modelValue: Boolean,

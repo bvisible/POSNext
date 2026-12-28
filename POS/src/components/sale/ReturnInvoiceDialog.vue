@@ -8,6 +8,7 @@
 		:title="__('What does the customer bring back?')"
 		:eyebrow="eyebrow"
 		:card-stays="wide"
+		card-reads
 		can-go-back
 		:back-label="__('Tickets')"
 		still
@@ -248,7 +249,7 @@ import { createSubmitRequestTracker, existingSaleMismatch } from "@/utils/submit
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from "vue";
 
 const { showSuccess, showError, showWarning } = useToast();
-const wide = useRoomForTheCard(); //// Neoffice — see the drawer above
+const wide = useRoomForTheCard(1024); //// Neoffice — see the drawer above
 const { requireAuthorization } = useAuthorization();
 const authorizationToken = ref(null);
 const awaitingAuthorization = ref(false);

@@ -8,6 +8,8 @@
   //// every drawer. Built on reka-ui's dialog like the till's other windows, so a window opened from it (a correction) stacks the same way.
   //// It sits at z 300: above the till's own bars (the install badge is 250) and under the till's dialogs (400 / 500, index.css), so a window opened
   //// from it (a correction, a print choice, an authorization) shows above it, whatever order they were opened in.
+  //// How much of it is the card's depends on what the card is for (validated on 28.12.2026, on every device): a summary beside the work keeps its 320 px and folds; a card that is what one
+  //// reads and acts on (`cardReads`: a ticket, a refund, a customer's history) takes 40 %, and has no room beside the work under 1 024 px, where one thing is shown at a time, as on a phone.
   //// Slots: `tools` (stays in place above the work), the default slot (the work, the only part that scrolls), `card`, `foot`.
 -->
 <template>
@@ -21,7 +23,7 @@
 				@escape-key-down="onEscape"
 				@open-auto-focus="onOpenFocus"
 				class="neo-drawer fixed inset-y-0 right-0 z-[300] flex overflow-hidden bg-white shadow-2xl outline-none max-md:w-screen max-md:flex-col md:rounded-l-[20px]"
-				:class="[narrow ? 'w-[min(1000px,95vw)]' : 'w-[95vw]', still ? 'neo-drawer-still' : '']"
+				:class="[narrow ? 'w-[min(1000px,95vw)]' : 'w-[95vw]', still ? 'neo-drawer-still' : '', cardReads ? 'max-lg:flex-col' : '']"
 			>
 				<div class="flex min-h-0 min-w-0 flex-1 flex-col">
 					<header class="shrink-0 px-5 pt-5 md:px-7">
@@ -107,7 +109,12 @@
 				<aside
 					v-if="!folded"
 					data-drawer-card
-					class="relative m-3 flex w-80 shrink-0 flex-col rounded-2xl bg-gray-100 p-4 max-lg:w-72 max-md:m-0 max-md:w-auto max-md:rounded-none max-md:border-t max-md:border-gray-200"
+					class="relative m-3 flex shrink-0 flex-col rounded-2xl bg-gray-100 p-4 max-md:m-0 max-md:w-auto max-md:rounded-none max-md:border-t max-md:border-gray-200"
+					:class="
+						cardReads
+							? 'w-[clamp(20rem,40%,38rem)] lg:p-6 max-lg:m-0 max-lg:w-auto max-lg:rounded-none max-lg:border-t max-lg:border-gray-200'
+							: 'w-80 max-lg:w-72'
+					"
 				>
 					<button
 						type="button"
@@ -170,7 +177,7 @@
 				</aside>
 
 				<aside
-					v-else
+					v-else-if="!cardReads"
 					data-drawer-strip
 					class="relative m-3 flex w-14 shrink-0 flex-col items-center rounded-2xl bg-gray-100 py-3 max-md:hidden"
 				>
@@ -236,6 +243,8 @@ const props = defineProps({
 	canGoBack: { type: Boolean, default: false },
 	// What the card says is what the window is opened for (a customer's history beside her appointment): it never folds (23.12.2026)
 	cardStays: { type: Boolean, default: false },
+	// The card is what one reads and acts on, not a summary: 40 % of the drawer, and one thing at a time where that leaves too little to both (28.12.2026)
+	cardReads: { type: Boolean, default: false },
 	// The drawer of the window model, for a work that does not need the screen: the page stays in view at its left (23.12.2026)
 	narrow: { type: Boolean, default: false },
 	// Where the way back goes, when « Back » would be read as something else (« Retour » is also what a customer brings back; 28.12.2026)
@@ -260,7 +269,8 @@ function initialFold() {
 	return typeof window !== "undefined" && window.innerWidth < FOLD_UNDER;
 }
 const chosenFold = ref(initialFold());
-const folded = computed(() => !props.cardStays && chosenFold.value);
+// A card one reads on is never folded away: it is beside the work, or its foot alone is under it
+const folded = computed(() => !props.cardStays && (props.cardReads || chosenFold.value));
 // The drawer stays mounted between uses, so the screen is read again each time it opens (a tablet turned since, a window resized);
 // a choice made with the arrow still wins over the screen
 watch(
