@@ -10,11 +10,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => {
 	globalThis.__ = (text, args) => (args ? text.replace(/\{(\d+)\}/g, (_, i) => String(args[i])) : text);
-	return { history: null, invoice: null, unpaid: [] };
+	return { tickets: [], invoice: null, unpaid: [] };
 });
 
 const answer = vi.hoisted(() => async (method) => {
 	if (method.endsWith("get_invoice")) return JSON.parse(JSON.stringify(state.invoice));
+	//// Neoffice — the history of the till reads its tickets on the server (28.12.2026)
+	if (method.endsWith("ticket_history.get_tickets")) return { tickets: JSON.parse(JSON.stringify(state.tickets)), found: state.tickets.length, modes: [] };
 	if (method.endsWith("get_unpaid_invoices")) return JSON.parse(JSON.stringify(state.unpaid));
 	return {};
 });
@@ -25,14 +27,18 @@ vi.mock("frappe-ui", () => ({
 	FeatherIcon: { template: "<i />" },
 	LoadingIndicator: { template: "<i />" },
 	call: answer,
-	createResource: (options) => {
-		state.history = options;
-		return { loading: false, reload: vi.fn(), fetch: vi.fn() };
-	},
+	createResource: () => ({ loading: false, reload: vi.fn(), fetch: vi.fn() }),
 }));
 vi.mock("@/utils/apiWrapper", () => ({ call: answer }));
 vi.mock("@/utils/printInvoice", () => ({ hydrateLocalOnlyInvoice: vi.fn(), isLocalOnlyInvoiceName: () => false }));
 vi.mock("@/utils/offline/offlineState", () => ({ isOffline: () => false }));
+vi.mock("@/composables/useOfflineStatus", async () => {
+	const { ref } = await import("vue");
+	return { useOfflineStatus: () => ({ isOffline: ref(false) }) };
+});
+vi.mock("@/components/NeoDrawer.vue", () => ({
+	default: { props: ["modelValue"], template: `<section v-if="modelValue"><slot name="tools" /><slot /><slot name="card" /><slot name="foot" /></section>` },
+}));
 vi.mock("@/utils/offline/sync", () => ({
 	cacheUnpaidInvoices: vi.fn(),
 	cacheUnpaidSummary: vi.fn(),
@@ -98,8 +104,9 @@ const WINDOWS = {
 		await flushPromises();
 	},
 	"the history": async (extra) => {
-		place(InvoiceHistoryDialog, { posOpeningShift: "S-1" });
-		state.history.onSuccess([sale(extra)]);
+		state.tickets = [sale(extra)];
+		place(InvoiceHistoryDialog, { modelValue: false, posOpeningShift: "S-1" });
+		await wrapper.setProps({ modelValue: true });
 		await flushPromises();
 	},
 	"the invoices of the till": async (extra) => {

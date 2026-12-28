@@ -45,6 +45,7 @@ from pos_next.api import (
 	restaurant,
 	restaurant_devices,
 	shifts,
+	ticket_history,
 	wallet,
 )
 from pos_next.pos_next.doctype.bank_deposits import bank_deposits
@@ -365,6 +366,8 @@ class TestTillEndpointsSweep(FrappeTestCase):
 			# //// Neoffice — cleanup_old_drafts, get_invoice_for_return and search_invoices_for_return are gone: upstream v3.0.0 deleted them (the till called none of them), 12.12.2026
 			# The invoice history of the till (neoffice-maintenance#2082)
 			("get_invoices", lambda: invoices.get_invoices(PROFILE)),
+			("get_tickets", lambda: ticket_history.get_tickets(PROFILE)),  # //// Neoffice — the search of the till's tickets (28.12.2026)
+			("get_tickets to return", lambda: ticket_history.get_tickets(PROFILE, to_return=1)),  # //// Neoffice — idem
 			("validate_cart_items", lambda: invoices.validate_cart_items("[]", PROFILE)),
 			("validate_return_items", lambda: invoices.validate_return_items(fx.invoice, "[]")),
 			("get_returnable_invoices", lambda: invoices.get_returnable_invoices(5, PROFILE)),

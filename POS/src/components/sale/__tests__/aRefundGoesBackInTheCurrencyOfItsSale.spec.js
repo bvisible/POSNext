@@ -28,6 +28,15 @@ vi.mock("frappe-ui", () => ({
 		return { data: null, loading: false, fetch: ask, reload: ask, submit: ask };
 	},
 }));
+//// Neoffice — the refund is the till's drawer since 28.12.2026: its slots alone are read here
+vi.mock("@/components/NeoDrawer.vue", () => ({
+	default: {
+		name: "NeoDrawer",
+		props: ["modelValue", "title", "eyebrow", "cardStays", "canGoBack", "backLabel", "still", "quietFocus"],
+		emits: ["update:modelValue", "back"],
+		template: `<section v-if="modelValue"><h2>{{ title }}</h2><slot name="tools" /><div class="overflow-y-auto"><slot /></div><aside><slot name="card-head" /><slot name="card" /></aside><footer><slot name="foot" /></footer></section>`,
+	},
+}));
 vi.mock("@/composables/useAuthorization", () => ({
 	useAuthorization: () => ({ requireAuthorization: async () => ({ token: null }) }),
 }));
@@ -132,6 +141,8 @@ async function open(
 		);
 		await flushPromises();
 	}
+	//// Neoffice — the amount of each way is behind « Share it out » since 28.12.2026; the tiles show the same rows
+	await wrapper.find('[data-test="refund-share-out"]').trigger("click");
 }
 const fields = () =>
 	wrapper

@@ -74,7 +74,8 @@ describe("« Allow returns » at the till", () => {
 	it("is handed by the page to the cart and the history, guards the menu entry and its opening", () => {
 		const page = source("../../../pages/POSSale.vue")
 		expect(page).toMatch(/v-if="canAccessShiftActions && settingsStore\.allowReturn"\s*@click="openReturnDialog"/)
-		expect(page.match(/:allow-return="settingsStore\.allowReturn"/g)).toHaveLength(2)
+		// the cart, the history, and the tickets to refund
+		expect(page.match(/:allow-return="settingsStore\.allowReturn"/g)).toHaveLength(3)
 		expect(page).toMatch(/function openReturnDialog\(\) {[^}]*!settingsStore\.allowReturn/)
 	})
 

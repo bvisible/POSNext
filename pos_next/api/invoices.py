@@ -4612,6 +4612,13 @@ def get_invoices(
 		limit_page_length=max(1, min(limit, 100)),
 	)
 
+	# //// Neoffice — what follows the list in upstream is a function of its own: the search of the till's tickets gives its rows the same (pos_next/api/ticket_history.py, 28.12.2026)
+	return tell_of_the_page(invoice_list, pos_profile)
+
+
+# //// Neoffice — added function: the end of upstream's get_invoices, moved here so that the search of the till's tickets reads a page the same way (28.12.2026)
+def tell_of_the_page(invoice_list, pos_profile):
+	"""Give each invoice of a page its payments, its lines and the first dishes of its ticket. ``pos_profile`` is the till that reads them."""
 	if invoice_list:
 		names = [invoice.name for invoice in invoice_list]
 		# //// Neoffice — and the notes of another currency they were made with (asked on 2026-12-25)
@@ -4979,6 +4986,18 @@ def check_invoice_return_validity(invoice_name):
 	return {"valid": True}
 
 
+# //// Neoffice — added function (no upstream equivalent). What the earlier returns of a sale came to, as they were paid (28.12.2026).
+def _given_back_already(invoice_name):
+	return flt(
+		frappe.db.sql(
+			"""SELECT SUM(ABS(COALESCE(NULLIF(rounded_total, 0), grand_total))) FROM `tabSales Invoice`
+			WHERE return_against = %s AND docstatus = 1 AND is_return = 1""",
+			invoice_name,
+		)[0][0],
+		2,
+	)
+
+
 # //// Neoffice — the function read the JSON ERPNext 15 writes on each tax row (`item_wise_tax_detail`). ERPNext 16 took that
 # //// field out: the detail is in a table of the document, or in memory while it is not saved, as here. Read on 16 the old way,
 # //// a return showed no tax per unit, and a till whose prices exclude the tax offered a refund short of the tax.
@@ -5273,6 +5292,7 @@ def prepare_return_invoice(invoice_name, pos_opening_shift: str | None = None):
 			# //// Neoffice — ours kept: return_discount.py and the dialog share out a refund; upstream's server-side cap and rounding of a refund are not taken
 			si.status,
 			si.grand_total,
+			si.rounded_total,  # //// Neoffice — the refund window says what the ticket came to, what comes off it and what the customer keeps (28.12.2026)
 			si.paid_amount,
 			si.outstanding_amount,
 			si.customer,
@@ -5412,6 +5432,9 @@ def prepare_return_invoice(invoice_name, pos_opening_shift: str | None = None):
 		# The return dialog's status pill (D-R4-09 d)
 		"status": invoice_info.status,
 		"grand_total": invoice_info.grand_total,
+		# //// Neoffice — the ticket as it was paid, and what earlier returns gave back of it: the window tells the refund as a sum (28.12.2026)
+		"rounded_total": invoice_info.rounded_total,
+		"already_refunded": _given_back_already(invoice_name),
 		"paid_amount": invoice_info.paid_amount,
 		"change_amount": invoice_info.change_amount,
 		"outstanding_amount": invoice_info.outstanding_amount,

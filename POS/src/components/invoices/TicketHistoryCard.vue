@@ -1,0 +1,70 @@
+<!--
+  //// Neoffice — added file (no upstream equivalent). The ticket in hand, in the card beside the list (28.12.2026): what it came to, its lines, what came back of it.
+-->
+<template>
+	<div v-if="ticket" class="flex flex-col gap-3 text-gray-900" data-test="ticket-card">
+		<div>
+			<p v-if="!headed" class="text-xs font-semibold uppercase tracking-wider text-gray-600">{{ ticket.name }}</p>
+			<p class="mt-0.5 text-[2.5rem] font-bold leading-tight tracking-tight tabular-nums" data-test="ticket-total">
+				<span class="me-1.5 text-[1.125rem] font-semibold">{{ currency }}</span>{{ formatCurrency(ticketTotal(ticket)) }}
+			</p>
+			<TotalInCurrency :sale="ticket" />
+			<p class="mt-1 text-sm text-gray-700">
+				{{ formatDate(ticket.posting_date) }} {{ formatTime(ticket.posting_time) }} · {{ ticket.customer_name }}
+			</p>
+			<p class="mt-0.5 text-sm text-gray-700" data-test="ticket-paid">{{ paid }}</p>
+			<span
+				v-if="room"
+				:data-test="`room-card-${ticket.name}`"
+				class="mt-1.5 inline-block rounded-full bg-white px-2 py-0.5 text-xs font-medium text-gray-800"
+				>{{ room }}</span
+			>
+			<TicketStatus v-if="!onRoom" :ticket="ticket" class="mt-1.5" />
+		</div>
+		<dl v-if="sum.lines.length" class="flex flex-col gap-1.5 border-t border-gray-300 pt-3 text-sm">
+			<div v-for="(line, index) in sum.lines" :key="index" class="flex justify-between gap-3" data-test="ticket-line">
+				<dt class="min-w-0">{{ line.quantity }} × {{ line.name }}</dt>
+				<dd class="flex-none tabular-nums">{{ formatCurrency(line.amount) }}</dd>
+			</div>
+			<div v-if="sum.discount" class="flex justify-between gap-3 text-gray-700">
+				<dt>{{ __("Discount") }}</dt>
+				<dd class="flex-none tabular-nums">{{ formatCurrency(-sum.discount) }}</dd>
+			</div>
+			<div v-if="sum.added" class="flex justify-between gap-3 text-gray-700">
+				<dt>{{ __("Tax") }}</dt>
+				<dd class="flex-none tabular-nums">{{ formatCurrency(sum.added) }}</dd>
+			</div>
+			<div v-if="ticket.returned" class="flex justify-between gap-3 border-t border-gray-300 pt-1.5 font-semibold" data-test="ticket-returned">
+				<dt>{{ __("Already given back") }}</dt>
+				<dd class="flex-none tabular-nums">{{ formatCurrency(-ticket.returned) }}</dd>
+			</div>
+		</dl>
+	</div>
+</template>
+
+<script setup>
+import { computed } from "vue";
+import TicketStatus from "./TicketStatus.vue";
+import TotalInCurrency from "./TotalInCurrency.vue";
+import { useFormatters } from "@/composables/useFormatters";
+import { sayPayment, sayPaymentAndWorth } from "@/utils/currencyTender";
+import { sumOf, ticketTotal } from "@/utils/ticketRow";
+
+const props = defineProps({
+	ticket: { type: Object, default: null },
+	currency: { type: String, default: "" },
+	// What the chip of a meal put on a hotel room says, and whether it is still there
+	room: { type: String, default: "" },
+	onRoom: { type: Boolean, default: false },
+	// In the drawer's card its number is on the line of the cross (`card-head`)
+	headed: { type: Boolean, default: false },
+});
+const { formatCurrency, formatDate, formatTime } = useFormatters();
+const sum = computed(() => sumOf(props.ticket));
+const paid = computed(() => {
+	const payments = (props.ticket?.payments || []).filter((payment) => payment.mode_of_payment && Number(payment.amount));
+	if (!payments.length) return props.ticket?.docstatus === 1 ? __("Not paid") : __("No payment mode");
+	if (payments.length === 1) return sayPayment(payments[0]);
+	return payments.map((payment) => sayPaymentAndWorth(payment, formatCurrency)).join(", ");
+});
+</script>

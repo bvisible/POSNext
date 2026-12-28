@@ -36494,3 +36494,211 @@ msgstr "Ce rendez-vous a été modifié pendant que son ticket était en attente
 #: POS/src/composables/useAppointment.js
 msgid "It is no longer on your agenda of that day: it may have been cancelled or moved."
 msgstr "il n'est plus à votre agenda de ce jour-là : il a peut-être été annulé ou déplacé."
+
+#: POS/src/components/sale/InvoiceHistoryDialog.vue
+msgid "Refund this ticket"
+msgstr "Rembourser ce ticket"
+
+#: POS/src/components/sale/InvoiceHistoryDialog.vue
+msgid "Correct the payment"
+msgstr "Corriger le paiement"
+
+#: POS/src/components/sale/InvoiceHistoryDialog.vue
+msgid "Which ticket to refund?"
+msgstr "Quel ticket rembourser ?"
+
+#: POS/src/components/sale/InvoiceHistoryDialog.vue
+msgid "No ticket of which something can be refunded."
+msgstr "Aucun ticket à rembourser."
+
+#: POS/src/components/sale/InvoiceHistoryDialog.vue
+msgid "No ticket yet."
+msgstr "Aucun ticket pour l'instant."
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "What does the customer bring back?"
+msgstr "Que rend le client ?"
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "Tap what comes back."
+msgstr "Touchez ce que le client rend."
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "Back to zero"
+msgstr "Remettre à zéro"
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "Everything comes back"
+msgstr "Le client rend tout"
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "Add a reason"
+msgstr "Ajouter un motif"
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "Refunding…"
+msgstr "Remboursement…"
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "Comes off the customer's account"
+msgstr "Déduit du compte du client"
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "Kept for the customer"
+msgstr "Mis en avoir pour le client"
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "To give back to the customer"
+msgstr "À rendre au client"
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "as it was paid"
+msgstr "comme payé"
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "Customer credit"
+msgstr "Avoir"
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "for a next purchase"
+msgstr "pour un prochain achat"
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "Choose how to give it back."
+msgstr "Choisissez comment le rendre."
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "{0} left to share out"
+msgstr "{0} à répartir"
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "{0} too much"
+msgstr "{0} de trop"
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "An amount is at zero."
+msgstr "Un montant est à zéro."
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "Tap an article"
+msgstr "Touchez un article"
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "Take {0} off the account"
+msgstr "Déduire {0} du compte"
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "Keep {0} for the customer"
+msgstr "Mettre {0} en avoir"
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "Give the points back"
+msgstr "Rendre les points"
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "Give back {0}"
+msgstr "Rendre {0}"
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "Give back {0} in cash"
+msgstr "Rendre {0} en espèces"
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue
+msgid "Give back {0} by {1}"
+msgstr "Rendre {0} par {1}"
+
+#: POS/src/components/invoices/TicketHistoryCard.vue
+msgid "Already given back"
+msgstr "Déjà rendu"
+
+#: POS/src/components/invoices/TicketHistoryCard.vue
+msgid "Not paid"
+msgstr "Non payé"
+
+#: POS/src/components/invoices/TicketHistoryList.vue
+msgid "No connection: the tickets are read on the server."
+msgstr "Pas de connexion : les tickets sont lus sur le serveur."
+
+#: POS/src/components/invoices/TicketHistoryList.vue
+msgid "The tickets could not be read."
+msgstr "Les tickets n'ont pas pu être lus."
+
+#: POS/src/components/invoices/TicketHistoryList.vue
+msgid "Show the following tickets"
+msgstr "Afficher les tickets suivants"
+
+#: POS/src/components/invoices/TicketHistoryTools.vue
+msgid "Number, customer, article, amount, table…"
+msgstr "Numéro, client, article, montant, table…"
+
+#: POS/src/components/invoices/TicketHistoryTools.vue
+msgid "Search all the tickets"
+msgstr "Rechercher dans tous les tickets"
+
+#: POS/src/components/invoices/TicketHistoryTools.vue
+msgid "Clear the search"
+msgstr "Effacer la recherche"
+
+#: POS/src/components/invoices/TicketHistoryTools.vue
+msgid "A date"
+msgstr "Une date"
+
+#: POS/src/components/invoices/TicketHistoryTools.vue
+msgid "7 days"
+msgstr "7 jours"
+
+#: POS/src/components/invoices/TicketStatus.vue
+msgid "Refunded in part"
+msgstr "Partiellement remboursé"
+
+#: POS/src/components/invoices/TicketStatus.vue
+msgid "Refunded"
+msgstr "Remboursé"
+
+#: POS/src/components/sale/RefundCard.vue
+msgid "Given back now"
+msgstr "Rendu maintenant"
+
+#: POS/src/components/sale/RefundCard.vue
+msgid "less {0} of the ticket's discount"
+msgstr "moins {0} de la remise du ticket"
+
+#: POS/src/components/sale/RefundCard.vue
+msgid "The customer keeps"
+msgstr "Le client garde"
+
+#: POS/src/components/sale/RefundCard.vue
+msgid "Comes off what is still owed"
+msgstr "Déduit de ce qui reste dû"
+
+#: POS/src/components/sale/RefundCard.vue
+msgid "This ticket was put on account: nothing is given back in money, the customer owes less."
+msgstr "Ce ticket a été mis en compte : rien n'est rendu en argent, le client doit moins."
+
+#: POS/src/components/sale/RefundCard.vue
+msgid "How to give it back"
+msgstr "Comment le rendre"
+
+#: POS/src/components/sale/RefundCard.vue
+msgid "Another way…"
+msgstr "Un autre mode…"
+
+#: POS/src/components/sale/RefundCard.vue
+msgid "Hide the amounts"
+msgstr "Masquer les montants"
+
+#: POS/src/components/sale/RefundCard.vue
+msgid "Share it out"
+msgstr "Répartir"
+
+#: POS/src/components/sale/RefundCard.vue
+msgid "As it was paid"
+msgstr "Comme payé"
+
+#: POS/src/components/sale/RefundLine.vue
+msgid "{0} already given back"
+msgstr "{0} déjà rendu"
+
+#: POS/src/components/sale/RefundLine.vue
+msgid "Quantity given back"
+msgstr "Quantité rendue"

@@ -1,1209 +1,104 @@
+<!-- //// Neoffice — the refund of a ticket is a step of the till's tickets, in the same drawer (validated on 28.12.2026; InvoiceHistoryDialog.vue). Upstream has two windows here: a list of recent
+     invoices with a search of its own (by number only over the older ones), and a form whose list, body and page each scrolled. The list is the one of the history now, searched on the server; the
+     refund is one screen: the lines at the left, grey and at zero until they are tapped (RefundLine.vue), and at the right what it comes to and how it is given back (RefundCard.vue). -->
 <template>
-	<Dialog v-model="showDialog" :options="{ title: __('Create Return Invoice'), size: '5xl' }">
-		<template #body-content>
-			<div class="flex flex-col gap-4">
-				<!-- Offline Mode Warning -->
-				<div
-					v-if="isOffline"
-					class="bg-amber-50 border border-amber-200 rounded-lg p-4 flex items-start gap-3"
+	<!-- //// Neoffice — the drawer of the refund, see above -->
+	<NeoDrawer
+		:model-value="returnModal.visible"
+		:title="__('What does the customer bring back?')"
+		:eyebrow="eyebrow"
+		:card-stays="wide"
+		can-go-back
+		:back-label="__('Tickets')"
+		still
+		quiet-focus
+		@back="goBack"
+		@update:model-value="(open) => open || leave()"
+	>
+		<template v-if="originalInvoice" #tools>
+			<div class="flex flex-wrap items-center gap-2">
+				<p class="text-base text-gray-700">{{ __("Tap what comes back.") }}</p>
+				<button
+					type="button"
+					data-test="refund-everything"
+					class="ms-auto min-h-[2.75rem] rounded-lg border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-900 hover:bg-gray-50"
+					@click="everythingComesBack ? deselectAllItems() : selectAllFilteredItems()"
 				>
-					<div
-						class="flex-shrink-0 w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center"
-					>
-						<FeatherIcon name="wifi-off" class="w-5 h-5 text-amber-600" />
-					</div>
-					<div class="flex-1 min-w-0 text-start">
-						<h4 class="text-sm font-bold text-amber-900">{{ __("Offline Mode") }}</h4>
-						<p class="text-xs text-amber-700 mt-1">
-							{{
-								__(
-									"Return invoices cannot be processed while offline. Please connect to the internet to search for invoices and create returns."
-								)
-							}}
-						</p>
-					</div>
-				</div>
+					<!-- //// Neoffice — one button: everything, or nothing any more (upstream: two, « Select All » and « Clear All ») -->
+					{{ everythingComesBack ? __("Back to zero") : __("Everything comes back") }}
+				</button>
+			</div>
+			<!-- //// Neoffice — the search of a long ticket stays in place above its lines -->
+			<label v-if="returnItems.length > 7" class="relative mt-2 block">
+				<LucideSearch class="pointer-events-none absolute start-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500" aria-hidden="true" />
+				<input
+					v-model="itemSearchFilter"
+					type="text"
+					autocomplete="off"
+					:placeholder="__('Search items by name or code...')"
+					:aria-label="__('Search items by name or code...')"
+					class="h-11 w-full rounded-xl border border-gray-300 bg-white ps-11 text-base text-gray-900 focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900"
+				/>
+			</label>
+		</template>
 
-				<!-- Recent Invoices List -->
-				<div>
-					<label class="block text-sm text-start font-medium text-gray-700 mb-3">
-						{{ __("Select Invoice to Return") }}
-					</label>
+		<!-- //// Neoffice — grey lines while the ticket is read, then its own (RefundLine.vue) -->
+		<div v-if="!originalInvoice" class="flex flex-col gap-2.5 pt-1" aria-hidden="true">
+			<div v-for="row in 4" :key="row" class="h-[4.75rem] animate-pulse rounded-xl bg-gray-100"></div>
+		</div>
+		<div v-else class="refund-lines flex flex-col gap-2.5 pt-1">
+			<RefundLine
+				v-for="item in filteredReturnItems"
+				:key="item.name"
+				:item="item"
+				@toggle="toggleItemSelection(item)"
+				@less="decrementReturnQuantity(item)"
+				@more="incrementReturnQuantity(item)"
+				@quantity="(typed) => typeReturnQuantity(item, typed)"
+			/>
+			<p v-if="returnItems.length === 0" class="py-8 text-center text-gray-600">{{ __("No items available for return") }}</p>
+			<div>
+				<button v-if="!askReason && !returnReason" type="button" data-test="refund-reason-open" class="min-h-[2.75rem] text-sm font-medium text-gray-700 underline underline-offset-2 hover:text-gray-900" @click="askReason = true">
+					{{ __("Add a reason") }}
+				</button>
+				<label v-else class="block text-sm font-medium text-gray-700">
+					{{ __("Return Reason") }}
+					<input v-model="returnReason" type="text" data-test="refund-reason" class="mt-1 h-11 w-full rounded-xl border border-gray-300 bg-white px-3 text-base text-gray-900 focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900" />
+				</label>
+			</div>
+			<!-- //// Neoffice — on a phone the card is under the lines, and its button stays at the foot of the screen -->
+			<RefundCard v-if="!wide" :model="refund" class="mt-2 border-t border-gray-200 pt-4" />
+		</div>
 
-					<!-- Smart Search Input with Autocomplete -->
-					<div class="mb-3 flex gap-2">
-						<div class="flex-1 relative">
-							<div class="relative">
-								<FeatherIcon
-									name="search"
-									class="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
-								/>
-								<input
-									ref="invoiceSearchInput"
-									v-model="invoiceListFilter"
-									type="text"
-									:placeholder="
-										isOffline
-											? __('Search unavailable offline')
-											: __('Search by invoice, customer, or mobile...')
-									"
-									:disabled="isOffline"
-									:class="[
-										'w-full ps-10 pe-10 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500',
-										isOffline
-											? 'bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed'
-											: 'border-gray-300',
-									]"
-									@input="onSearchInput"
-									@keydown.down.prevent="navigateSuggestion(1)"
-									@keydown.up.prevent="navigateSuggestion(-1)"
-									@keydown.enter.prevent="selectSuggestionOrSearch"
-									@keydown.escape="closeSuggestions"
-									@focus="showSuggestionsOnFocus"
-									@blur="onSearchBlur"
-									autocomplete="off"
-								/>
-								<button
-									v-if="invoiceListFilter"
-									@mousedown.prevent="clearSearch"
-									class="absolute end-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-								>
-									<FeatherIcon name="x" class="w-4 h-4" />
-								</button>
-							</div>
+		<template v-if="wide" #card-head>
+			<p class="pt-0.5 text-xs font-semibold uppercase tracking-wider text-gray-600" data-test="refund-caption">{{ caption }}</p>
+		</template>
+		<!-- //// Neoffice — what it comes to, and how it is given back -->
+		<template #card>
+			<RefundCard v-if="wide && originalInvoice" :model="refund" headed />
+		</template>
 
-							<!-- Autocomplete Suggestions Dropdown -->
-							<div
-								v-if="
-									showSuggestions &&
-									(searchSuggestions.length > 0 ||
-										searchInvoiceByNumberResource.loading)
-								"
-								class="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-64 overflow-y-auto"
-							>
-								<!-- Loading indicator for server search -->
-								<div
-									v-if="searchInvoiceByNumberResource.loading"
-									class="px-3 py-2 flex items-center gap-2 text-blue-600 bg-blue-50"
-								>
-									<FeatherIcon name="loader" class="w-4 h-4 animate-spin" />
-									<span class="text-sm font-medium">{{
-										__("Searching database...")
-									}}</span>
-								</div>
-								<!-- Suggestion list -->
-								<div
-									v-for="(suggestion, index) in searchSuggestions"
-									:key="suggestion.name"
-									@mousedown.prevent="selectSuggestion(suggestion)"
-									:class="[
-										'px-3 py-2 cursor-pointer transition-colors border-b border-gray-100 last:border-b-0',
-										index === selectedSuggestionIndex
-											? 'bg-blue-50'
-											: 'hover:bg-gray-50',
-									]"
-								>
-									<div class="flex items-center justify-between">
-										<div class="flex-1 min-w-0">
-											<div class="flex items-center gap-2">
-												<span
-													class="text-sm font-medium text-gray-900"
-													v-html="
-														highlightSearchMatch(
-															suggestion.name,
-															invoiceListFilter
-														)
-													"
-												></span>
-												<span
-													:class="[
-														'px-1.5 py-0.5 text-xs font-medium rounded',
-														getInvoiceStatusColor(suggestion),
-													]"
-												>
-													{{ __(suggestion.status) }}
-												</span>
-											</div>
-											<p class="text-xs text-gray-500 truncate">
-												<span
-													v-html="
-														highlightSearchMatch(
-															suggestion.customer_name,
-															invoiceListFilter
-														)
-													"
-												></span>
-												<span
-													v-if="suggestion.contact_mobile"
-													class="text-gray-400"
-												>
-													•
-													<span
-														v-html="
-															highlightSearchMatch(
-																suggestion.contact_mobile,
-																invoiceListFilter
-															)
-														"
-													></span
-												></span>
-											</p>
-										</div>
-										<div class="text-end ms-2">
-											<p class="text-sm font-medium text-gray-900">
-												{{ formatCurrency(returnListAmount(suggestion)) }}
-											</p>
-											<p class="text-xs text-gray-400">
-												{{ formatDate(suggestion.posting_date) }}
-											</p>
-										</div>
-									</div>
-								</div>
-							</div>
-						</div>
-						<Button
-							variant="subtle"
-							@click="loadInvoicesResource.reload()"
-							:loading="loadInvoicesResource.loading"
-							:disabled="isOffline"
-							:title="isOffline ? __('Refresh unavailable offline') : __('Refresh')"
-						>
-							<FeatherIcon name="refresh-cw" class="w-4 h-4" />
-						</Button>
-					</div>
-
-					<!-- Loading State - Skeleton Loader -->
-					<div v-if="loadInvoicesResource.loading" class="flex flex-col gap-2 pe-2">
-						<div
-							v-for="i in 4"
-							:key="i"
-							class="skeleton-card bg-white border border-gray-200 rounded-lg p-3"
-						>
-							<div class="flex items-start gap-3">
-								<!-- Avatar skeleton -->
-								<div
-									class="skeleton-pulse w-10 h-10 rounded-full bg-gray-200 flex-shrink-0"
-								></div>
-								<!-- Content skeleton -->
-								<div class="flex-1 min-w-0">
-									<div class="flex items-center gap-2 mb-2">
-										<div
-											class="skeleton-pulse h-4 w-32 bg-gray-200 rounded"
-										></div>
-										<div
-											class="skeleton-pulse h-5 w-16 bg-gray-200 rounded-full"
-										></div>
-									</div>
-									<div
-										class="skeleton-pulse h-3 w-24 bg-gray-200 rounded mb-1"
-									></div>
-									<div class="skeleton-pulse h-3 w-20 bg-gray-200 rounded"></div>
-								</div>
-								<!-- Amount skeleton -->
-								<div
-									class="skeleton-pulse h-5 w-16 bg-gray-200 rounded flex-shrink-0"
-								></div>
-							</div>
-						</div>
-					</div>
-
-					<!-- Invoice List -->
-					<div v-else class="max-h-96 overflow-y-auto flex flex-col gap-2 pe-2">
-						<div
-							v-for="invoice in filteredInvoiceList"
-							:key="invoice.name"
-							@click="openReturnModal(invoice)"
-							class="bg-white border border-gray-200 rounded-lg p-3 hover:border-blue-400 hover:bg-blue-50/30 cursor-pointer transition-all"
-						>
-							<div class="flex items-start justify-between gap-3">
-								<!-- Invoice Info (Start Side) -->
-								<div class="flex-1 min-w-0">
-									<div class="flex items-center gap-2 flex-wrap">
-										<h4 class="text-sm font-bold text-gray-900" dir="ltr">
-											{{ invoice.name }}
-										</h4>
-										<span
-											:class="[
-												'px-2 py-0.5 text-xs font-semibold rounded-full whitespace-nowrap',
-												getInvoiceStatusColor(invoice),
-											]"
-										>
-											{{ __(invoice.status) }}
-										</span>
-									</div>
-									<p class="text-xs text-gray-600 mt-1 text-start">
-										<span dir="auto">{{ invoice.customer_name }}</span>
-										<span v-if="invoice.contact_mobile" class="text-gray-400">
-											•
-											<span dir="ltr">{{
-												invoice.contact_mobile
-											}}</span></span
-										>
-									</p>
-									<p class="text-xs text-gray-500 text-start">
-										{{ formatDate(invoice.posting_date) }}
-									</p>
-								</div>
-								<!-- Amount (End Side) -->
-								<div class="text-end flex-shrink-0">
-									<p class="text-sm font-bold text-gray-900">
-										{{ formatCurrency(returnListAmount(invoice)) }}
-									</p>
-								</div>
-							</div>
-						</div>
-						<!-- Searching Indicator -->
-						<div
-							v-if="
-								searchInvoiceByNumberResource.loading &&
-								filteredInvoiceList.length === 0
-							"
-							class="text-center py-12"
-						>
-							<div
-								class="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4"
-							>
-								<FeatherIcon
-									name="loader"
-									class="w-8 h-8 text-blue-500 animate-spin"
-								/>
-							</div>
-							<p class="text-sm font-medium text-gray-900 mb-1">
-								{{ __("Searching...") }}
-							</p>
-							<p class="text-xs text-gray-500">
-								{{ __("Looking for invoice in database") }}
-							</p>
-						</div>
-						<!-- Enhanced Empty State -->
-						<div
-							v-else-if="
-								!loadInvoicesResource.loading && filteredInvoiceList.length === 0
-							"
-							class="text-center py-12"
-						>
-							<!-- Offline Empty State -->
-							<template v-if="isOffline">
-								<div
-									class="w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4"
-								>
-									<FeatherIcon name="wifi-off" class="w-8 h-8 text-amber-500" />
-								</div>
-								<p class="text-sm font-medium text-gray-900 mb-1 text-center">
-									{{ __("No connection") }}
-								</p>
-								<p class="text-xs text-gray-500 text-center">
-									{{ __("Connect to the internet to load invoices") }}
-								</p>
-							</template>
-							<!-- Online Empty State -->
-							<template v-else>
-								<div
-									class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4"
-								>
-									<FeatherIcon name="file-text" class="w-8 h-8 text-gray-400" />
-								</div>
-								<!-- Before any search: nothing recent to return, point to search -->
-								<p class="text-sm font-medium text-gray-900 mb-1 text-center">
-									{{
-										invoiceListFilter.trim()
-											? __("No invoices found")
-											: __("No recent invoices to return")
-									}}
-								</p>
-								<p class="text-xs text-gray-500 text-center">
-									{{
-										invoiceListFilter.trim()
-											? __(
-													"Try a different search term or check the invoice number"
-											  )
-											: __("Type an invoice number to search all invoices")
-									}}
-								</p>
-							</template>
-						</div>
-					</div>
-				</div>
+		<template #foot>
+			<div class="flex w-full flex-col gap-1.5">
+				<p v-if="whyNot" class="text-center text-sm text-gray-700" data-test="refund-why-not">{{ whyNot }}</p>
+				<p v-if="submitError" class="text-sm text-red-700" role="alert">{{ submitError }}</p>
+				<button
+					type="button"
+					data-test="refund-create"
+					:disabled="!canCreateReturn || isSubmitting"
+					class="flex min-h-[3.5rem] w-full items-center justify-center gap-2 rounded-xl bg-gray-900 px-4 text-base font-semibold text-white hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-700"
+					@click="handleCreateReturn"
+				>
+					<!-- //// Neoffice — the button says how much and by which way (upstream: « Create Return ») -->
+					{{ isSubmitting ? __("Refunding…") : createLabel }}
+				</button>
+				<button type="button" data-test="refund-cancel" class="min-h-[2.75rem] text-sm font-medium text-gray-700 hover:text-gray-900" @click="goBack">
+					{{ __("Cancel") }} <kbd class="ms-1 rounded bg-gray-200 px-1.5 py-0.5 text-xs font-medium max-md:hidden">Esc</kbd>
+				</button>
 			</div>
 		</template>
-		<template #actions>
-			<Button variant="subtle" @click="showDialog = false">
-				{{ __("Close") }}
-			</Button>
-		</template>
-	</Dialog>
-
-	<!-- Return Process Modal -->
-	<Dialog v-model="returnModal.visible" :options="{ title: __('Process Return'), size: '5xl' }">
-		<template #body-content>
-			<!-- //// Neoffice — the body scrolls inside the dialog and its title and buttons stay in view. Upstream's grows with -->
-			<!-- //// what it holds (959 px with one invoice open), which put "Cancel" and "Create Return" below the fold at 1366x768; -->
-			<!-- //// an entry window fits that screen without scrolling the page (PaymentDialog does the same). 18rem is what the -->
-			<!-- //// dialog takes around the body (margins, title row, footer, room for an error line); [&>*]:shrink-0 keeps the -->
-			<!-- //// sections at their height: without it the capped items list below shrinks to nothing instead of the body scrolling. -->
-			<div class="flex flex-col gap-4 max-h-[calc(100dvh-18rem)] overflow-y-auto px-1 -mx-1 [&>*]:shrink-0">
-				<!-- Invoice Details -->
-				<div
-					v-if="originalInvoice"
-					class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-4 sm:p-5 border border-blue-100 shadow-sm"
-				>
-					<!-- Mobile Layout -->
-					<div class="sm:hidden flex flex-col gap-3">
-						<div class="flex items-start gap-2">
-							<FeatherIcon
-								name="file-text"
-								class="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5"
-							/>
-							<div class="flex-1 min-w-0">
-								<h3 class="text-base font-bold text-gray-900">
-									{{ originalInvoice.name }}
-								</h3>
-								<span
-									:class="[
-										'inline-block mt-1 px-2 py-0.5 text-xs font-semibold rounded-full',
-										getInvoiceStatusColor(originalInvoice),
-									]"
-								>
-									{{ __(originalInvoice.status) }}
-								</span>
-							</div>
-						</div>
-						<div class="flex flex-col gap-2">
-							<div class="text-start">
-								<p class="text-xs text-gray-500">{{ __("Customer") }}</p>
-								<p class="text-sm font-semibold text-gray-900">
-									{{ originalInvoice.customer_name }}
-								</p>
-							</div>
-							<div class="flex items-center justify-between">
-								<div class="text-start">
-									<p class="text-xs text-gray-500">{{ __("Date") }}</p>
-									<p class="text-sm font-semibold text-gray-900">
-										{{ formatDate(originalInvoice.posting_date) }}
-									</p>
-								</div>
-								<div class="text-end">
-									<p class="text-xs text-gray-500 mb-1">{{ __("Total") }}</p>
-									<p class="text-xl font-bold text-gray-900">
-										{{ formatCurrency(originalInvoice.grand_total) }}
-									</p>
-								</div>
-							</div>
-						</div>
-					</div>
-
-					<!-- Desktop Layout -->
-					<div class="hidden sm:flex items-start justify-between">
-						<div class="flex-1">
-							<div class="flex items-center gap-2">
-								<FeatherIcon name="file-text" class="w-5 h-5 text-blue-600" />
-								<h3 class="text-base font-bold text-gray-900">
-									{{ originalInvoice.name }}
-								</h3>
-								<span
-									:class="[
-										'px-2 py-0.5 text-xs font-semibold rounded-full',
-										getInvoiceStatusColor(originalInvoice),
-									]"
-								>
-									{{ __(originalInvoice.status) }}
-								</span>
-							</div>
-							<div class="mt-3 grid grid-cols-2 gap-6">
-								<div class="text-start">
-									<p class="text-xs text-gray-500 mb-1">{{ __("Customer") }}</p>
-									<p class="text-sm font-semibold text-gray-900">
-										{{ originalInvoice.customer_name }}
-									</p>
-								</div>
-								<div class="text-start">
-									<p class="text-xs text-gray-500 mb-1">{{ __("Date") }}</p>
-									<p class="text-sm font-semibold text-gray-900">
-										{{ formatDate(originalInvoice.posting_date) }}
-									</p>
-								</div>
-							</div>
-						</div>
-						<div class="text-end ms-4">
-							<p class="text-xs text-gray-500 mb-1">{{ __("Total Amount") }}</p>
-							<p class="text-2xl font-bold text-gray-900">
-								{{ formatCurrency(originalInvoice.grand_total) }}
-							</p>
-						</div>
-					</div>
-				</div>
-
-				<!-- Return Items -->
-				<div v-if="originalInvoice">
-					<div
-						class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-3 gap-2"
-					>
-						<label class="text-sm font-medium text-gray-700 text-start">
-							{{ __("Select Items to Return") }}
-						</label>
-						<div class="flex gap-2 self-end sm:self-auto">
-							<Button size="sm" variant="subtle" @click="selectAllFilteredItems">
-								<span class="text-xs whitespace-nowrap">{{
-									__("Select All")
-								}}</span>
-							</Button>
-							<Button size="sm" variant="subtle" @click="deselectAllItems">
-								<span class="text-xs whitespace-nowrap">{{
-									__("Clear All")
-								}}</span>
-							</Button>
-						</div>
-					</div>
-
-					<!-- Search bar for items (shown when more than 7 items) -->
-					<div v-if="returnItems.length > 7" class="mb-3 relative">
-						<input
-							v-model="itemSearchFilter"
-							type="text"
-							:placeholder="__('Search items by name or code...')"
-							class="w-full px-4 py-2.5 ps-10 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-						/>
-						<FeatherIcon
-							name="search"
-							class="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"
-						/>
-					</div>
-
-					<div class="flex flex-col gap-2 max-h-96 overflow-y-auto pe-2">
-						<div
-							v-for="(item, index) in filteredReturnItems"
-							:key="index"
-							@click="toggleItemSelection(item)"
-							:class="[
-								'bg-white border rounded-lg p-3 transition-all duration-200 cursor-pointer',
-								item.selected
-									? 'border-blue-400 shadow-md bg-blue-50/30'
-									: 'border-gray-200 hover:border-gray-300 hover:shadow-sm',
-							]"
-						>
-							<!-- Desktop Layout -->
-							<div class="hidden sm:flex items-center gap-3">
-								<!-- Checkbox -->
-								<input
-									type="checkbox"
-									v-model="item.selected"
-									@click.stop
-									class="h-4 w-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500 cursor-pointer"
-								/>
-
-								<!-- Item Info -->
-								<div class="flex-1 min-w-0 text-start">
-									<h4 class="text-sm font-bold text-gray-900 truncate">
-										{{ item.item_name }}
-									</h4>
-									<p class="text-xs text-gray-500 mt-0.5">
-										{{ item.item_code }}
-									</p>
-									<p
-										v-if="item.already_returned > 0"
-										class="text-xs text-amber-600 mt-0.5"
-									>
-										{{
-											__("⚠️ {0} already returned", [item.already_returned])
-										}}
-									</p>
-								</div>
-
-								<!-- Quantity Controls -->
-								<div
-									class="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-1.5 border border-gray-200"
-									@click.stop
-								>
-									<span class="text-xs font-medium text-gray-600">{{
-										__("Return Qty:")
-									}}</span>
-									<div class="flex items-center gap-1.5">
-										<button
-											type="button"
-											@click.stop="decrementReturnQuantity(item)"
-											:disabled="!item.selected || item.return_qty <= 1"
-											class="flex-shrink-0 w-8 h-8 rounded-lg bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-gray-700 font-bold text-lg transition-colors flex items-center justify-center border border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
-										>
-											−
-										</button>
-										<input
-											v-model.number="item.return_qty"
-											:max="item.quantity"
-											:disabled="!item.selected"
-											type="number"
-											min="1"
-											step="1"
-											@change="normalizeItemQuantity(item)"
-											@blur="normalizeItemQuantity(item)"
-											class="w-12 px-1 py-1 border border-gray-300 rounded-lg text-sm text-center font-bold focus:ring-2 focus:ring-blue-500 focus:border-blue-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-										/>
-										<button
-											type="button"
-											@click.stop="incrementReturnQuantity(item)"
-											:disabled="
-												!item.selected || item.return_qty >= item.quantity
-											"
-											class="flex-shrink-0 w-8 h-8 rounded-lg bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-gray-700 font-bold text-lg transition-colors flex items-center justify-center border border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
-										>
-											+
-										</button>
-									</div>
-									<span class="text-xs font-semibold text-gray-700">{{
-										__("of {0}", [item.quantity], "item qty")
-									}}</span>
-								</div>
-
-								<!-- Rate & Amount -->
-								<div class="text-center min-w-[100px]">
-									<p class="text-sm font-bold text-gray-900">
-										{{
-											formatCurrency(
-												(item.rate_with_tax || item.rate) * item.return_qty
-											)
-										}}
-									</p>
-									<p
-										class="text-xs text-gray-500 mt-0.5 flex items-center gap-1 flex-wrap justify-center"
-									>
-										<span
-											>@
-											{{
-												formatCurrency(item.price_list_rate || item.rate)
-											}}/{{ item.uom }}</span
-										>
-										<span
-											v-if="item.discount_per_unit > 0"
-											class="inline-flex items-center px-1 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700"
-											>−{{ perUnitLabel(formatCurrency(item.discount_per_unit), item.uom) }}</span
-										>
-										<!-- //// Neoffice — tax_per_unit is the VAT of ONE unit (like discount_per_unit and the `@ price/uom` beside it), but the pill read as the VAT of the whole line under the line total: a line of 2 units showed "incl. 1.09 tax" next to the total whose VAT is 2.17 (neoffice-maintenance#2085). The label now says "per unit". Remove if upstream words or computes the pill differently. -->
-										<span
-											v-if="
-												item.tax_per_unit > 0 && item.tax_included_in_rate
-											"
-											class="inline-flex items-center px-1 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-700"
-											>{{
-												__("incl. {0} tax per unit", [
-													formatCurrency(item.tax_per_unit),
-												])
-											}}</span
-										>
-										<!-- //// Neoffice — see block marker above: pill now says "per unit" -->
-										<span
-											v-else-if="item.tax_per_unit > 0"
-											class="inline-flex items-center px-1 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-700"
-											>{{
-												__("+{0} tax per unit", [
-													formatCurrency(item.tax_per_unit),
-												])
-											}}</span
-										>
-									</p>
-								</div>
-							</div>
-
-							<!-- Mobile Layout -->
-							<div class="sm:hidden flex flex-col gap-3">
-								<!-- Item Header with Checkbox and Name -->
-								<div class="flex items-start gap-3">
-									<input
-										type="checkbox"
-										v-model="item.selected"
-										@click.stop
-										class="h-5 w-5 mt-1 text-blue-600 rounded-md focus:ring-2 focus:ring-blue-500 cursor-pointer flex-shrink-0"
-									/>
-									<div class="flex-1 min-w-0 text-start">
-										<h4
-											class="text-sm font-semibold text-gray-900 leading-tight"
-										>
-											{{ item.item_name }}
-										</h4>
-										<p class="text-xs text-gray-500 mt-1">
-											{{ item.item_code }}
-										</p>
-										<p
-											v-if="item.already_returned > 0"
-											class="text-xs text-amber-600 mt-1"
-										>
-											{{
-												__("⚠️ {0} already returned", [
-													item.already_returned,
-												])
-											}}
-										</p>
-									</div>
-								</div>
-
-								<!-- Quantity Controls -->
-								<div class="flex flex-col gap-2" @click.stop>
-									<div class="flex items-center justify-between">
-										<span
-											class="text-xs font-medium text-gray-600 text-start"
-											>{{ __("Return Qty:") }}</span
-										>
-										<span class="text-xs text-gray-500 text-end">{{
-											__("of {0}", [item.quantity], "item qty")
-										}}</span>
-									</div>
-									<div class="flex items-center gap-2">
-										<button
-											@click.stop="decrementReturnQuantity(item)"
-											:disabled="!item.selected || item.return_qty <= 1"
-											class="flex-1 h-10 rounded-lg bg-white border-2 border-gray-300 flex items-center justify-center text-gray-700 active:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed font-bold text-xl"
-										>
-											−
-										</button>
-										<input
-											v-model.number="item.return_qty"
-											:max="item.quantity"
-											:disabled="!item.selected"
-											type="number"
-											min="1"
-											step="1"
-											@change="normalizeItemQuantity(item)"
-											@blur="normalizeItemQuantity(item)"
-											class="w-16 h-10 px-2 border-2 border-gray-300 rounded-lg text-lg text-center font-bold focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-										/>
-										<button
-											@click.stop="incrementReturnQuantity(item)"
-											:disabled="
-												!item.selected || item.return_qty >= item.quantity
-											"
-											class="flex-1 h-10 rounded-lg bg-white border-2 border-gray-300 flex items-center justify-center text-gray-700 active:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed font-bold text-xl"
-										>
-											+
-										</button>
-									</div>
-								</div>
-
-								<!-- Price -->
-								<div
-									class="flex items-center justify-between px-1 pt-2 border-t border-gray-100"
-								>
-									<span class="text-xs text-gray-600 text-start">{{
-										__("Amount:")
-									}}</span>
-									<div class="text-end">
-										<p class="text-base font-bold text-gray-900">
-											{{
-												formatCurrency(
-													(item.rate_with_tax || item.rate) *
-														item.return_qty
-												)
-											}}
-										</p>
-										<p
-											class="text-xs text-gray-500 flex items-center gap-1 flex-wrap justify-end"
-										>
-											<span
-												>@
-												{{
-													formatCurrency(
-														item.price_list_rate || item.rate
-													)
-												}}/{{ item.uom }}</span
-											>
-											<span
-												v-if="item.discount_per_unit > 0"
-												class="inline-flex items-center px-1 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700"
-												>−{{
-													perUnitLabel(formatCurrency(item.discount_per_unit), item.uom)
-												}}</span
-											>
-											<!-- //// Neoffice — same as the desktop block above: tax_per_unit is the VAT of one unit (neoffice-maintenance#2085). -->
-											<span
-												v-if="
-													item.tax_per_unit > 0 &&
-													item.tax_included_in_rate
-												"
-												class="inline-flex items-center px-1 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-700"
-												>{{
-													__("incl. {0} tax per unit", [
-														formatCurrency(item.tax_per_unit),
-													])
-												}}</span
-											>
-											<!-- //// Neoffice — see block marker above: pill now says "per unit" -->
-											<span
-												v-else-if="item.tax_per_unit > 0"
-												class="inline-flex items-center px-1 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-700"
-												>{{
-													__("+{0} tax per unit", [
-														formatCurrency(item.tax_per_unit),
-													])
-												}}</span
-											>
-										</p>
-									</div>
-								</div>
-							</div>
-						</div>
-					</div>
-					<p v-if="returnItems.length === 0" class="text-center py-8 text-gray-500">
-						{{ __("No items available for return") }}
-					</p>
-				</div>
-
-				<!-- Payment Methods Selection -->
-				<div v-if="selectedItems.length > 0">
-					<!-- Credit Sale Return Notice -->
-					<div
-						v-if="isOriginalCreditSale"
-						class="bg-amber-50 rounded-xl p-4 border border-amber-200 mb-4 text-start"
-					>
-						<h4 class="text-sm font-bold text-amber-900 mb-1">
-							{{ __("Credit Sale Return") }}
-						</h4>
-						<p class="text-xs text-amber-800">
-							{{
-								__(
-									"This invoice was paid on account (credit sale). The return will reverse the accounts receivable balance. No cash refund will be processed."
-								)
-							}}
-						</p>
-					</div>
-
-					<!-- Add to Customer Credit Option (only for non-credit sales) -->
-					<!-- //// Neoffice — nor when everything goes back as points: there is no money to keep (25.12.2026) -->
-					<div
-						v-if="!isOriginalCreditSale && !allInPoints"
-						class="bg-emerald-50 rounded-xl p-4 border border-emerald-200 mb-4"
-					>
-						<label class="flex items-start gap-3 cursor-pointer">
-							<input
-								type="checkbox"
-								v-model="addToCustomerCredit"
-								class="mt-0.5 w-5 h-5 rounded border-emerald-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-							/>
-							<div class="flex-1 text-start">
-								<span class="text-sm font-bold text-emerald-900">{{
-									__("Add to Customer Credit Balance")
-								}}</span>
-								<p class="text-xs text-emerald-700 mt-1">
-									{{
-										__(
-											"Instead of cash refund, add the return amount to customer credit balance for future purchases."
-										)
-									}}
-								</p>
-							</div>
-						</label>
-					</div>
-
-					<!-- Customer Credit Confirmation Notice -->
-					<!-- //// Neoffice — allInPoints: no money goes back (25.12.2026) -->
-					<div
-						v-if="addToCustomerCredit && !isOriginalCreditSale && !allInPoints"
-						class="bg-emerald-100 rounded-xl p-4 border border-emerald-300 mb-4 text-start"
-					>
-						<div class="flex items-center gap-2 mb-2">
-							<FeatherIcon name="credit-card" class="w-5 h-5 text-emerald-600" />
-							<h4 class="text-sm font-bold text-emerald-900">
-								{{ __("Credit Balance") }}
-							</h4>
-						</div>
-						<p class="text-xs text-emerald-800 mb-2">
-							{{
-								__(
-									"The return amount will be added to the customer credit balance. No cash refund will be given."
-								)
-							}}
-						</p>
-						<div class="flex justify-between items-center text-sm">
-							<span class="text-emerald-700">{{ __("Amount to Credit:") }}</span>
-							<!-- //// Neoffice — upstream: returnTotal, all of it even when a part is still owed on the sale (see creditedAmount) -->
-							<span class="font-bold text-emerald-900">{{
-								formatCurrency(creditedAmount)
-							}}</span>
-						</div>
-					</div>
-
-					<!-- Partially Paid Invoice Notice -->
-					<!-- //// Neoffice — allInPoints: no money goes back (25.12.2026) -->
-					<div
-						v-if="
-							isPartiallyPaid &&
-							!isOriginalCreditSale &&
-							!addToCustomerCredit &&
-							!allInPoints
-						"
-						class="bg-blue-50 rounded-xl p-4 border border-blue-200 mb-4 text-start"
-					>
-						<h4 class="text-sm font-bold text-blue-900 mb-1">
-							{{ __("Partially Paid Invoice") }}
-						</h4>
-						<p class="text-xs text-blue-800 mb-2">
-							{{
-								__(
-									"This invoice was partially paid. The refund will be split proportionally."
-								)
-							}}
-						</p>
-						<div class="flex flex-col gap-1 text-xs">
-							<div class="flex justify-between items-center">
-								<span class="text-blue-700">{{ __("Cash Refund:") }}</span>
-								<!-- //// Neoffice — money(): not known yet (25.12.2026) -->
-								<span class="font-bold text-blue-900" data-test="refund-total">{{
-									money(maxRefundableAmount)
-								}}</span>
-							</div>
-							<div
-								v-if="creditAdjustmentAmount > 0"
-								class="flex justify-between items-center"
-							>
-								<span class="text-blue-700">{{ __("Credit Adjustment:") }}</span>
-								<!-- //// Neoffice — money(): « … » while it is not known (25.12.2026) -->
-								<span class="font-bold text-blue-900">{{
-									money(creditAdjustmentAmount)
-								}}</span>
-							</div>
-						</div>
-					</div>
-
-					<!-- Regular Payment Methods (only for non-credit sales and not adding to customer credit) -->
-					<!-- //// Neoffice — allInPoints: no money goes back (25.12.2026) -->
-					<div v-if="moneyIsChosen">
-						<div
-							class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-3 gap-2"
-						>
-							<label class="text-sm font-medium text-gray-700 text-start">
-								{{ __("Refund Payment Methods") }}
-							</label>
-							<Button
-								size="sm"
-								variant="subtle"
-								@click="addPaymentRow"
-								class="self-end sm:self-auto"
-							>
-								<span class="text-xs">{{ __("+ Add Payment") }}</span>
-							</Button>
-						</div>
-
-						<div class="flex flex-col gap-3">
-							<div
-								v-for="(payment, index) in refundPayments"
-								:key="index"
-								class="bg-white border border-gray-200 rounded-xl p-3 shadow-sm"
-							>
-								<!-- Desktop: Single Row | Mobile: Two Rows -->
-								<div class="flex flex-col sm:flex-row sm:items-center gap-3">
-									<!-- Payment Method -->
-									<div class="flex items-center gap-2 flex-1">
-										<div
-											class="flex-shrink-0 w-10 h-10 rounded-lg bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center text-xl border border-blue-200"
-										>
-											{{
-												payment.mode_of_payment
-													? getPaymentIcon(payment.mode_of_payment)
-													: "💰"
-											}}
-										</div>
-										<!-- //// Neoffice — v-model upstream: the mode kept in another currency turns the amounts of the rows (asked on 2026-12-24) -->
-										<select
-											:value="payment.mode_of_payment"
-											@change="chooseMode(index, $event.target.value)"
-											:style="paymentSelectStyle"
-											class="payment-select flex-1 py-2.5 border border-gray-300 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white appearance-none cursor-pointer hover:border-gray-400 transition-colors ps-3 pe-10"
-										>
-											<option value="">{{ __("Select method...") }}</option>
-											<option
-												v-for="method in paymentMethods"
-												:key="method.mode_of_payment"
-												:value="method.mode_of_payment"
-											>
-												{{ method.mode_of_payment }}
-											</option>
-											<!-- //// Neoffice — the euros a sale was paid with, while this row may give them back (asked on 2026-12-24) -->
-											<option
-												v-if="mayTakeTheCurrency(refundPayments, saleCurrency, index)"
-												:value="saleCurrency.mode_of_payment"
-											>
-												{{ saleCurrency.mode_of_payment }}
-											</option>
-										</select>
-									</div>
-									<!-- Amount with Counter -->
-									<!-- //// Neoffice — the amount of a row is in its own currency: `amountOf` and `setAmount` (asked on 2026-12-24) -->
-									<div class="flex items-center gap-2 flex-1">
-										<button
-											@click="setAmount(index, Math.max(0, amountOf(payment) - stepOf(payment)))"
-											:disabled="moneyIsUnknown"
-											type="button"
-											class="flex-shrink-0 w-10 h-10 sm:w-9 sm:h-9 rounded-lg bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-gray-700 font-bold text-xl transition-colors flex items-center justify-center border border-gray-300"
-										>
-											−
-										</button>
-										<!-- //// Neoffice — the unit of the row stands in the field once the sale was paid in another currency (asked on 2026-12-24) -->
-										<div class="relative flex-1 min-w-0">
-											<input
-												:value="shownAmount(payment, index)"
-												:disabled="moneyIsUnknown"
-												@input="typeAmount(index, $event.target.value)"
-												@focus="startTyping(index, $event.target)"
-												@blur="typedAmount = null"
-												type="text"
-												inputmode="decimal"
-												:placeholder="__('Amount')"
-												:aria-label="`${payment.mode_of_payment} ${payment.symbol || currency}`"
-												class="w-full px-3 py-2.5 text-base font-bold text-center border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 hover:border-gray-400 transition-colors"
-											/>
-											<span
-												v-if="saleCurrency"
-												class="absolute inset-y-0 end-3 flex items-center text-sm text-gray-500 pointer-events-none"
-												data-test="refund-unit"
-												>{{ payment.symbol || currency }}</span
-											>
-										</div>
-										<!-- //// Neoffice — idem: + 1 franc, or the smallest note or coin that may go back -->
-										<button
-											@click="setAmount(index, amountOf(payment) + stepOf(payment))"
-											:disabled="moneyIsUnknown"
-											type="button"
-											class="flex-shrink-0 w-10 h-10 sm:w-9 sm:h-9 rounded-lg bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-gray-700 font-bold text-xl transition-colors flex items-center justify-center border border-gray-300"
-										>
-											+
-										</button>
-									</div>
-									<!-- Delete Button -->
-									<button
-										v-if="refundPayments.length > 1"
-										@click="removePaymentRow(index)"
-										class="hidden sm:flex flex-shrink-0 w-9 h-9 items-center justify-center text-red-500 hover:text-red-700 hover:bg-red-50 active:bg-red-100 rounded-lg transition-colors"
-										:title="__('Remove')"
-									>
-										<FeatherIcon name="trash-2" class="w-4 h-4" />
-									</button>
-								</div>
-								<!-- Mobile Delete Button -->
-								<button
-									v-if="refundPayments.length > 1"
-									@click="removePaymentRow(index)"
-									class="sm:hidden mt-2 w-full py-2 text-sm text-red-600 hover:bg-red-50 active:bg-red-100 rounded-lg transition-colors flex items-center justify-center gap-1"
-								>
-									<FeatherIcon name="trash-2" class="w-4 h-4" />
-									{{ __("Remove") }}
-								</button>
-							</div>
-						</div>
-
-						<!-- //// Neoffice — a sale paid in another currency: at which rate it goes back, and the other money at hand (asked on 2026-12-24) -->
-						<div
-							v-if="refundSaid && !moneyIsUnknown"
-							class="mt-3 text-sm text-gray-600 text-start"
-							data-test="refund-currency"
-						>
-							<p v-for="(line, at) in refundSaid.lines" :key="line">
-								{{ line }}
-								<button
-									v-if="refundSaid.action && at === refundSaid.lines.length - 1"
-									type="button"
-									class="py-1 font-semibold underline underline-offset-2 text-gray-900"
-									@click="takeTheOtherMoney(refundSaid.wanted)"
-								>
-									{{ refundSaid.action }}
-								</button>
-							</p>
-						</div>
-
-						<!-- Payment Summary -->
-						<div
-							class="mt-3 p-3 bg-gray-50 rounded-lg border border-gray-200"
-							data-test="refund-money"
-						>
-							<!-- //// Neoffice — why the money is less than the price of the articles, or why it is not known (25.12.2026) -->
-							<RefundInPoints
-								v-if="pointsAreSaid"
-								class="mb-1"
-								:said="pointsSaid"
-								:amount="formatCurrency(pointsAmount)"
-								:state="pointsState"
-								@retry="askForThePoints(true)"
-							/>
-							<div class="flex items-center justify-between text-sm">
-								<span class="text-gray-600">{{
-									isPartiallyPaid
-										? __("Refundable Amount:")
-										: __("Total Refund:")
-								}}</span>
-								<!-- //// Neoffice — moneyTotal: what goes back as points is not refunded in money; money(): « … » while it is not known (25.12.2026) -->
-								<span class="font-bold text-gray-900" data-test="refund-total">{{
-									money(isPartiallyPaid ? maxRefundableAmount : moneyTotal)
-								}}</span>
-							</div>
-							<div class="flex items-center justify-between text-sm mt-1">
-								<span class="text-gray-600">{{ __("Payment Total:") }}</span>
-								<!-- //// Neoffice — moneyTotal: what goes back as points is not refunded in money (25.12.2026) -->
-								<span
-									data-test="refund-paid"
-									:class="[
-										'font-bold',
-										Math.abs(
-											totalPaymentAmount -
-												(isPartiallyPaid
-													? maxRefundableAmount
-													: moneyTotal)
-										) < 0.01
-											? 'text-green-600'
-											: 'text-red-600',
-									]"
-								>
-									<!-- //// Neoffice — money(): « … » while it is not known (25.12.2026) -->
-									{{ money(totalPaymentAmount) }}
-								</span>
-							</div>
-							<!-- //// Neoffice — moneyTotal: what goes back as points is not refunded in money (25.12.2026) -->
-							<p
-								v-if="
-									!moneyIsUnknown &&
-									Math.abs(
-										totalPaymentAmount -
-											(isPartiallyPaid ? maxRefundableAmount : moneyTotal)
-									) >= 0.01
-								"
-								class="mt-2 text-xs text-amber-600 text-start"
-							>
-								{{
-									isPartiallyPaid
-										? __("⚠️ Payment total must equal refundable amount")
-										: __("⚠️ Payment total must equal refund amount")
-								}}
-							</p>
-						</div>
-					</div>
-				</div>
-
-				<!-- Return Summary -->
-				<div
-					v-if="selectedItems.length > 0"
-					class="bg-gradient-to-br from-red-50 to-orange-50 rounded-xl p-4 sm:p-5 border border-red-200 shadow-sm"
-				>
-					<div class="flex items-center gap-2 mb-3">
-						<FeatherIcon
-							name="corner-down-left"
-							class="w-5 h-5 text-red-600 flex-shrink-0"
-						/>
-						<h3 class="text-sm font-bold text-gray-900">{{ __("Return Summary") }}</h3>
-					</div>
-					<div class="flex flex-col gap-2">
-						<div class="flex justify-between items-center">
-							<span class="text-sm text-gray-600">{{ __("Items to Return:") }}</span>
-							<span
-								class="px-2 py-1 bg-white rounded-lg text-sm font-bold text-gray-900 border border-red-200"
-								>{{ selectedItems.length }}</span
-							>
-						</div>
-						<!-- //// Neoffice — the discount of the sale the lines took back with them (see returnDiscount) -->
-						<div
-							v-if="returnDiscount > 0"
-							class="flex justify-between items-center text-sm pt-2 border-t border-red-200"
-						>
-							<span class="text-gray-600">{{ __("Discount of the sale:") }}</span>
-							<span class="font-medium text-gray-700"
-								>-{{ formatCurrency(returnDiscount) }}</span
-							>
-						</div>
-						<!-- //// Neoffice — the points of the sale that go back to the customer: the money is what is left (25.12.2026) -->
-						<RefundInPoints
-							v-if="pointsAreSaid && !(moneyIsChosen && pointsState === 'failed')"
-							class="pt-2 border-t border-red-200"
-							:said="pointsSaid"
-							:amount="formatCurrency(pointsAmount)"
-							:state="pointsState"
-							@retry="askForThePoints(true)"
-						/>
-						<!-- Breakdown for partially paid invoices -->
-						<template v-if="showPartialBreakdown">
-							<div
-								class="flex justify-between items-center text-sm pt-2 border-t border-red-200"
-							>
-								<span class="text-gray-600">{{ __("Return Value:") }}</span>
-								<span class="font-medium text-gray-700">{{
-									formatCurrency(returnTotal)
-								}}</span>
-							</div>
-							<div class="flex justify-between items-center text-sm">
-								<span class="text-gray-600">{{ __("Credit Adjustment:") }}</span>
-								<!-- //// Neoffice — money(): « … » while it is not known (25.12.2026) -->
-								<span class="font-medium text-gray-700"
-									>-{{ money(creditAdjustmentAmount) }}</span
-								>
-							</div>
-						</template>
-						<!-- Final refund amount -->
-						<div
-							class="flex justify-between items-center pt-2 border-t border-red-200"
-						>
-							<span class="text-sm sm:text-base font-semibold text-gray-700">{{
-								__(summaryRefundLabel)
-							}}</span>
-							<!-- //// Neoffice — money(): the whole price is never read in large while the points are not known (25.12.2026) -->
-							<span
-								class="text-xl sm:text-2xl font-bold text-red-600"
-								data-test="refund-amount"
-								>{{ money(summaryRefundAmount) }}</span
-							>
-						</div>
-					</div>
-				</div>
-
-				<!-- Return Reason -->
-				<div v-if="selectedItems.length > 0">
-					<label class="block text-sm font-medium text-gray-700 mb-2 text-start">
-						{{ __("Return Reason") }}
-						<span class="text-gray-400">({{ __("optional") }})</span>
-					</label>
-					<textarea
-						v-model="returnReason"
-						rows="3"
-						:placeholder="
-							__(
-								'Enter reason for return (e.g., defective product, wrong item, customer request)...'
-							)
-						"
-						class="w-full px-4 py-3 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
-					></textarea>
-				</div>
-			</div>
-		</template>
-		<template #actions>
-			<div class="flex flex-col w-full gap-2">
-				<p v-if="submitError" class="text-xs text-red-600">{{ submitError }}</p>
-				<div
-					class="flex flex-col sm:flex-row sm:items-center sm:justify-between w-full gap-2 sm:gap-3"
-				>
-					<p
-						v-if="selectedItems.length > 0"
-						class="text-xs text-gray-500 flex-shrink-0 order-2 sm:order-1"
-					>
-						{{ __("{0} item(s) selected", [selectedItems.length]) }}
-					</p>
-					<div
-						class="flex gap-2 w-full sm:w-auto sm:ms-auto flex-shrink-0 order-1 sm:order-2"
-					>
-						<Button
-							variant="subtle"
-							@click="closeReturnModal"
-							class="flex-1 sm:flex-initial"
-						>
-							<span class="text-sm">{{ __("Cancel") }}</span>
-						</Button>
-						<Button
-							variant="solid"
-							theme="red"
-							@click="handleCreateReturn"
-							:disabled="!canCreateReturn || isSubmitting"
-							:loading="isSubmitting"
-							class="flex-1 sm:flex-initial"
-						>
-							<span class="text-sm whitespace-nowrap">{{
-								__("Create Return")
-							}}</span>
-						</Button>
-					</div>
-				</div>
-			</div>
-		</template>
-	</Dialog>
+	<!-- //// Neoffice — end of the drawer; upstream's small windows follow -->
+	</NeoDrawer>
 
 	<!-- Error Dialog -->
 	<Dialog v-model="errorDialog.visible" :options="{ title: errorDialog.title, size: 'sm' }">
@@ -1311,24 +206,26 @@
 </template>
 
 <script setup>
-import { perUnitLabel, returnListAmount } from "@/utils/returnDisplay";
 import { useAuthorization } from "@/composables/useAuthorization";
 import { isAuthorizationError } from "@/utils/authorizationError";
-import { useOfflineStatus } from "@/composables/useOfflineStatus";
+//// Neoffice — the drawer of the refund and its pieces (28.12.2026; added files)
+import NeoDrawer from "@/components/NeoDrawer.vue";
+import { useRoomForTheCard } from "@/composables/useScreenWidth";
+import LucideSearch from "~icons/lucide/search";
+import { useRefundCard } from "@/composables/useRefundCard";
+import RefundCard from "./RefundCard.vue";
+import RefundLine from "./RefundLine.vue";
 import { useToast } from "@/composables/useToast";
 //// Neoffice — the settings store and roundTotal give the refund the till's cash rounding,
 //// see returnTotal below.
 import { usePOSSettingsStore } from "@/stores/posSettings";
-import { getPaymentIcon } from "@/utils/payment";
 import {
 	DEFAULT_CURRENCY,
 	DEFAULT_LOCALE,
-	formatCurrency as formatCurrencyUtil,
 	roundCurrency,
 	//// Neoffice — roundTotal: the refund gets the sale's cash rounding (see returnTotal).
 	roundTotal,
 } from "@/utils/currency";
-import { getInvoiceStatusColor } from "@/utils/invoice";
 import { refundInCoins } from "@/utils/refundInCoins"; //// Neoffice — see the watcher of moneyTotal
 import { refundWeight, splitRefund } from "@/utils/returnRefund";
 //// Neoffice — an article is found in every way it is written (« roe » finds « Rœsti »), asked on 25.12.2026
@@ -1345,15 +242,12 @@ import {
 import { notesFields, notesOf } from "@/utils/currencyTender";
 //// Neoffice — a sale paid in part with points gives back its part of them (25.12.2026)
 import { usePointsGivenBack } from "@/composables/usePointsGivenBack";
-import RefundInPoints from "./RefundInPoints.vue";
-//// Neoffice — every piece highlightSearchMatch writes into v-html is escaped (see there).
-import { escapeHtml } from "@/utils/menuQrSheet";
 import { Button, Dialog, FeatherIcon, createResource } from "frappe-ui";
 import { createSubmitRequestTracker, existingSaleMismatch } from "@/utils/submitRequestId";
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from "vue";
 
 const { showSuccess, showError, showWarning } = useToast();
-const { isOffline } = useOfflineStatus();
+const wide = useRoomForTheCard(); //// Neoffice — see the drawer above
 const { requireAuthorization } = useAuthorization();
 const authorizationToken = ref(null);
 const awaitingAuthorization = ref(false);
@@ -1364,13 +258,8 @@ const returnRequests = createSubmitRequestTracker();
 // ============================================
 // Constants (hoisted for performance)
 // ============================================
-const INVOICE_PATTERN = /^(ACC-SINV|SINV|SI|INV|ACC)/i;
-const INVOICE_FORMAT_PATTERN = /^\d{4,}$/;
+//// Neoffice — the patterns and the delays of upstream's search by number are gone with its list (28.12.2026)
 const DATE_FORMAT_OPTIONS = { year: "numeric", month: "short", day: "numeric" };
-const MAX_SUGGESTIONS = 8;
-const SEARCH_DEBOUNCE_MS = 300;
-const MIN_SEARCH_LENGTH = 2;
-const MIN_SERVER_SEARCH_LENGTH = 4;
 
 const props = defineProps({
 	modelValue: Boolean,
@@ -1380,13 +269,8 @@ const props = defineProps({
 	preselectedInvoice: { type: Object, default: null },
 });
 
-const emit = defineEmits(["update:modelValue", "return-created"]);
-
-// Computed getter/setter for v-model pattern (per codebase standard)
-const showDialog = computed({
-	get: () => props.modelValue,
-	set: (val) => emit("update:modelValue", val),
-});
+//// Neoffice — « back »: to the tickets; « leave »: the whole window is closed (28.12.2026)
+const emit = defineEmits(["update:modelValue", "return-created", "back", "leave"]);
 
 // State
 const originalInvoice = ref(null);
@@ -1403,19 +287,14 @@ const saleCurrency = ref(null);
 const refundInCurrency = ref(false);
 // What is being typed in the amount of a row, kept as it is typed
 const typedAmount = ref(null);
-const invoiceList = ref([]);
-const invoiceListFilter = ref("");
+const askReason = ref(false); //// Neoffice — the reason is asked for by a link (28.12.2026)
 const itemSearchFilter = ref("");
 const submitError = ref("");
 const isSubmitting = ref(false);
 // When true, return amount is added to customer credit balance instead of cash refund
 const addToCustomerCredit = ref(false);
 
-// Autocomplete state
-const invoiceSearchInput = ref(null);
-const showSuggestions = ref(false);
-const selectedSuggestionIndex = ref(-1);
-
+//// Neoffice — the state of upstream's suggestions is gone with its list (28.12.2026)
 // Invoice payment tracking
 const isOriginalCreditSale = ref(false);
 const isPartiallyPaid = ref(false);
@@ -1450,47 +329,6 @@ const returnExpiredDialog = reactive({
 	invoiceDate: "",
 	daysSince: 0,
 	allowedDays: 0,
-});
-
-// Resource for loading recent invoices (only those with items available for return)
-const loadInvoicesResource = createResource({
-	url: "pos_next.api.invoices.get_returnable_invoices",
-	makeParams() {
-		return {
-			limit: 50,
-			pos_profile: props.posProfile,
-		};
-	},
-	auto: false,
-	onSuccess(data) {
-		if (data) {
-			invoiceList.value = data;
-		}
-	},
-	onError(error) {
-		console.error("Error loading invoices:", error);
-		showError(__("Failed to load recent invoices"));
-	},
-});
-
-// Resource for searching a specific invoice by number (searches entire database)
-const searchInvoiceByNumberResource = createResource({
-	url: "pos_next.api.invoices.search_invoice_by_number",
-	auto: false,
-	onSuccess(data) {
-		if (data && data.length > 0) {
-			// Merge search results with existing invoice list, avoiding duplicates
-			const existingNames = new Set(invoiceList.value.map((inv) => inv.name));
-			const newInvoices = data.filter((inv) => !existingNames.has(inv.name));
-			if (newInvoices.length > 0) {
-				// Add to the beginning of the list so they appear first
-				invoiceList.value = [...newInvoices, ...invoiceList.value];
-			}
-		}
-	},
-	onError(error) {
-		console.error("Error searching invoice:", error);
-	},
 });
 
 // Resource for loading payment methods from POS Profile
@@ -1530,6 +368,8 @@ const loadPaymentMethodsResource = createResource({
 				} else {
 					initializePaymentsFromInvoice();
 				}
+				rememberTheWays(); //// Neoffice — see useRefundCard.js
+				shareOut(); //// Neoffice — the lines may have been tapped before the ways were known
 			}
 		}
 	},
@@ -1560,9 +400,7 @@ const fetchInvoiceResource = createResource({
 
 			if (availableItems.length === 0) {
 				showWarning(__("All items from this invoice have already been returned"));
-				originalInvoice.value = null;
-				preparedReturnDoc.value = null;
-				returnItems.value = [];
+				goBack(); //// Neoffice — nothing left of this ticket: the list again (upstream leaves an empty form)
 				return;
 			}
 
@@ -1576,6 +414,9 @@ const fetchInvoiceResource = createResource({
 				company: data.company,
 				posting_date: origInvoice.posting_date,
 				grand_total: origInvoice.grand_total,
+				//// Neoffice — the ticket as it was paid, and what earlier returns gave back of it (28.12.2026)
+				rounded_total: origInvoice.rounded_total,
+				already_refunded: origInvoice.already_refunded,
 				paid_amount: origInvoice.paid_amount,
 				//// Neoffice — ours kept: return_discount.py and the dialog share out a refund; upstream's server-side cap and rounding of a refund are not taken
 				outstanding_amount: origInvoice.outstanding_amount,
@@ -1597,10 +438,9 @@ const fetchInvoiceResource = createResource({
 				name: item.sales_invoice_item,
 				quantity: item.remaining_qty,
 				selected: false,
-				return_qty: item.remaining_qty,
+				return_qty: 0, //// Neoffice — nothing comes back until it is tapped (upstream: the whole of what is left, on every line; 28.12.2026)
 				original_qty: item.original_qty,
 			}));
-			returnItems.value.forEach(normalizeItemQuantity);
 
 			// Calculate payment totals from original invoice for refund handling
 			const totalPaidFromPayments =
@@ -1634,12 +474,13 @@ const fetchInvoiceResource = createResource({
 
 			// Set up refund payment rows based on original invoice payments
 			initializePaymentsFromInvoice();
+			rememberTheWays(); //// Neoffice — see useRefundCard.js
 		}
 	},
 	onError(error) {
 		console.error("Error fetching invoice:", error);
 		// Close the return modal since we can't proceed
-		returnModal.visible = false;
+		goBack(); //// Neoffice — to the tickets (28.12.2026)
 		// Extract and show the actual error message (e.g., return period expired)
 		const errorMsg = extractErrorMessage(error, __("Failed to load invoice details"));
 		showError(errorMsg);
@@ -1744,9 +585,6 @@ const createReturnResource = createResource({
 		returnRequests.reset();
 		emit("return-created", data);
 
-		// Reload the invoice list to remove fully returned invoices
-		loadInvoicesResource.reload();
-
 		// Close return modal and go back to invoice list
 		closeReturnModal();
 		//// Neoffice — and what became of the money of the card or TWINT, in the site's words (`card_refunds`)
@@ -1777,12 +615,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
-	document.removeEventListener("keydown", handleKeyboardShortcuts);
-	// Clean up any pending debounced search
-	if (serverSearchTimeout) {
-		clearTimeout(serverSearchTimeout);
-		serverSearchTimeout = null;
-	}
+	document.removeEventListener("keydown", handleKeyboardShortcuts); //// Neoffice — no search left to stop here (28.12.2026)
 });
 
 // Watchers
@@ -1790,16 +623,8 @@ watch(
 	() => props.modelValue,
 	(val) => {
 		if (val) {
-			// If a preselected invoice is provided, skip showing the invoice list dialog
-			// and go directly to the Process Return modal
-			if (props.preselectedInvoice?.name) {
-				// Don't show the main dialog with invoice list - go directly to return modal
-				showDialog.value = false;
-				checkValidityAndOpenModal(props.preselectedInvoice.name, true);
-			} else {
-				// Normal flow - show the invoice selection dialog
-				loadInvoicesResource.reload();
-			}
+			//// Neoffice — the ticket is chosen in the list of the tickets, never here (28.12.2026)
+			if (props.preselectedInvoice?.name) checkValidityAndOpenModal(props.preselectedInvoice.name, true);
 		} else {
 			resetForm();
 		}
@@ -1813,22 +638,13 @@ watch(
 	(newInvoice, oldInvoice) => {
 		// Only trigger if modelValue is true and we have a new invoice
 		if (props.modelValue && newInvoice?.name && newInvoice.name !== oldInvoice?.name) {
-			showDialog.value = false;
+			//// Neoffice — there is no list here to put away any more (28.12.2026)
 			checkValidityAndOpenModal(newInvoice.name, true);
 		}
 	}
 );
 
-// Clear search input when expired dialog closes
-watch(
-	() => returnExpiredDialog.visible,
-	(val) => {
-		if (!val) {
-			invoiceListFilter.value = "";
-		}
-	}
-);
-
+//// Neoffice — upstream empties its search here when the window of an expired period closes: that search is gone (28.12.2026)
 // Computed properties
 const selectedItems = computed(() =>
 	returnItems.value.filter((item) => item.selected && item.return_qty > 0)
@@ -1935,20 +751,11 @@ const showPartialBreakdown = computed(() => isPartiallyPaid.value && !isOriginal
 const creditsTheAccount = computed(
 	() => addToCustomerCredit.value && !isOriginalCreditSale.value && !allInPoints.value
 );
-const summaryRefundLabel = computed(() => {
-	if (creditsTheAccount.value) return "Amount to Credit:";
-	return showPartialBreakdown.value ? "Cash Refund:" : "Refund Amount:";
-});
 const summaryRefundAmount = computed(() => {
+	if (isOriginalCreditSale.value) return returnTotal.value; //// Neoffice — what comes off the account (28.12.2026)
 	if (creditsTheAccount.value) return creditedAmount.value;
 	return showPartialBreakdown.value ? maxRefundableAmount.value : moneyTotal.value; //// Neoffice — see moneyTotal
 });
-
-// Cache RTL direction check (only needs to run once per session)
-const isRTL = document.documentElement.dir === "rtl";
-const paymentSelectStyle = {
-	backgroundPosition: isRTL ? "left 12px center" : "right 12px center",
-};
 
 //// Neoffice — see moneyTotal
 const allInPoints = computed(() => pointsAmount.value > 0 && moneyTotal.value < 0.01);
@@ -1958,7 +765,6 @@ const moneyIsChosen = computed(
 //// Neoffice — while the server has not said the points, no amount of money is shown: the whole price would be handed over (25.12.2026)
 const moneyIsUnknown = computed(() => Boolean(pointsState.value));
 const pointsAreSaid = computed(() => pointsAmount.value > 0 || moneyIsUnknown.value);
-const money = (amount) => (moneyIsUnknown.value ? "…" : formatCurrency(amount));
 
 const canCreateReturn = computed(() => {
 	const hasSelectedItems = selectedItems.value.length > 0;
@@ -1989,62 +795,6 @@ const canCreateReturn = computed(() => {
 	return hasValidPayments && Math.abs(totalPaymentAmount.value - moneyTotal.value) < 0.01; //// Neoffice — see moneyTotal
 });
 
-// Shared filter function to avoid duplicate code
-const filterInvoicesByTerm = (invoices, searchTerm) => {
-	if (!searchTerm) return invoices;
-	const term = searchTerm.toLowerCase();
-	return invoices.filter(
-		(invoice) =>
-			invoice.name.toLowerCase().includes(term) ||
-			invoice.customer_name?.toLowerCase().includes(term) ||
-			invoice.contact_mobile?.toLowerCase().includes(term)
-	);
-};
-
-// Memoized search term to avoid recalculating in multiple computeds
-const normalizedSearchTerm = computed(() => invoiceListFilter.value?.trim() || "");
-
-const filteredInvoiceList = computed(() => {
-	return filterInvoicesByTerm(invoiceList.value, normalizedSearchTerm.value);
-});
-
-// Autocomplete suggestions - reuses filtered list, just limits results
-const searchSuggestions = computed(() => {
-	if (normalizedSearchTerm.value.length < MIN_SEARCH_LENGTH) return [];
-	return filteredInvoiceList.value.slice(0, MAX_SUGGESTIONS);
-});
-
-// Debounce timer for server search (will be cleaned up on unmount)
-let serverSearchTimeout = null;
-
-// Helper to check if search term looks like an invoice number
-const looksLikeInvoiceNumber = (term) =>
-	INVOICE_PATTERN.test(term) || INVOICE_FORMAT_PATTERN.test(term) || term.includes("-");
-
-// Watch for search input changes and auto-search server when no local matches
-watch(normalizedSearchTerm, (searchTerm) => {
-	// Clear any pending search
-	if (serverSearchTimeout) {
-		clearTimeout(serverSearchTimeout);
-		serverSearchTimeout = null;
-	}
-
-	// Early exit conditions
-	if (!searchTerm || searchTerm.length < MIN_SERVER_SEARCH_LENGTH) return;
-	if (!looksLikeInvoiceNumber(searchTerm)) return;
-
-	// Check if we already have this in local results (reuse filtered list)
-	if (filteredInvoiceList.value.length > 0) return;
-
-	// Debounce server search
-	serverSearchTimeout = setTimeout(() => {
-		searchInvoiceByNumberResource.submit({
-			search_term: searchTerm,
-			pos_profile: props.posProfile,
-		});
-	}, SEARCH_DEBOUNCE_MS);
-});
-
 //// Neoffice — the part of the points follows what is chosen (25.12.2026)
 const chosenLines = computed(() =>
 	paidWithPoints.value
@@ -2060,9 +810,11 @@ watch(chosenLines, () => askForThePoints());
 
 // Auto-populate payment amounts when return total changes: a single row takes it
 // all, rows from the original invoice share it as the customer paid
-//// Neoffice — `moneyTotal`: upstream watches the value of the goods
-watch(moneyTotal, (newTotal) => {
-	if (!returnModal.visible || !showDialog.value || isOriginalCreditSale.value) return;
+//// Neoffice — `moneyTotal`: upstream watches the value of the goods. And upstream does nothing while its list of invoices is not open behind this window, which it never is when
+//// one comes from the history: the whole ticket stayed proposed, 80.00 for a dish of 23.40 (28.12.2026)
+watch(moneyTotal, () => shareOut());
+function shareOut(newTotal = moneyTotal.value) {
+	if (!returnModal.visible || isOriginalCreditSale.value) return;
 	//// Neoffice — the euros and the francs that complete them are one payment: the single row upstream speaks of (asked on 2026-12-24)
 	const rows = inTheCompanysMoney(refundPayments.value, saleCurrency.value);
 	if (!rows.length || newTotal <= 0) return;
@@ -2073,7 +825,7 @@ watch(moneyTotal, (newTotal) => {
 	const inCash = rows.map((row) => isTheDrawers(row.mode_of_payment));
 	const shares = refundInCoins(splitRefund(maxRefundableAmount.value, weights), weights, inCash); //// Neoffice — no coin under 5 centimes (27.12.2026)
 	takeRows(rows.map((row, index) => ({ ...row, amount: shares[index] })));
-});
+}
 
 //// Neoffice — a sale paid in another currency (asked on 2026-12-24): its refund starts as the till's setting says, and the cashier may take the other
 //// money, or another amount of it; the rules are utils/currencyRefund.js.
@@ -2166,11 +918,16 @@ function closeErrorDialog() {
 	errorDialog.visible = false;
 }
 
+//// Neoffice — a quantity is what is left to bring back, or less; none puts the line out. Upstream takes one at least, which is more than a weighed article of 0.35 (28.12.2026)
 function normalizeItemQuantity(item) {
-	const maxQuantity = Number(item.quantity) || 0;
-	const currentQuantity = Number(item.return_qty);
-	const validQuantity = Number.isFinite(currentQuantity) ? currentQuantity : 1;
-	item.return_qty = Math.max(1, Math.min(validQuantity, maxQuantity || validQuantity));
+	const most = Number(item.quantity) || 0;
+	const asked = Number(item.return_qty);
+	item.return_qty = Number.isFinite(asked) ? Math.min(Math.max(0, asked), most) : Math.min(1, most);
+	if (!item.return_qty) item.selected = false;
+}
+function typeReturnQuantity(item, typed) {
+	item.return_qty = Number.parseFloat(String(typed).replace(",", "."));
+	normalizeItemQuantity(item);
 }
 
 function validateSelectedItems() {
@@ -2243,7 +1000,7 @@ function initializePaymentsFromInvoice() {
 					? defaultMode
 					: payment.mode_of_payment,
 			//// Neoffice — ours kept: return_discount.py and the dialog share out a refund; upstream's server-side cap and rounding of a refund are not taken
-			amount: isPartiallyPaid.value ? 0 : Math.abs(payment.amount),
+			amount: 0, //// Neoffice — nothing is given back yet: shareOut() writes the amounts as the lines are tapped (28.12.2026)
 			// What this mode still has to refund: its share of the refund (D-R3-03)
 			weight: refundWeight(payment),
 		}));
@@ -2291,18 +1048,7 @@ function handleValidityResponse(validity) {
 	return false;
 }
 
-/**
- * Opens return modal after fetching invoice details
- */
-function openReturnModal(invoice) {
-	submitError.value = "";
-	fetchInvoiceResource.fetch({
-		invoice_name: invoice.name,
-		pos_opening_shift: props.posOpeningShift,
-	});
-	returnModal.visible = true;
-}
-
+//// Neoffice — upstream's openReturnModal is gone with its list: a ticket is always checked first (28.12.2026)
 /**
  * Check validity and open return modal if valid
  * @param {string} invoiceName - Invoice name to check
@@ -2314,37 +1060,27 @@ let invoiceBeingChecked = null;
 async function checkValidityAndOpenModal(invoiceName, fallbackOnError = false) {
 	if (invoiceBeingChecked === invoiceName) return;
 	invoiceBeingChecked = invoiceName;
+	returnModal.visible = true; //// Neoffice — the drawer takes the place of the tickets at once, its lines come when they are read (28.12.2026)
+	const fetchTheTicket = () => fetchInvoiceResource.fetch({ invoice_name: invoiceName, pos_opening_shift: props.posOpeningShift });
 	try {
 		const validity = await checkInvoiceValidityResource.fetch({
 			invoice_name: invoiceName,
 		});
-		if (handleValidityResponse(validity)) {
-			fetchInvoiceResource.fetch({
-				invoice_name: invoiceName,
-				pos_opening_shift: props.posOpeningShift,
-			});
-			returnModal.visible = true;
-		}
+		//// Neoffice — refused: the reason is said over the list of the tickets
+		if (handleValidityResponse(validity)) fetchTheTicket();
+		else goBack();
 	} catch (error) {
 		console.error("Error checking invoice validity:", error);
 		if (fallbackOnError) {
 			// Fallback to direct open if validity check fails
-			openReturnModal({ name: invoiceName });
+			fetchTheTicket(); //// Neoffice — the drawer is open already
 		} else {
 			showError(__("Failed to check invoice"));
+			goBack(); //// Neoffice
 		}
 	} finally {
 		invoiceBeingChecked = null; //// Neoffice
 	}
-}
-
-/**
- * Search for an invoice directly by invoice number.
- */
-async function searchInvoiceDirectly() {
-	const searchTerm = normalizedSearchTerm.value;
-	if (!searchTerm || !looksLikeInvoiceNumber(searchTerm)) return;
-	await checkValidityAndOpenModal(searchTerm, false);
 }
 
 function closeReturnModal() {
@@ -2352,6 +1088,18 @@ function closeReturnModal() {
 	resetForm();
 	// Notify parent that the return dialog is closed
 	emit("update:modelValue", false);
+}
+
+//// Neoffice — « ← Tickets », Escape and « Cancel » go back to the list; the cross closes the whole window (28.12.2026). Not while a manager is asked for an approval over it.
+function goBack() {
+	if (awaitingAuthorization.value) return;
+	closeReturnModal();
+	emit("back");
+}
+function leave() {
+	if (awaitingAuthorization.value) return;
+	closeReturnModal();
+	emit("leave");
 }
 
 function selectAllFilteredItems() {
@@ -2364,14 +1112,15 @@ function selectAllFilteredItems() {
 function deselectAllItems() {
 	returnItems.value.forEach((item) => {
 		item.selected = false;
+		item.return_qty = 0; //// Neoffice — see returnItems
 	});
 }
 
 function toggleItemSelection(item) {
 	item.selected = !item.selected;
-	if (item.selected && item.return_qty === 0) {
-		item.return_qty = item.quantity;
-	}
+	//// Neoffice — one comes back, the others are asked for (upstream: all of them); what is weighed comes back whole (28.12.2026)
+	if (item.selected) item.return_qty = Number.isInteger(Number(item.quantity)) ? 1 : item.quantity;
+	else item.return_qty = 0;
 }
 
 function handleKeyboardShortcuts(event) {
@@ -2393,19 +1142,18 @@ function handleKeyboardShortcuts(event) {
 		event.preventDefault();
 		handleCreateReturn();
 	}
-	if (event.key === "Escape" && !awaitingAuthorization.value) closeReturnModal();
+	//// Neoffice — Escape is the drawer's (goBack)
 }
 
+const roundQuantity = (quantity) => Math.round(quantity * 1000) / 1000; //// Neoffice — 1.35 - 1 is 0.35, not 0.3500000000000001
 function incrementReturnQuantity(item) {
-	if (item.return_qty < item.quantity) {
-		item.return_qty++;
-	}
+	item.return_qty = Math.min(item.quantity, roundQuantity(item.return_qty + 1)); //// Neoffice — never past what is left (2 of 2.35, then 2.35)
 }
 
 function decrementReturnQuantity(item) {
-	if (item.return_qty > 1) {
-		item.return_qty--;
-	}
+	//// Neoffice — the last one put back puts the line out (upstream stops at one)
+	item.return_qty = Math.max(0, roundQuantity(item.return_qty - 1));
+	if (!item.return_qty) item.selected = false;
 }
 
 async function handleCreateReturn() {
@@ -2520,9 +1268,10 @@ function resetForm() {
 	typedAmount.value = null;
 
 	// Reset list and search state
-	invoiceList.value = [];
-	invoiceListFilter.value = "";
 	itemSearchFilter.value = "";
+	//// Neoffice — see their declaration
+	askReason.value = false;
+	forgetTheWays();
 
 	// Reset submission state
 	submitError.value = "";
@@ -2554,177 +1303,22 @@ function formatDate(dateStr) {
 	return dateFormatter.format(new Date(dateStr));
 }
 
-function formatCurrency(amount) {
-	return formatCurrencyUtil(Number.parseFloat(amount || 0), props.currency);
-}
-
-// Autocomplete handler functions
-function onSearchInput() {
-	showSuggestions.value = true;
-	selectedSuggestionIndex.value = -1;
-}
-
-function showSuggestionsOnFocus() {
-	if (normalizedSearchTerm.value.length >= MIN_SEARCH_LENGTH) {
-		showSuggestions.value = true;
-	}
-}
-
-function onSearchBlur() {
-	// Delay to allow click on suggestion to register
-	setTimeout(() => {
-		showSuggestions.value = false;
-		selectedSuggestionIndex.value = -1;
-	}, 200);
-}
-
-function navigateSuggestion(direction) {
-	if (!showSuggestions.value || searchSuggestions.value.length === 0) return;
-
-	const maxIndex = searchSuggestions.value.length - 1;
-	let newIndex = selectedSuggestionIndex.value + direction;
-
-	if (newIndex < -1) newIndex = maxIndex;
-	if (newIndex > maxIndex) newIndex = -1;
-
-	selectedSuggestionIndex.value = newIndex;
-}
-
-function selectSuggestionOrSearch() {
-	if (
-		selectedSuggestionIndex.value >= 0 &&
-		selectedSuggestionIndex.value < searchSuggestions.value.length
-	) {
-		// Select the highlighted suggestion
-		selectSuggestion(searchSuggestions.value[selectedSuggestionIndex.value]);
-	} else if (invoiceListFilter.value?.trim()) {
-		// No suggestion selected, try direct search
-		closeSuggestions();
-		searchInvoiceDirectly();
-	}
-}
-
-async function selectSuggestion(invoice) {
-	closeSuggestions();
-	invoiceListFilter.value = invoice.name;
-	// Check validity first, with fallback to direct open on error
-	await checkValidityAndOpenModal(invoice.name, true);
-}
-
-function closeSuggestions() {
-	showSuggestions.value = false;
-	selectedSuggestionIndex.value = -1;
-}
-
-function clearSearch() {
-	invoiceListFilter.value = "";
-	closeSuggestions();
-	invoiceSearchInput.value?.focus();
-}
-
-// ============================================
-// UX Enhancement Helper Functions
-// ============================================
-
-/**
- * Escape special regex characters in a string
- */
-function escapeRegex(str) {
-	return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-/**
- * Highlight search matches in text with yellow background
- */
-function highlightSearchMatch(text, searchTerm) {
-	//// Neoffice — rewritten (maintenance#2296). The result is bound with v-html, and the invoice's number,
-	//// the customer's name and the phone came straight from the database: a value stored with markup ran its
-	//// script in the session of whoever searched for it, a manager's included, on any till. Frappe's
-	//// sanitizer lets through a value that parses as JSON. Split on the match and escape every piece: the
-	//// <mark> is the only markup this function now writes.
-	if (!text || !searchTerm) return escapeHtml(text);
-	const escaped = escapeRegex(searchTerm.trim());
-	if (!escaped) return escapeHtml(text);
-	const regex = new RegExp(`(${escaped})`, "gi");
-	//// Neoffice — split and escaped: see the comment above.
-	return String(text)
-		.split(regex)
-		.map((part, index) =>
-			// split() with a capturing group puts the matches at the odd indices
-			index % 2 === 1 ? `<mark class="search-highlight">${escapeHtml(part)}</mark>` : escapeHtml(part)
-		)
-		.join("");
-}
+//// Neoffice — what the drawer says and how the refund is given back are a file of their own (useRefundCard.js, 28.12.2026): it reads this window's refs and writes in its rows
+const { refund, caption, eyebrow, everythingComesBack, whyNot, createLabel, rememberTheWays, forgetTheWays } = useRefundCard(
+	{
+		originalInvoice, returnItems, selectedItems, returnTotal, returnDiscount, moneyTotal, maxRefundableAmount, creditAdjustmentAmount, summaryRefundAmount, totalPaymentAmount,
+		isPartiallyPaid, isOriginalCreditSale, creditsTheAccount, allInPoints, moneyIsChosen, moneyIsUnknown, canCreateReturn, hasOpenShift, isSubmitting,
+		refundPayments, paymentMethods, saleCurrency, refundInCurrency, addToCustomerCredit, refundSaid, pointsAreSaid, pointsSaid, pointsAmount, pointsState,
+		amountOf, stepOf, setAmount, takeRows, initializePaymentsFromInvoice, shareOut, askForThePoints, chooseMode, addPaymentRow, removePaymentRow,
+		shownAmount, typeAmount, startTyping, stopTyping: () => (typedAmount.value = null), takeTheOtherMoney,
+	},
+	{ getPicked: () => props.preselectedInvoice, getCurrency: () => props.currency, formatDate }
+);
 </script>
 
 <style scoped>
-/* Custom scrollbar for items list */
-.overflow-y-auto::-webkit-scrollbar {
-	width: 8px;
-}
-
-.overflow-y-auto::-webkit-scrollbar-track {
-	background: #f1f1f1;
-	border-radius: 4px;
-}
-
-.overflow-y-auto::-webkit-scrollbar-thumb {
-	background: #cbd5e1;
-	border-radius: 4px;
-}
-
-.overflow-y-auto::-webkit-scrollbar-thumb:hover {
-	background: #94a3b8;
-}
-
-/* Smooth transitions */
-input[type="number"]::-webkit-inner-spin-button,
-input[type="number"]::-webkit-outer-spin-button {
-	opacity: 1;
-}
-
-/* Payment select dropdown - arrow icon via background-image, position handled by inline style */
-.payment-select {
-	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236B7280'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
-	background-repeat: no-repeat;
-	background-size: 20px;
-}
-
-/* Skeleton loading animation */
-.skeleton-pulse {
-	animation: skeleton-pulse 1.5s ease-in-out infinite;
-}
-
-@keyframes skeleton-pulse {
-	0%,
-	100% {
-		opacity: 1;
-	}
-	50% {
-		opacity: 0.4;
-	}
-}
-
-.skeleton-card {
-	animation: skeleton-fade-in 0.3s ease-out;
-}
-
-@keyframes skeleton-fade-in {
-	from {
-		opacity: 0;
-		transform: translateY(4px);
-	}
-	to {
-		opacity: 1;
-		transform: translateY(0);
-	}
-}
-
-/* Search highlight styling */
-:deep(.search-highlight) {
-	background-color: #fef08a;
-	padding: 0 2px;
-	border-radius: 2px;
-	font-weight: 600;
+/* //// Neoffice — a line measures the room it has, not the window's: the card takes a part of it */
+.refund-lines {
+	container-type: inline-size;
 }
 </style>

@@ -1288,11 +1288,16 @@
 			/>
 
 			<!-- Return Invoice Dialog -->
-			<ReturnInvoiceDialog
+			<!-- //// Neoffice — the ticket to refund is chosen in the till's tickets, the same drawer and the same search as the history (28.12.2026); upstream has a list of its own in ReturnInvoiceDialog -->
+			<InvoiceHistoryDialog
+				purpose="return"
+				:allow-return="settingsStore.allowReturn"
 				v-model="uiStore.showReturnDialog"
 				:pos-profile="shiftStore.profileName"
 				:pos-opening-shift="shiftStore.currentShift?.name"
 				:currency="shiftStore.profileCurrency"
+				@view-invoice="handleViewInvoice"
+				@print-invoice="handlePrintInvoice"
 				@return-created="handleReturnCreated"
 			/>
 
@@ -2575,7 +2580,7 @@ import PromotionManagement from "@/components/sale/PromotionManagement.vue";
 //// Neoffice — e-mail-the-invoice dialog (4239ea8d, 2026-03-24 "add email invoice
 //// functionality with PDF attachment").
 import EmailInvoiceDialog from "@/components/sale/EmailInvoiceDialog.vue";
-import ReturnInvoiceDialog from "@/components/sale/ReturnInvoiceDialog.vue";
+//// Neoffice — upstream imports ReturnInvoiceDialog here: it is opened by the tickets (InvoiceHistoryDialog) since 28.12.2026
 import ExpenseDialog from "@/components/sale/ExpenseDialog.vue";
 import WarehouseAvailabilityDialog from "@/components/sale/WarehouseAvailabilityDialog.vue";
 import POSSettings from "@/components/settings/POSSettings.vue";
