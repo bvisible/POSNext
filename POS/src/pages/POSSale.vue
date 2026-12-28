@@ -3364,12 +3364,31 @@ const appointmentGestures = useAppointment();
 
 /** Collect an appointment: it goes into the cart (at today's prices) and the cashier is taken to it. */
 async function collectAppointment(appointment) {
-	if (!(await appointmentGestures.takeAppointment(appointment))) return;
+	//// Neoffice — its ticket is on hold on this till: that ticket is opened, with what was added to it, never a second cart of the same appointment (28.12.2026). A cart that is not
+	//// empty is refused by takeAppointment, as ever.
+	const held = cartStore.isEmpty ? await draftsStore.heldTicketOf(appointment) : null;
+	const taken = held
+		? await handleLoadDraft({
+				...held,
+				// The agenda knows the day it is on now
+				appointment: { ...held.appointment, starts_at: appointment.starts_at, ends_at: appointment.ends_at },
+		  })
+		: await appointmentGestures.takeAppointment(appointment);
+	if (!taken) return;
 	appointmentsStore.select(null);
 	showAppointments.value = false;
 	appointmentsStore.refresh();
 	handleTabSwitch("cart");
-	await payAsChosenOnline(cartStore.appointment?.pay_with);
+	//// Neoffice — the ticket on hold has it already
+	if (!held) await payAsChosenOnline(cartStore.appointment?.pay_with);
+}
+
+//// Neoffice — what a ticket put on hold keeps of the appointment in the cart, null for any other sale; `choice_waits`: what she chose to pay with still waits for the network (28.12.2026)
+function appointmentToHold() {
+	const { appointment } = cartStore;
+	return appointment
+		? { ...appointment, choice_waits: waitsForTheSite.value?.booking === appointment.booking }
+		: null;
 }
 
 //// Neoffice — what the customer chose to pay with when she booked on the site (a code, a gift card, a session of her package; 24.12.2026) goes on the sale by itself, through the same
@@ -3383,7 +3402,8 @@ async function payAsChosenOnline(choice) {
 	const named = choice.title || choice.code || choice.package;
 	const cut = offlineStore.isOffline;
 	if (cut) {
-		waitsForTheSite.value = { choice, booking: cartStore.appointment?.name };
+		//// Neoffice — the appointment in the cart is named by `booking`; `name` does not exist on it, so the choice went on whatever cart was open when the network came back (28.12.2026)
+		waitsForTheSite.value = { choice, booking: cartStore.appointment?.booking };
 		showWarning(`${named}: ${__("The till is offline. This goes on the sale as soon as it is back.")}`);
 		return;
 	}
@@ -3402,7 +3422,8 @@ watch(
 	() => offlineStore.isOffline,
 	(offline) => {
 		const waiting = waitsForTheSite.value;
-		if (!offline && waiting && cartStore.appointment?.name === waiting.booking) payAsChosenOnline(waiting.choice);
+		//// Neoffice — on the cart of that appointment only (see payAsChosenOnline)
+		if (!offline && waiting && cartStore.appointment?.booking === waiting.booking) payAsChosenOnline(waiting.choice);
 	},
 );
 
@@ -6316,7 +6337,8 @@ async function handleSaveDraft() {
 		//// Neoffice — our draft may name a table and where the kitchen is with it, before the total (stores/posDrafts.js)
 		null,
 		null,
-		cartStore.resumableGrandTotal()
+		cartStore.resumableGrandTotal(),
+		appointmentToHold() //// Neoffice — and the appointment it collects
 	);
 	if (savedDraft) {
 		// The draft now holds the serials
@@ -6326,8 +6348,18 @@ async function handleSaveDraft() {
 	}
 }
 
+//// Neoffice — answers whether the ticket is in the cart: « Resume » in the agenda opens a held ticket too (collectAppointment)
 async function handleLoadDraft(draft) {
 	try {
+		//// Neoffice — the list of the invoices lets the ticket already in the cart be pressed: it stays as it is
+		if (draft.draft_id === cartStore.currentDraftId && !cartStore.isEmpty) {
+			uiStore.showDraftDialog = false;
+			return true;
+		}
+		//// Neoffice — the appointment of a held ticket is asked of the site before anything moves: refused (collected or cancelled meanwhile), the ticket stays on hold and the cart as it is
+		const sale = draft.appointment ? await appointmentGestures.takeBack(draft.appointment) : null;
+		if (draft.appointment && !sale) return false;
+
 		// If current cart has items, save it as draft before loading new one
 		if (!cartStore.isEmpty) {
 			const saved = await draftsStore.saveDraftInvoice(
@@ -6339,7 +6371,8 @@ async function handleLoadDraft(draft) {
 				cartStore.appliedCoupon,
 				null, //// Neoffice — see handleSaveDraft
 				null,
-				cartStore.resumableGrandTotal()
+				cartStore.resumableGrandTotal(),
+				appointmentToHold() //// Neoffice — see handleSaveDraft
 			);
 
 			if (!saved) {
@@ -6348,12 +6381,14 @@ async function handleLoadDraft(draft) {
 						"Failed to save current cart. Draft loading cancelled to prevent data loss."
 					)
 				);
-				return;
+				return false; //// Neoffice — see above
 			}
-			// No need to clear here as we're about to overwrite cart contents
 		}
 
 		const draftData = await draftsStore.loadDraft(draft);
+		//// Neoffice — upstream replaces the lines of the cart; ours are added one by one (below), so the cart just held is emptied first: its lines stayed under those of the ticket opened,
+		//// sold twice, with its appointment (28.12.2026). Its serials are on its draft.
+		await cartStore.clearCart({ returnSerials: false });
 		//// Neoffice — items are restored through addItem instead of assigning invoiceItems: the
 		//// direct assignment is what the production build rejects with "Assignment to constant
 		//// variable" (cdef7347, 2026-03-21).
@@ -6368,7 +6403,8 @@ async function handleLoadDraft(draft) {
 		}
 		cartStore.setCustomer(draftData.customer);
 		//// Neoffice — $patch, same production-build hazard (dd33c2f6, 2026-03-21).
-		cartStore.$patch({ currentDraftId: draft.draft_id }); // Set current draft ID
+		//// Neoffice — and the appointment it collects, whose own sale the payment submits (see takeBack)
+		cartStore.$patch({ currentDraftId: draft.draft_id, ...sale }); // Set current draft ID
 		cartStore.restoreLineCoupon(draftData.applied_coupon);
 
 		// Rebuild incremental cache to recalculate totals
@@ -6389,8 +6425,12 @@ async function handleLoadDraft(draft) {
 		previousCartHash = computeCartHash();
 
 		uiStore.showDraftDialog = false;
+		//// Neoffice — what she chose to pay with online still waited for the network when the ticket was held
+		if (draft.appointment?.choice_waits) await payAsChosenOnline(draft.appointment.pay_with);
+		return true;
 	} catch (error) {
 		log.error("Error loading draft:", error);
+		return false; //// Neoffice — see above
 	}
 }
 

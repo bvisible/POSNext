@@ -89,7 +89,8 @@ describe("the page of the till", () => {
 			usePackage: vi.fn(async () => pack),
 			warned: vi.fn(),
 			offline: reactive({ isOffline }),
-			cart: { appointment: { name: "BK-1" } },
+			// As useAppointment writes it: a fixture named `name` hid that the page read a field that does not exist (28.12.2026)
+			cart: { appointment: { booking: "BK-1" } },
 		}
 		doors.pay = new Function(
 			"nextTick",
@@ -149,7 +150,7 @@ describe("the page of the till", () => {
 
 	it("is forgotten once another appointment is in the cart, or none", async () => {
 		const doors = await play({ kind: "Promotional", code: "RENTREE" }, { isOffline: true })
-		doors.cart.appointment = { name: "BK-2" }
+		doors.cart.appointment = { booking: "BK-2" }
 		doors.offline.isOffline = false
 		await nextTick()
 		await nextTick()

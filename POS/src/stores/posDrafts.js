@@ -12,6 +12,8 @@ import {
 import { useToast } from "@/composables/useToast";
 //// Neoffice — a held ticket carries its owner and is shown to him alone: signing out no longer erases them (NeoResto lot 1, 08.11.2026).
 import { draftIsMine, withOwner } from "@/utils/draftOwner";
+//// Neoffice — an appointment done in several times is named by any of its steps (heldTicketOf)
+import { stepsOfTheAppointment } from "@/utils/appointments";
 import { useSerialNumberStore } from "@/stores/serialNumber";
 import { defineStore } from "pinia";
 import { ref } from "vue";
@@ -59,7 +61,9 @@ export const usePOSDraftsStore = defineStore("posDrafts", () => {
 		//// its grandTotal, seventh there, comes last here.
 		restaurantTable = null,
 		kdsStatus = null,
-		grandTotal = null
+		grandTotal = null,
+		//// Neoffice — the appointment of a salon the cart was taken from (cartStore.appointment), null for any other sale (28.12.2026)
+		appointment = null
 	) {
 		if (invoiceItems.length === 0) {
 			showWarning(__("Cannot save an empty cart as draft"));
@@ -76,6 +80,9 @@ export const usePOSDraftsStore = defineStore("posDrafts", () => {
 				//// draft puts the ticket back on its table (458d81a9, 2026-03-20).
 				restaurant_table: restaurantTable,
 				kds_status: kdsStatus,
+				//// Neoffice — whose appointment this ticket collects: held without it, the ticket came back as an ordinary sale, its payment made a second invoice and the appointment,
+				//// still « Unpaid », could be collected again (28.12.2026). composables/useAppointment.takeBack reads it when the ticket is opened again.
+				appointment,
 				// Scoped coupons live on the lines; the coupon must travel with them.
 				//// Neoffice — and so must one on the whole cart, coupon or gift card: upstream kept the line coupons only, so a
 				//// held ticket came back without it (maintenance#3236, #4038).
@@ -123,6 +130,23 @@ export const usePOSDraftsStore = defineStore("posDrafts", () => {
 		}
 	}
 
+	//// Neoffice — « Resume » on an appointment whose ticket is on hold opens that ticket, with what the cashier had added to it (28.12.2026)
+	/**
+	 * The user's held ticket that collects this appointment, or null.
+	 * @param {object} row - a row of the agenda: any step of the appointment, or the sale prepared for it, names it
+	 */
+	async function heldTicketOf(row) {
+		await loadDrafts();
+		const bookings = [row?.booking, ...stepsOfTheAppointment(row).map((step) => step?.booking)].filter(Boolean);
+		return (
+			drafts.value.find(
+				({ appointment }) =>
+					appointment &&
+					(bookings.includes(appointment.booking) || (Boolean(row?.invoice) && appointment.invoice === row.invoice)),
+			) || null
+		);
+	}
+
 	// Return a parked draft's serials to the offline cache
 	function returnDraftSerials(draft) {
 		for (const item of draft?.items || []) {
@@ -159,6 +183,7 @@ export const usePOSDraftsStore = defineStore("posDrafts", () => {
 		loadDrafts,
 		saveDraftInvoice,
 		loadDraft,
+		heldTicketOf, //// Neoffice — see above
 		deleteDraft: deleteDraftById,
 		returnDraftSerials,
 	};

@@ -95,6 +95,36 @@ export function announcedPriceOfStep(step, appointment) {
 	return null
 }
 
+/** The lines of the sale the site prepared, as one text: a ticket on hold keeps it, and says when they have changed since (`takeBack`). */
+const preparedAs = (draft) =>
+	JSON.stringify((draft.items || []).map((line) => [line.item_code, Number(line.qty) || 0, Number(line.rate) || 0]))
+
+/**
+ * What the cart is told of the appointment it collects: the payment submits the sale the site prepared (useInvoice.shopCartInvoice), never one of the
+ * till's own, and what the customer already paid is an amount acquired, like a phone's paid cart.
+ * @param {object} draft - the site's answer (take_appointment)
+ * @param {object} shown - the appointment as the agenda, or the ticket on hold, showed it
+ */
+function saleOfTheAppointment(draft, shown) {
+	return {
+		shopCartInvoice: draft.invoice,
+		guestPaidAmount: Number(draft.paid_amount) || 0,
+		appointment: {
+			booking: draft.booking,
+			invoice: draft.invoice,
+			// The name the agenda showed first: a booking made at the counter may be on the walk-in customer, whose name says nothing
+			customer_name: shown.customer_name || draft.customer_name || null,
+			starts_at: draft.starts_at || shown.starts_at || null,
+			ends_at: draft.ends_at || shown.ends_at || null,
+			paid_amount: Number(draft.paid_amount) || 0,
+			payments: draft.payments || [],
+			// What the customer chose to pay with online: the page applies it once the cart is there (POSSale.payAsChosenOnline)
+			pay_with: draft.pay_with || null,
+			prepared_as: preparedAs(draft),
+		},
+	}
+}
+
 export function useAppointment() {
 	const { showSuccess, showWarning, showError } = useToast()
 	//// Neoffice — the reason the site gave to the last question that asked for it (`reason`), for the window that is open to say it where the cashier is looking, instead of a toast that goes (the audit of 18.11, voie 4).
@@ -219,24 +249,7 @@ export function useAppointment() {
 			draft.items.filter((line) => !line.is_free_item),
 			draft.customer,
 		)
-		// The sale submits the appointment's draft (useInvoice.shopCartInvoice): never the till's local drafts
-		cartStore.$patch({
-			shopCartInvoice: draft.invoice,
-			// What the customer already paid is an amount acquired: the cart shows it and the payment takes it off, like a phone's paid cart
-			guestPaidAmount: Number(draft.paid_amount) || 0,
-			appointment: {
-				booking: draft.booking,
-				invoice: draft.invoice,
-				// The name the agenda showed first: a booking made at the counter may be on the walk-in customer, whose name says nothing
-				customer_name: appointment.customer_name || draft.customer_name || null,
-				starts_at: draft.starts_at || appointment.starts_at || null,
-				ends_at: draft.ends_at || appointment.ends_at || null,
-				paid_amount: Number(draft.paid_amount) || 0,
-				payments: draft.payments || [],
-				// What the customer chose to pay with online: the page applies it once the cart is there (POSSale.payAsChosenOnline)
-				pay_with: draft.pay_with || null,
-			},
-		})
+		cartStore.$patch(saleOfTheAppointment(draft, appointment))
 		if (draft.customer) await cartStore.setCustomer(customerOfTheOrder(draft))
 		showSuccess(
 			__("Appointment of {0} taken over.", [
@@ -244,6 +257,29 @@ export function useAppointment() {
 			]),
 		)
 		return true
+	}
+
+	/**
+	 * A ticket held with an appointment in its cart is opened again: what the cart must hold for its payment to collect THAT appointment.
+	 * The site is asked again, since the appointment may have been collected or cancelled while the ticket waited; without the network the ticket goes on as it was held.
+	 * @param {object} held - the appointment the ticket kept (posDrafts.saveDraftInvoice)
+	 * @returns {Promise<object|null>} what to patch the cart with, or null when the site refuses: its reason is said, and the ticket stays on hold
+	 */
+	async function takeBack(held) {
+		if (offlineState.isOffline) {
+			return { shopCartInvoice: held.invoice || null, guestPaidAmount: Number(held.paid_amount) || 0, appointment: { ...held } }
+		}
+		refusal.value = ""
+		const day = held.starts_at?.slice(0, 10)
+		const draft = await ask("take_appointment", { booking: held.booking, ...(day ? { date: day } : {}) }, { quiet: true, remember: true })
+		if (!draft?.invoice) {
+			showError(`${__("The appointment of this held ticket cannot be collected:")} ${refusal.value || __("The till did not get an answer in time.")}`)
+			return null
+		}
+		if (held.prepared_as && held.prepared_as !== preparedAs(draft)) {
+			showWarning(__("This appointment was changed while its ticket was on hold. To collect it as it is now, delete this held ticket, then take the appointment in the agenda."))
+		}
+		return saleOfTheAppointment(draft, held)
 	}
 
 	/** The cart of an appointment made from what the till kept of the agenda, for a till with no network: there is no draft to pay, there is a sale to make. */
@@ -505,6 +541,7 @@ export function useAppointment() {
 		loadDay,
 		loadWeek,
 		takeAppointment,
+		takeBack,
 		checkMove,
 		move,
 		claim,

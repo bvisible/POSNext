@@ -36482,3 +36482,11 @@ msgid ""
 msgstr ""
 "Ligne {0} : l'article {1} est réduit de {2} à {3} ({4} %), au-delà de la "
 "remise maximale autorisée de {5} %."
+
+#: POS/src/composables/useAppointment.js
+msgid "The appointment of this held ticket cannot be collected:"
+msgstr "Le rendez-vous de ce ticket en attente ne peut pas être encaissé :"
+
+#: POS/src/composables/useAppointment.js
+msgid "This appointment was changed while its ticket was on hold. To collect it as it is now, delete this held ticket, then take the appointment in the agenda."
+msgstr "Ce rendez-vous a été modifié pendant que son ticket était en attente. Pour l'encaisser tel qu'il est maintenant, supprimez ce ticket en attente, puis reprenez le rendez-vous dans l'agenda."
