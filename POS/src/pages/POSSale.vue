@@ -2531,6 +2531,9 @@ import NewAppointmentDialog from "@/components/sale/NewAppointmentDialog.vue";
 //// Neoffice — dialog for the "Repeat this appointment" gesture at the till (c729537 "feat(appointments): « Repeat this appointment » at the till").
 import RepeatAppointmentDialog from "@/components/sale/RepeatAppointmentDialog.vue";
 import { useAppointment } from "@/composables/useAppointment";
+//// Neoffice — a phone's cart keeps its link on a held ticket, and a sale collected at another till is not collected here (28.12.2026)
+import { OPEN_HELD_TICKET, phoneCartToHold, useShopCart } from "@/composables/useShopCart";
+import { alreadyCollected, isAlreadyCollectedError, useSaleToCollect } from "@/composables/useSaleToCollect";
 //// Neoffice — the door of an appointment (`/pos?appointment=`, voie 4, 19.11.2026; added file).
 import { useAppointmentDoor } from "@/composables/useAppointmentDoor";
 //// Neoffice — the way back to the agenda once an appointment is paid, and the agenda the till is left for (23.12.2026)
@@ -2760,7 +2763,7 @@ import { sayChangeGiven, totalsInCurrency } from "@/utils/currencyTender";
 //// the cart to render before reaching into it — auto-opening the price numpad on a
 //// zero-price item (5dddc528, 2026-01-14) and the modifiers dialog on a dish just added
 //// (4df0caf1, 2026-03-21).
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, provide, ref, watch } from "vue";
 import { useToast } from "@/composables/useToast";
 //// Neoffice — a dish has a colour, an article has a barcode: the card and the cart show
 //// a colour tile when there is no photo, and this decides black or white text on it
@@ -5365,6 +5368,7 @@ const { checkTheBill } = useBillCheck({
 	say: showWarning,
 });
 let openingThePayment = false;
+const saleToCollect = useSaleToCollect(); //// Neoffice — see openThePaymentWindow
 
 //// Neoffice — the table in front of the waiter follows what the guests and the other tills do of its order, what was said while this till's connection was down included
 //// (composables/useOpenTableFollowsTheRoom.js; was written in onMounted, and a page that left went on listening, 25.12.2026)
@@ -5400,6 +5404,13 @@ async function openThePaymentWindow() {
 		if (bill === "gone") return;
 		// The ticks were on the lines as they were: a part is chosen again on the lines as they are
 		if (bill === "changed" && selectionStore.active) return;
+		//// Neoffice — nor is money asked for an appointment, or a phone's cart, that another till has collected since (composables/useSaleToCollect, 28.12.2026)
+		const { why, paidSince } = await saleToCollect.check();
+		if (why) {
+			const said = alreadyCollected(cartStore, why);
+			return uiStore.showError(said.title, said.message);
+		}
+		if (paidSince) return showWarning(__("The customer has just paid on the phone. Check the cart, then collect what is left."));
 	} finally {
 		openingThePayment = false;
 	}
@@ -5697,6 +5708,9 @@ async function processPayment(paymentData, replaceTheCorrectedSale) {
 				//// Neoffice — the appointment of a salon this sale collects: when the queue replays it, the server tells the reservation, which replaces the appointment's draft (NeoSalon, lot G4)
 				appointment: cartStore.appointment?.booking || null,
 				appointment_date: cartStore.appointment?.starts_at?.slice(0, 10) || null,
+				//// Neoffice — the cart of a customer's phone it sells: the site books that sale, with what she paid on her phone. Unnamed, a second invoice was made, short of her money, and her own
+				//// cart stayed open, paid, to be sold again (28.12.2026)
+				...(cartStore.shopCart ? { pays_order: cartStore.shopCartInvoice } : {}),
 			};
 
 			// Save to the offline queue first so we can use the worker's
@@ -6138,6 +6152,10 @@ async function processPayment(paymentData, replaceTheCorrectedSale) {
 			errorContext.retryable = false;
 			await (isOrderClosedError(error) ? leaveTheOrderSettledElsewhere() : putTheTableBack());
 		}
+		//// Neoffice — collected at another till while its payment was open here (28.12.2026)
+		if (isAlreadyCollectedError(error)) {
+			Object.assign(errorContext, alreadyCollected(cartStore, errorContext.message), { technicalDetails: null, retryable: false });
+		}
 		//// Neoffice — the shop priced the sale otherwise than the till showed: the till prices the cart again (it would keep the old discount) and the dialog says so plainly
 		if (error?.exc_type === "ShopDiscountsChanged") {
 			errorContext.title = __("Discounts changed");
@@ -6394,6 +6412,10 @@ async function logoutWithCloseShift() {
 	uiStore.showCloseShiftDialog = true;
 }
 
+//// Neoffice — see useShopCart: a phone's cart taken over again opens its held ticket (28.12.2026)
+provide(OPEN_HELD_TICKET, (ticket) => handleLoadDraft(ticket));
+const shopCartGestures = useShopCart();
+
 async function handleSaveDraft() {
 	const savedDraft = await draftsStore.saveDraftInvoice(
 		cartStore.invoiceItems,
@@ -6406,7 +6428,8 @@ async function handleSaveDraft() {
 		null,
 		null,
 		cartStore.resumableGrandTotal(),
-		appointmentToHold() //// Neoffice — and the appointment it collects
+		appointmentToHold(), //// Neoffice — and the appointment it collects
+		phoneCartToHold(cartStore) //// Neoffice — or the cart of a customer's phone it sells
 	);
 	if (savedDraft) {
 		// The draft now holds the serials
@@ -6425,8 +6448,11 @@ async function handleLoadDraft(draft) {
 			return true;
 		}
 		//// Neoffice — the appointment of a held ticket is asked of the site before anything moves: refused (collected or cancelled meanwhile), the ticket stays on hold and the cart as it is
-		const sale = draft.appointment ? await appointmentGestures.takeBack(draft.appointment) : null;
-		if (draft.appointment && !sale) return false;
+		//// Neoffice — so is the cart of a customer's phone: she may have paid it since, or another till sold it
+		let sale = null;
+		if (draft.appointment) sale = await appointmentGestures.takeBack(draft.appointment);
+		else if (draft.phone_cart) sale = await shopCartGestures.takeBack(draft.phone_cart);
+		if ((draft.appointment || draft.phone_cart) && !sale) return false;
 
 		// If current cart has items, save it as draft before loading new one
 		if (!cartStore.isEmpty) {
@@ -6440,7 +6466,8 @@ async function handleLoadDraft(draft) {
 				null, //// Neoffice — see handleSaveDraft
 				null,
 				cartStore.resumableGrandTotal(),
-				appointmentToHold() //// Neoffice — see handleSaveDraft
+				appointmentToHold(), //// Neoffice — see handleSaveDraft
+				phoneCartToHold(cartStore)
 			);
 
 			if (!saved) {

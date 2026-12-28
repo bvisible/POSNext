@@ -56,6 +56,7 @@ const { usePOSCartStore } = await import("@/stores/posCart");
 const { usePOSDraftsStore } = await import("@/stores/posDrafts");
 const { useAppointmentsStore } = await import("@/stores/appointments");
 const { useAppointment } = await import("@/composables/useAppointment");
+const { phoneCartToHold, useShopCart } = await import("@/composables/useShopCart");
 const { heldLineTerms } = await import("@/utils/linePriceTerms");
 const { default: AppointmentBanner } = await import("@/components/sale/AppointmentBanner.vue");
 
@@ -96,6 +97,8 @@ function thePage() {
 		draftsStore: usePOSDraftsStore(),
 		appointmentsStore: useAppointmentsStore(),
 		appointmentGestures: useAppointment(),
+		shopCartGestures: useShopCart({ openHeldTicket: null }),
+		phoneCartToHold,
 		uiStore: { showDraftDialog: true },
 		showAppointments: { value: true },
 		handleTabSwitch: vi.fn(),

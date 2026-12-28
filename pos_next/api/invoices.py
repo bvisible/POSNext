@@ -21,7 +21,7 @@ from frappe import _
 from frappe.utils import cint, cstr, flt, get_datetime, nowdate, nowtime
 
 # //// Neoffice — the till's door to the shop's discounts (see the file)
-from pos_next import her_discount_or_the_houses, line_discount_limit, shop_discounts, total_in_currency
+from pos_next import collected_elsewhere, her_discount_or_the_houses, line_discount_limit, shop_discounts, total_in_currency
 
 # //// Neoffice — the price announced at booking is the most a line costs (see the file)
 from pos_next.announced_price import at_most
@@ -1761,6 +1761,14 @@ def give_up_order(data: str | dict):
 	return shared_orders.given_up(cart)
 
 
+# //// Neoffice — added (no upstream equivalent): asked by the till just before it takes the money of an appointment or of a phone's cart (pos_next/collected_elsewhere.py, 28.12.2026)
+@frappe.whitelist()
+def sale_to_collect(name: str, pos_profile: str) -> dict:
+	"""Where a sale prepared before its payment stands: still to collect, with what was paid on it, or collected since, and by whom."""
+	_require_till_document({"name": name, "pos_profile": pos_profile})
+	return collected_elsewhere.state_of(name)
+
+
 def _draft_summary(invoice_doc) -> dict:
 	return {
 		"name": invoice_doc.name,
@@ -1846,6 +1854,10 @@ def _save_draft(data: dict, with_its_booking=False):
 				data["name"] = reading.own_draft
 			elif pays_order:
 				data["name"] = shared_orders.still_open(pays_order)
+		# //// Neoffice — collected at another till since this one took it: said in words, never saved over (pos_next/collected_elsewhere.py, 28.12.2026). An order of a table has its own
+		# //// answer (shared_orders.join, below)
+		elif doctype == "Sales Invoice" and not (reused_draft or reading or data.get("restaurant_table")):
+			collected_elsewhere.refuse_what_is_collected(data["name"])
 
 		# //// Neoffice — our callers may still send `pricing_rules` as a list (the restaurant settlement, a sale queued offline before the upgrade): it is put in the text
 		# //// ERPNext stores before the check below. Upstream v3.0.0 deleted standardize_pricing_rules and refuses a list.
@@ -2665,7 +2677,13 @@ def _save_draft(data: dict, with_its_booking=False):
 				timer=timer,
 			)
 		# //// Neoffice — an order closed or changed at another device is an answer to the waiter, not an error of ours (24.12.2026)
-		if isinstance(exc, shared_orders.OrderNoLongerOpenError | shared_orders.OrderChangedError):
+		# //// Neoffice — nor is a sale a colleague has collected (28.12.2026)
+		if isinstance(
+			exc,
+			shared_orders.OrderNoLongerOpenError
+			| shared_orders.OrderChangedError
+			| collected_elsewhere.SaleAlreadyCollectedError,
+		):
 			raise
 		frappe.log_error(frappe.get_traceback(), "Update Invoice Error")
 		raise
@@ -3709,6 +3727,9 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 			if invoice_doc.docstatus == 2:
 				frappe.throw(_("Not permitted"))
 			if invoice_doc.docstatus == 1:
+				# //// Neoffice — another cashier's payment of the same sale was answered « booked » with the first one's, and her customer had paid twice (28.12.2026)
+				if not offline_id:
+					collected_elsewhere.refuse_what_a_colleague_collected(invoice_doc)
 				invoice_submitted = True
 				_complete_offline_sync(sync_record_name, invoice_doc.name)
 				return _the_sale_as_submitted(invoice_doc, offline_id, client_request_id)
@@ -4157,7 +4178,13 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 		if is_lock_error(exc):
 			log_lock_failure(exc, "submit_invoice", doc=locals().get("invoice_doc"), timer=timer)
 		# //// Neoffice — an order closed or changed at another device is an answer to the waiter, not an error of ours (24.12.2026)
-		if not isinstance(exc, shared_orders.OrderNoLongerOpenError | shared_orders.OrderChangedError):
+		# //// Neoffice — nor is a sale a colleague has collected (28.12.2026)
+		if not isinstance(
+			exc,
+			shared_orders.OrderNoLongerOpenError
+			| shared_orders.OrderChangedError
+			| collected_elsewhere.SaleAlreadyCollectedError,
+		):
 			frappe.log_error(frappe.get_traceback(), "Submit Invoice Error")
 		raise
 

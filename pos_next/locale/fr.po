@@ -37050,3 +37050,59 @@ msgstr "rien à compter : une touche"
 #: POS/src/components/SessionEndDrawer.vue
 msgid "another service begins"
 msgstr "un autre service commence"
+
+#: POS/src/pages/POSSale.vue
+msgid "The customer has just paid on the phone. Check the cart, then collect what is left."
+msgstr "Le client vient de payer sur son téléphone. Vérifiez le panier, puis encaissez le solde."
+
+#: POS/src/composables/useShopCart.js
+msgid "An article was added at the till. Take what is missing off the cart, then collect what is left."
+msgstr "Un article a été ajouté à la caisse. Retirez du panier ce qui manque, puis encaissez le solde."
+
+#: POS/src/components/shop/ShopCartControl.vue
+msgid "Back to the cart"
+msgstr "Retour au panier"
+
+#: POS/src/composables/useShopCart.js
+#, python-brace-format
+msgid "The cart {0} of this held ticket cannot be sold:"
+msgstr "Le panier {0} de ce ticket en attente ne peut pas être vendu :"
+
+#: pos_next/collected_elsewhere.py
+msgid "This sale no longer exists: it was cancelled or made again meanwhile."
+msgstr "Cette vente n'existe plus : elle a été annulée ou refaite entre-temps."
+
+#: pos_next/collected_elsewhere.py
+#, python-brace-format
+msgid "This sale was collected, then cancelled: invoice {0}."
+msgstr "Cette vente a été encaissée, puis annulée : facture {0}."
+
+#: pos_next/collected_elsewhere.py
+msgid "Sale already collected"
+msgstr "Vente déjà encaissée"
+
+#: pos_next/collected_elsewhere.py
+#, python-brace-format
+msgid "This sale was already collected by {0} ({1}): invoice {2}."
+msgstr "Cette vente a déjà été encaissée par {0} ({1}) : facture {2}."
+
+#: pos_next/collected_elsewhere.py
+#, python-brace-format
+msgid "This sale was already collected ({0}): invoice {1}."
+msgstr "Cette vente a déjà été encaissée ({0}) : facture {1}."
+
+#: POS/src/composables/useSaleToCollect.js
+msgid "Appointment already collected"
+msgstr "Rendez-vous déjà encaissé"
+
+#: POS/src/composables/useSaleToCollect.js
+msgid "Nothing was collected here."
+msgstr "Rien n'a été encaissé ici."
+
+#: POS/src/composables/useSaleToCollect.js
+msgid "Empty this cart. An article you added to it is sold on its own."
+msgstr "Videz ce panier. Un article que vous y avez ajouté est alors vendu séparément."
+
+#: POS/src/composables/useSaleToCollect.js
+msgid "This sale no longer exists."
+msgstr "Cette vente n'existe plus."

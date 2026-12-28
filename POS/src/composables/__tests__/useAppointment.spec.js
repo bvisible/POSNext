@@ -15,7 +15,10 @@ const toast = vi.hoisted(() => {
 const settings = vi.hoisted(() => ({
 	enableSalesPersons: true,
 	trackProductSalesByPerson: false,
-	shouldEnforceStockValidation: () => false,
+	blockBeyondTheStock: false,
+	shouldEnforceStockValidation() {
+		return this.blockBeyondTheStock
+	},
 }))
 const call = vi.hoisted(() => vi.fn())
 const network = vi.hoisted(() => ({ isOffline: false }))
@@ -208,6 +211,37 @@ describe("the till works an appointment", () => {
 			date: "2026-11-10",
 			booking: "BKG-1",
 		})
+	})
+
+	// 28.12.2026: « out of stock » for a second cut, a service the line did not say had no stock
+	it("lets a service be sold twice, and still counts the stock of an article", async () => {
+		settings.blockBeyondTheStock = true
+		const [cut, colour, care] = draft.items
+		const stocked = [{ ...cut, is_stock_item: 0 }, { ...colour, is_stock_item: 0 }, { ...care, is_stock_item: 1, actual_qty: 1 }]
+		call.mockImplementation(async (method, args) => {
+			if (method.endsWith("take_appointment")) return { message: { ...draft, items: stocked } }
+			if (method.endsWith("get_item_details")) return { message: { price_list_rate: DAY[args.item_code] } }
+			return { message: {} }
+		})
+		await useAppointment().takeAppointment(row)
+
+		for (const code of ["COUPE", "SOIN"]) {
+			const line = lines().find((item) => item.item_code === code)
+			await cart.updateItemQuantity(line.item_code, 2, line.uom, line)
+		}
+		expect(lines().map((item) => [item.item_code, item.quantity])).toEqual([
+			["COUPE", 2],
+			["COULEUR", 1],
+			["SOIN", 1],
+		])
+		settings.blockBeyondTheStock = false
+	})
+
+	it("knows without the network that a service of the agenda has no stock", async () => {
+		network.isOffline = true
+		cached.items = { COUPE: { item_code: "COUPE", item_name: "Coupe femme", rate: 70, price_list_rate: 70 } }
+		await useAppointment().takeAppointment({ ...row, steps: [{ ...row.steps[0], is_stock_item: 0 }] })
+		expect(lines().map((item) => [item.item_code, item.is_stock_item])).toEqual([["COUPE", 0]])
 	})
 
 	it("keeps what the customer chose to pay with online, for the page to apply, and nothing when she chose nothing", async () => {

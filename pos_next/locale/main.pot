@@ -35467,3 +35467,59 @@ msgstr ""
 #: POS/src/components/SessionEndDrawer.vue
 msgid "another service begins"
 msgstr ""
+
+#: POS/src/pages/POSSale.vue
+msgid "The customer has just paid on the phone. Check the cart, then collect what is left."
+msgstr ""
+
+#: POS/src/composables/useShopCart.js
+msgid "An article was added at the till. Take what is missing off the cart, then collect what is left."
+msgstr ""
+
+#: POS/src/components/shop/ShopCartControl.vue
+msgid "Back to the cart"
+msgstr ""
+
+#: POS/src/composables/useShopCart.js
+#, python-brace-format
+msgid "The cart {0} of this held ticket cannot be sold:"
+msgstr ""
+
+#: pos_next/collected_elsewhere.py
+msgid "This sale no longer exists: it was cancelled or made again meanwhile."
+msgstr ""
+
+#: pos_next/collected_elsewhere.py
+#, python-brace-format
+msgid "This sale was collected, then cancelled: invoice {0}."
+msgstr ""
+
+#: pos_next/collected_elsewhere.py
+msgid "Sale already collected"
+msgstr ""
+
+#: pos_next/collected_elsewhere.py
+#, python-brace-format
+msgid "This sale was already collected by {0} ({1}): invoice {2}."
+msgstr ""
+
+#: pos_next/collected_elsewhere.py
+#, python-brace-format
+msgid "This sale was already collected ({0}): invoice {1}."
+msgstr ""
+
+#: POS/src/composables/useSaleToCollect.js
+msgid "Appointment already collected"
+msgstr ""
+
+#: POS/src/composables/useSaleToCollect.js
+msgid "Nothing was collected here."
+msgstr ""
+
+#: POS/src/composables/useSaleToCollect.js
+msgid "Empty this cart. An article you added to it is sold on its own."
+msgstr ""
+
+#: POS/src/composables/useSaleToCollect.js
+msgid "This sale no longer exists."
+msgstr ""

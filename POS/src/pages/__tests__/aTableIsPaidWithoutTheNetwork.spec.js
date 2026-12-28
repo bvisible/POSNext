@@ -54,6 +54,7 @@ const { call } = await import("@/utils/apiWrapper")
 const { usePOSCartStore } = await import("@/stores/posCart")
 const { noteToReadAgain, useOpenTable } = await import("@/composables/useOpenTable")
 const { useOrdersToSend } = await import("@/composables/useOrdersToSend")
+const { useSaleToCollect } = await import("@/composables/useSaleToCollect")
 const { saleOf } = await import("@/utils/offline/saleOfAnOrder")
 const { keyOf } = await import("@/utils/offline/ordersToSend")
 const { toTellTheCook } = await import("@/utils/atTheKitchen")
@@ -704,7 +705,7 @@ describe("a sale of the queue", () => {
 			})
 
 			it("is not paid: the window of the payment does not open, and she reads why", async () => {
-				Object.assign(till, { openingThePayment: false })
+				Object.assign(till, { openingThePayment: false, saleToCollect: useSaleToCollect() })
 				till.uiStore.showPaymentDialog = false
 				await run("openThePaymentWindow")
 
