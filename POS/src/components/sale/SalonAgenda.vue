@@ -340,7 +340,8 @@ const weekDays = computed(() =>
 		const label = broken ? d.date : when.toLocaleDateString(undefined, { weekday: "short", day: "numeric" })
 		//// Neoffice — a day the site says is closed has no free hour: the band says « Closed », as the banner of the day does (neoffice-maintenance#3161)
 		const free = d.closed ? __("Closed") : !d.working ? __("Nobody works") : d.free_minutes > 0 ? __("{0} free", [lengthOf(d.free_minutes)], "free time") : __("Full")
-		const tone = d.closed || !d.working ? "text-gray-400" : d.free_minutes > 0 ? "text-green-700 dark:text-green-300" : "text-red-700 dark:text-red-300"
+		//// Neoffice — « Closed » is a word to read, not a trace: in gray-400 it stood at 1.69 on white, for 4.5 asked of a text of 12 px (28.12.2026)
+		const tone = d.closed || !d.working ? "text-gray-600 dark:text-gray-300" : d.free_minutes > 0 ? "text-green-700 dark:text-green-300" : "text-red-700 dark:text-red-300"
 		//// Neoffice — the same day in the 46 px a phone gives it: its name, its number, and the free time without its word (24.12.2026)
 		const name = broken ? "" : when.toLocaleDateString(undefined, { weekday: "short" })
 		const number = broken ? d.date : when.getDate()
