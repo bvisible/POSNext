@@ -1249,7 +1249,7 @@
 				:discount-amount="cartStore.totalDiscount"
 				:target-doctype="cartStore.targetDoctype"
 				:is-submitting="cartStore.isSubmitting"
-				:applied-offer-count="cartStore.appliedOffers.length"
+				:applied-offer-count="offersThatCount(cartStore.appliedOffers, cartStore.invoiceItems).length"
 				@payment-completed="handlePaymentCompleted"
 				@update-additional-discount="handleAdditionalDiscountUpdate"
 				@show-offers="uiStore.showOffersDialog = true"
@@ -2557,6 +2557,8 @@ import { cardItemToCartItem, menuItemToCartItem, withKnownUnits } from "@/utils/
 //// Neoffice — « Commander la suite » / « Tout commander » release the courses a table holds back (service families, NeoResto lot 1).
 import { orderHeldLines } from "@/composables/useHeldCourses";
 import { heldLineTerms, storedRowTerms } from "@/utils/linePriceTerms";
+//// Neoffice — the payment window counts the offers that count, as the cart does (utils/offerOfTheLine.js)
+import { offersThatCount } from "@/utils/offerOfTheLine";
 import { lineBeyondTheLimit } from "@/utils/lineBeyondTheLimit"; //// Neoffice — the discount typed on a line and the limit of the till (27.12.2026)
 //// Neoffice — the cart line an item stands for, for the price dialog (NeoResto lot 1, task 22, fix round 2).
 import { cartLineOf } from "@/utils/cartRow";

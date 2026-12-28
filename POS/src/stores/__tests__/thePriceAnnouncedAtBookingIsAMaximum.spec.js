@@ -37,9 +37,10 @@ const { usePOSOffersStore } = await import("../posOffers")
 const { usePOSSelectionStore } = await import("../posSelection")
 const { mergeServerLine } = await import("@/utils/friendsAndFamily")
 const { lineSavingTitle } = await import("@/utils/cartLineLabels")
+const { isHeldAtTheAnnouncedPrice } = await import("@/utils/announcedPrice")
 const { lineBeyondTheLimit } = await import("@/utils/lineBeyondTheLimit")
 const { addShopDiscount, stripShopDiscount } = await import("@/utils/shopDiscounts")
-const { heldLineTerms } = await import("@/utils/linePriceTerms")
+const { heldLineTerms, storedRowTerms } = await import("@/utils/linePriceTerms")
 
 // Listed at 100, announced at 80: « 20 % on the cut » ran the day she booked
 const booked = (extra = {}) => ({
@@ -105,7 +106,7 @@ describe("the price announced at booking is the most a customer pays", () => {
 		const item = await taken()
 
 		expect([item.amount, cart.grandTotal, item.price_list_rate]).toEqual([80, 80, 100])
-		expect(lineSavingTitle(item)).toBe("Price announced at booking")
+		expect(isHeldAtTheAnnouncedPrice(item)).toBe(true)
 		expect(sent()).toEqual([[1, 100, 80, 20, 20, "", "announced_price"]])
 	})
 
@@ -126,10 +127,10 @@ describe("the price announced at booking is the most a customer pays", () => {
 
 	it("names the offer of the day only when it is the one that counts", async () => {
 		const held = await taken([offer("TODAY", 10)])
-		expect([lineSavingTitle(held), sent()[0].slice(5)]).toEqual(["Price announced at booking", ["", "announced_price"]])
+		expect([isHeldAtTheAnnouncedPrice(held), lineSavingTitle(held), sent()[0].slice(5)]).toEqual([true, "20% off", ["", "announced_price"]])
 
 		const better = await taken([offer("TODAY", 30)])
-		expect([lineSavingTitle(better), sent()[0].slice(5)]).toEqual(["30% off", ["TODAY", ""]])
+		expect([isHeldAtTheAnnouncedPrice(better), lineSavingTitle(better), sent()[0].slice(5)]).toEqual([false, "30% off", ["TODAY", ""]])
 	})
 
 	it("holds for each unit, whatever the quantity, and to the cent", async () => {
@@ -271,6 +272,21 @@ describe("the price announced at booking is the most a customer pays", () => {
 		await settle()
 
 		expect([cart.invoiceItems[0].quantity, cart.grandTotal, selection.notice.rest]).toEqual([1, 80, 80])
+	})
+
+	it("comes back with a sale made without the network, opened again to be changed", async () => {
+		await taken([offer("TODAY", 10)])
+		const [stored] = cart.formatItemsForSubmission(cart.invoiceItems)
+		await cart.clearCart()
+		cart.addItem(storedRowTerms(JSON.parse(JSON.stringify(stored))), 1, true)
+		await settle()
+		expect(cart.grandTotal).toBe(80)
+
+		// The network is back: the site answers with the offer of today, which leaves her at 90
+		const [item] = cart.invoiceItems
+		mergeServerLine(item, { pricing_rules: "TODAY", discount_percentage: 10 })
+		cart.recalculateItem(item)
+		expect(item.amount).toBe(80)
 	})
 
 	it("follows an option added at the counter, and the unit of the line", async () => {

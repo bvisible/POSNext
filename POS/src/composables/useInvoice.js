@@ -22,7 +22,7 @@ import { shopLineFields, shopSaleFields } from "@/utils/shopDiscounts";
 //// Neoffice — an offer at a fixed price, taken without the network (utils/fixedOfferPrice.js)
 import { followTheAmountOff, followTheFixedPrice, isAtAFixedPrice } from "@/utils/fixedOfferPrice";
 //// Neoffice — the price announced at booking is the most the customer pays (utils/announcedPrice.js)
-import { ANNOUNCED_PRICE, holdAtTheAnnouncedPrice, isHeldAtTheAnnouncedPrice, letGoOfTheAnnouncedPrice } from "@/utils/announcedPrice";
+import { ANNOUNCED_PRICE, holdAtTheAnnouncedPrice, isHeldAtTheAnnouncedPrice, letGoOfTheAnnouncedPrice, mostItMayCost } from "@/utils/announcedPrice";
 import { fnfLockedDiscountAmount } from "@/utils/friendsAndFamily";
 import { preCouponLineDiscount } from "@/utils/couponLines";
 import { requestedDiscountAmount } from "@/utils/manualDiscount";
@@ -1374,6 +1374,8 @@ export function useInvoice() {
 			pricing_rules: stringifyPricingRules(item.pricing_rules),
 			//// Neoffice — held at the price announced at booking: that price is what gave the discount, not the offer of today that left the line dearer (it is not used up either)
 			...(isHeldAtTheAnnouncedPrice(item) ? { pricing_rules: "", discount_source: ANNOUNCED_PRICE } : {}),
+			//// Neoffice — and the line still says the most it may cost: a sale made without the network can be opened again and changed
+			...(mostItMayCost(item) === null ? {} : { announced_price: mostItMayCost(item) }),
 			// Manual rate edit tracking for audit logging
 			is_rate_manually_edited: item.is_rate_manually_edited || 0,
 			original_rate: item.original_rate || null,

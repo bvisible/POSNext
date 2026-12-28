@@ -250,6 +250,14 @@
 									</svg>
 									{{ __("Applied") }}
 								</div>
+								<!-- //// Neoffice — the sale earns this offer, and the customer pays less than it leaves: the price she was told when she booked (utils/offerOfTheLine.js, 28.12.2026) -->
+								<div
+									v-else-if="leavesItDearer(offer)"
+									data-test="offer-dearer-than-announced"
+									class="w-full py-2 px-4 rounded-lg font-semibold text-sm bg-gray-50 text-gray-700 border border-gray-200 text-center"
+								>
+									{{ __("Price announced at booking") }}
+								</div>
 								<div
 									v-else
 									class="w-full py-2 px-4 rounded-lg font-semibold text-sm bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center gap-2"
@@ -294,6 +302,8 @@ import {
 	formatCurrency as formatCurrencyUtil,
 } from "@/utils/currency";
 import { offerBenefit, offerProgress, offerTypeLabel } from "@/utils/offerProgress";
+//// Neoffice — see leavesItDearer
+import { offersThatCount } from "@/utils/offerOfTheLine";
 import { Button, Dialog } from "frappe-ui";
 import { computed, ref, watch } from "vue";
 
@@ -330,9 +340,13 @@ const props = defineProps({
 const emit = defineEmits(["update:modelValue"]);
 
 const show = ref(props.modelValue);
+//// Neoffice — among those that count: one that leaves a line dearer than the price announced at booking is not « Applied » (leavesItDearer)
 const appliedOfferCodes = computed(() => {
-	return new Set((props.appliedOffers || []).map((entry) => entry?.code).filter(Boolean));
+	return new Set(offersThatCount(props.appliedOffers, props.items).map((entry) => entry?.code).filter(Boolean));
 });
+//// Neoffice — added function: whether the cart earns this offer but sells dearer lines at the price announced at booking
+const leavesItDearer = (offer) =>
+	(props.appliedOffers || []).some((entry) => entry?.code === offer?.name) && !appliedOfferCodes.value.has(offer?.name);
 
 // Use ALL eligible offers from store (includes both auto and manual offers),
 // then near-miss offers the cart is on its way to

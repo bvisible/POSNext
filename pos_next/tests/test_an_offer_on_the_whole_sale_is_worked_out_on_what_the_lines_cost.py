@@ -81,10 +81,20 @@ class TestAnOfferOnTheWholeSaleIsWorkedOutOnWhatTheLinesCost(_OffersBase):
 		typed_then_less = {"rate": 60, "price_list_rate": 80, **by_hand}
 		self.assertEqual(self.off(a, {**b, **typed_then_less}, rules=[sale]), 9.5)
 
+	def off_told(self, told, rules):
+		"""What the whole sale takes off, once ITEM_B was announced at `told`."""
+		return self.off(_line(self.ctx, ITEM_A), {**_line(self.ctx, ITEM_B), "announced_price": told}, rules=rules)
+
 	def test_a_line_costs_no_more_than_what_was_announced_at_booking(self):
 		"""The till holds a line there (POS/src/utils/announcedPrice.js, 28.12.2026) and says it: 10 % of 65.00 told for ITEM_B, not of the 80.00 it costs today."""
-		sale, seven = self.sale(), _percent_off("_PNXT_TEST Seven B", ITEM_B, 7)
-		fixed = _make_rule(
+		sale = self.sale()
+		self.assertEqual([self.off_told(told, [sale]) for told in (65, 0, None)], [11.5, 5, 13])
+		seven = _percent_off("_PNXT_TEST Seven B", ITEM_B, 7)  # 74.40 today: dearer than 65.00, cheaper than 78.00
+		self.assertEqual([self.off_told(told, [seven, sale]) for told in (65, 78)], [11.5, 12.44])
+
+	def test_nor_more_than_that_beside_an_offer_at_a_fixed_price(self):
+		sale = self.sale()
+		at_75 = _make_rule(
 			"_PNXT_TEST At 75",
 			apply_on="Item Code",
 			items=[{"item_code": ITEM_B}],
@@ -92,17 +102,7 @@ class TestAnOfferOnTheWholeSaleIsWorkedOutOnWhatTheLinesCost(_OffersBase):
 			price_or_product_discount="Price",
 			rate=75,
 		)
-		a, b = _line(self.ctx, ITEM_A), _line(self.ctx, ITEM_B)
-		for told, rules, given in (
-			(65, [sale], 11.5),
-			(65, [seven, sale], 11.5),  # 74.40 today
-			(65, [fixed, sale], 11.5),
-			(78, [seven, sale], 12.44),  # today's is the better one
-			(0, [sale], 5),
-			(None, [sale], 13),
-		):
-			with self.subTest(told=told, rules=rules):
-				self.assertEqual(self.off(a, {**b, "announced_price": told}, rules=rules), given)
+		self.assertEqual([self.off_told(told, [at_75, sale]) for told in (65, 78)], [11.5, 12.5])
 
 	def test_a_line_that_an_offer_gives_counts_for_nothing(self):
 		"""ERPNext filled the rate of 0.00 in from the list price again: « 10 % off the whole sale » was 13.00, on 80.00 nobody pays."""

@@ -3,7 +3,7 @@
 // //// ERPNext decides it (its hook `choose_pricing_rules`, the theme's equal_offers.py); without the network the cart applies the offers itself, first come first served, and has to make the
 // //// same choice.
 
-import { discountBeforeTheAnnouncedPrice } from "@/utils/announcedPrice"
+import { discountBeforeTheAnnouncedPrice, isHeldAtTheAnnouncedPrice } from "@/utils/announcedPrice"
 import { fixedPriceOf, lessTheAmount } from "@/utils/fixedOfferPrice"
 import { getProductStrategyForOffer, getStrategyForOffer } from "@/utils/offerStrategies"
 
@@ -134,4 +134,19 @@ export function isCheaperWithTheHouses(offers, sale, item) {
 	const costs = (some) => Math.min(costWith({}, item), costWith(theOneThatCounts(some, item, () => false) || {}, item))
 	const house = costs(compared.filter((offer) => !offer.customer))
 	return house * (1 - number(sale.discount_percentage) / 100) < costs(hers)
+}
+
+/** The rules a line of the cart names, whichever way it holds them. */
+const rulesOf = (item) => [].concat(item.pricing_rules || []).flatMap((rules) => String(rules).split(","))
+
+/**
+ * The offers of a cart that count for something, among those it earns: one that only lowers the price of lines sold at the price announced at booking leaves them dearer, and takes nothing off
+ * the sale. It stays with the cart, which weighs it again at each change.
+ */
+export function offersThatCount(applied, items) {
+	return (applied || []).filter((entry) => {
+		if (!entry.offer || !lowersThePrice(entry.offer)) return true
+		const covered = (items || []).filter((item) => rulesOf(item).some((rule) => rule === entry.code || (entry.rules || []).includes(rule)))
+		return !covered.length || covered.some((item) => !isHeldAtTheAnnouncedPrice(item))
+	})
 }
