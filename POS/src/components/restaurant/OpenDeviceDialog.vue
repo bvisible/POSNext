@@ -143,8 +143,10 @@ let countdown = null
 let refresher = null
 // The lists asked for and not answered yet: the next look waits for them
 let looking = false
-// Whether this window made a code since it opened (retired when it closes)
-let madeOne = false
+// The one whose code is asked for and not answered yet
+let making = null
+// The codes this window made since it opened, by the name the site gives each: retired when it closes
+let made = []
 // What the lists said of the one waited for when his code was made: when he was last paired, or last used a code
 let before = null
 
@@ -218,7 +220,7 @@ const devices = computed(() => [
 		label: person.full_name,
 		openOn: openOn(person.sessions),
 		details: [lastSeen(person.last_seen)],
-		question: __("Sign {0} out of every phone and tablet? A new code, or the password, opens the till again.", [person.full_name]),
+		question: __("Sign {0} out everywhere, computers included? A new code, or the password, opens the till again.", [person.full_name]),
 	})),
 ])
 
@@ -269,6 +271,9 @@ const draw = (address) => QRCode.toString(address, { type: "svg", margin: 1, err
 
 /** The code of the one chosen: a new one each time, but for the till's address, which is no secret. */
 async function choose(choice) {
+	// Pressed twice: his code is on its way, and a second one would put it out
+	if (making === choice.key) return
+	making = choice.key
 	stopCountdown()
 	chosen.value = choice
 	nextTick(() => card.value?.scrollIntoView?.({ block: "nearest" }))
@@ -276,18 +281,19 @@ async function choose(choice) {
 	opened.value = copied.value = false
 	before = choice.link ? null : lastOpening(choice)
 	try {
-		let made = { url: choice.link }
+		let fresh = { url: choice.link }
 		if (!choice.link) {
-			madeOne = true
-			made = choice.user
+			fresh = choice.user
 				? await call(`${API}.create_staff_code`, { user: choice.user, ...ofTheRestaurant() })
 				: await call(`${API}.create_pairing_code`, { screen: choice.screen, station: choice.station, ...ofTheRestaurant() })
+			made.push(fresh.code)
+			if (!show.value) retireTheCodes()
 		}
-		const svg = await draw(made.url)
+		const svg = await draw(fresh.url)
 		// Another one was chosen meanwhile, or the window was closed
 		if (chosen.value !== choice) return
 		now.value = Date.now()
-		code.value = { svg, until: made.expires_in ? now.value + made.expires_in * 1000 : null }
+		code.value = { svg, until: fresh.expires_in ? now.value + fresh.expires_in * 1000 : null }
 		if (!code.value.until) return
 		countdown = setInterval(() => {
 			now.value = Date.now()
@@ -298,7 +304,8 @@ async function choose(choice) {
 		if (chosen.value === choice) chosen.value = null
 		// Why a person gets none is the site's to say
 		showError((choice.user && reasonOf(error)) || __("Could not create a code."))
-		return
+	} finally {
+		if (making === choice.key) making = null
 	}
 }
 
@@ -355,13 +362,14 @@ async function disconnect(device) {
 
 /**
  * The codes this window made and nobody used stop opening anything once it closes: a QR code photographed or left
- * on a screen must not open a device later. The site retires its maker's unused codes of the restaurant.
+ * on a screen must not open a device later. Its own only: another till may be signed in with the same account, and show one.
  */
 function retireTheCodes() {
 	stopCountdown()
-	if (!madeOne) return
-	madeOne = false
-	call(`${API}.retire_pairing_codes`, ofTheRestaurant()).catch((error) => {
+	if (!made.length) return
+	const codes = made
+	made = []
+	call(`${API}.retire_pairing_codes`, { codes, ...ofTheRestaurant() }).catch((error) => {
 		console.error("Failed to retire the codes:", error)
 	})
 }
@@ -370,7 +378,7 @@ watch(show, (open) => {
 	if (open) return startRefreshing()
 	stopRefreshing()
 	retireTheCodes()
-	chosen.value = code.value = null
+	chosen.value = code.value = making = null
 	opened.value = false
 })
 

@@ -76,12 +76,12 @@ let opened = []
 function answer(method, params) {
 	if (method === "pos_next.api.restaurant.get_preparation_stations") return stations
 	if (method === `${API}.get_staff`) return staff.map((one) => ({ ...one }))
-	if (method === `${API}.create_staff_code`) return { url: URL_OF_THE_CODE, expires_in: 300, user: params.user }
+	if (method === `${API}.create_staff_code`) return { url: URL_OF_THE_CODE, expires_in: 300, user: params.user, code: `code-${params.user}` }
 	if (method === `${API}.disconnect_staff`) return { ended_sessions: 2 }
 	// A real answer is a new list every time
 	if (method === `${API}.get_devices`) return tablets.map((tablet) => ({ ...tablet }))
 	if (method === `${API}.create_pairing_code`) {
-		return { url: URL_OF_THE_CODE, expires_in: 300, screen: params.screen, station: params.station }
+		return { url: URL_OF_THE_CODE, expires_in: 300, screen: params.screen, station: params.station, code: `code-${params.screen}` }
 	}
 	if (method === `${API}.disconnect_device`) return { ended_sessions: 1 }
 	if (method === `${API}.retire_pairing_codes`) return { retired: true }
@@ -269,17 +269,19 @@ describe("opening a screen on a tablet", () => {
 		expect(wrapper.get("[data-test=open-on-dev-2]").text()).toBe("Open on no device")
 	})
 
-	it("retires the tokens it made, and nobody used, when it closes", async () => {
+	it("retires the tokens it made when it closes, and says which: another till may be signed in with the same account", async () => {
 		vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] })
 		const wrapper = open()
 		await flushPromises()
 		await wrapper.get("[data-test=screen-kitchen-st-grill]").trigger("click")
 		await flushPromises()
+		await wrapper.get(`[data-test='staff-${LEA}']`).trigger("click")
+		await flushPromises()
 		expect(asked(`${API}.retire_pairing_codes`)).toEqual([])
 
 		await wrapper.setProps({ modelValue: false })
 		await flushPromises()
-		expect(asked(`${API}.retire_pairing_codes`)).toEqual([{ restaurant: "The Bistro" }])
+		expect(asked(`${API}.retire_pairing_codes`)).toEqual([{ codes: ["code-Kitchen", `code-${LEA}`], restaurant: "The Bistro" }])
 
 		// Closed for good: nothing more to retire
 		wrapper.unmount()
@@ -468,6 +470,36 @@ describe("signing a waiter in on his phone (asked on 28.12.2026)", () => {
 		expect(wrapper.get("[data-test=pairing]").text()).not.toContain("Léa Rey")
 	})
 
+	it("pressed twice, asks for one code: a second one would put out the first, whichever answer came last", async () => {
+		const answers = []
+		call.mockImplementation((method, params) => (method === `${API}.create_staff_code` ? new Promise((resolve) => answers.push(resolve)) : Promise.resolve(answer(method, params))))
+		const wrapper = open()
+		await flushPromises()
+		await wrapper.get(lea).trigger("click")
+		await wrapper.get(lea).trigger("click")
+		expect(answers).toHaveLength(1)
+		answers[0]({ url: `${URL_OF_THE_CODE}-one`, expires_in: 300, user: LEA, code: "one" })
+		await flushPromises()
+		expect(wrapper.get("[data-test=pairing-qr]").html()).toContain(`data-url="${URL_OF_THE_CODE}-one"`)
+
+		// Once it is there, a press makes another
+		await wrapper.get(lea).trigger("click")
+		expect(answers).toHaveLength(2)
+	})
+
+	it("retires a code whose answer comes once the window is closed", async () => {
+		let answers
+		call.mockImplementation((method, params) => (method === `${API}.create_staff_code` ? new Promise((resolve) => (answers = resolve)) : Promise.resolve(answer(method, params))))
+		const wrapper = open()
+		await flushPromises()
+		await wrapper.get(lea).trigger("click")
+		await wrapper.setProps({ modelValue: false })
+		expect(asked(`${API}.retire_pairing_codes`)).toEqual([])
+		answers({ url: URL_OF_THE_CODE, expires_in: 300, user: LEA, code: "late" })
+		await flushPromises()
+		expect(asked(`${API}.retire_pairing_codes`)).toEqual([{ codes: ["late"], restaurant: "The Bistro" }])
+	})
+
 	it("notices that he has scanned it, and not that he serves on another tablet meanwhile", async () => {
 		vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] })
 		staff[1] = person(LEA, "Léa Rey", { sessions: 1, last_seen: "2026-10-30 21:00:00", code_used_at: "2026-10-29 18:00:00" })
@@ -511,7 +543,8 @@ describe("signing a waiter in on his phone (asked on 28.12.2026)", () => {
 
 		await wrapper.get(`[data-test='disconnect-${MARC}']`).trigger("click")
 		expect(asked(`${API}.disconnect_staff`)).toEqual([])
-		expect(wrapper.get(`[data-test='confirm-${MARC}']`).text()).toContain("Sign Marc Favre out of every phone and tablet?")
+		// The computer he works at in the office is signed out as well: the question says so
+		expect(wrapper.get(`[data-test='confirm-${MARC}']`).text()).toContain("Sign Marc Favre out everywhere, computers included?")
 		staff[2] = { ...staff[2], sessions: 0 }
 		await wrapper.get(`[data-test='disconnect-confirm-${MARC}']`).trigger("click")
 		await flushPromises()

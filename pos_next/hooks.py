@@ -705,6 +705,8 @@ ignore_links_on_delete = ["Restaurant Device", "Restaurant Device Pairing"]
 # ----------------
 # before_request = ["pos_next.utils.before_request"]
 # after_request = ["pos_next.utils.after_request"]
+# //// Neoffice — the till's page and its background script put back no session: answered late, they undid a sign-in (pos_next/session_cookies.py, 28.12.2026). Upstream hooks nothing.
+after_request = ["pos_next.session_cookies.leave_the_cookies_alone"]
 
 # Job Events
 # ----------

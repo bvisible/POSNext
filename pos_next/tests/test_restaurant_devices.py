@@ -1376,6 +1376,53 @@ class TestATabletSessionThroughTheRequestHandler(FrappeTestCase):
 			with self.subTest(path=path):
 				self.assertEqual(self.ask(self.tablet, path).status_code, 403)
 
+	# //// Neoffice — a phone that opened a code of the till was signed out at once when the browser had asked for the till's background script, or for its page, just before: that answer came last, and put the
+	# //// session of before back (28.12.2026). The page itself makes way for a sign-in (POS/src/utils/signInsGoAlone.js); these two the browser asks by itself.
+	def test_what_the_browser_asks_by_itself_leaves_the_cookie_of_the_session_alone(self):
+		ping, of_the_session = "/api/method/pos_next.api.ping", {"sid", "full_name", "system_user", "user_id", "user_image"}
+
+		def written(path, held):
+			"""What the answer writes, for a browser that holds these cookies."""
+			cookies = "; ".join(f"{name}={value}" for name, value in held.items())
+			answer = make_request(
+				target=get_test_client(use_cookies=False).get,
+				args=(path,),
+				kwargs={"headers": {"Cookie": cookies} if held else {}, "buffered": True},
+				site=frappe.local.site,
+			)
+			self.assertEqual(answer.status_code, 200, path)
+			return [tuple(line.split(";")[0].split("=", 1)) for line in answer.headers.getlist("Set-Cookie")]
+
+		def names(path, held):
+			"""Those of the session it touches: Frappe 16 writes the language as well. A session itself is never written in a report."""
+			return of_the_session.intersection(name for name, _ in written(path, held))
+
+		signed_in = dict(written(ping, {"sid": self.sids[self.portal]}))
+		visitor = dict(written(ping, {}))
+		ended = {**signed_in, "sid": frappe.generate_hash()}
+		self.assertEqual((of_the_session - set(signed_in), visitor["sid"]), (set(), "Guest"))
+		again_after = {"sid": signed_in["sid"]}  # only the cookie of the session outlives the browser
+		# The till's background script, and the page a code opens, where he signs in at once: on a phone whose session ended in the night, that page took his new one away
+		for path in ("/pos-sw.js", "/pos/pair", "/pos/pair/"):
+			for who, held in {"signed in": signed_in, "a visitor": visitor, "ended": ended, "nobody yet": {}, "started again": again_after}.items():
+				with self.subTest(path=path, who=who):
+					self.assertEqual(names(path, held), set())
+		for path in ("/pos", "/pos/kds"):
+			with self.subTest(path=path):
+				self.assertEqual(names(path, signed_in), set())
+				self.assertEqual(names(path, visitor), set())
+				# A session that has ended is still taken away: the page knows from its cookies whether somebody is signed in
+				self.assertIn(("sid", ""), written(path, ended))
+				# A browser started again is told who is signed in: the page reads it there
+				again = dict(written(path, again_after))
+				self.assertEqual(of_the_session - set(again), {"sid"})
+				self.assertEqual(again["user_id"], signed_in["user_id"])
+		# Whatever the till asks goes on keeping its session, and the rest of the site is as it was
+		for path in (ping, "/login"):
+			with self.subTest(path=path):
+				self.assertIn(("sid", "Guest"), written(path, visitor))
+		self.assertIn("sid", names(ping, signed_in))
+
 	def test_a_tablet_reads_the_csrf_token_of_its_own_session_and_nothing_more(self):
 		# //// Neoffice — its page, opened without a token, asks for it (POS/src/utils/csrf.js): refused, every call it
 		# //// made after was a 400 (neoffice-maintenance#310)

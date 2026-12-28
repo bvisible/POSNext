@@ -35272,7 +35272,7 @@ msgstr ""
 
 #: POS/src/components/restaurant/OpenDeviceDialog.vue
 #, python-brace-format
-msgid "Sign {0} out of every phone and tablet? A new code, or the password, opens the till again."
+msgid "Sign {0} out everywhere, computers included? A new code, or the password, opens the till again."
 msgstr ""
 
 #: POS/src/components/restaurant/OpenDeviceDialog.vue

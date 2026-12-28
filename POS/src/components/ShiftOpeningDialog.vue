@@ -291,29 +291,20 @@
 
 						<div v-if="existingShift" class="bg-gray-50 rounded-lg p-4 mb-6">
 							<div class="text-sm text-gray-600">
-								<TranslatedHTML
-									:tag="'p'"
-									:inner="
-										__('&lt;strong&gt;POS Profile:&lt;/strong&gt; {0}', [
-											existingShift.pos_profile?.name,
-										])
-									"
-								/>
-								<div class="h-2"></div>
-								<TranslatedHTML
-									:tag="'p'"
-									:inner="
-										__('&lt;strong&gt;Opened:&lt;/strong&gt; {0}', [
-											formatDateTime(
-												existingShift.pos_opening_shift?.period_start_date
-											),
-										])
-									"
-								/>
+								<!-- //// Neoffice — two plain phrases (28.12.2026). Upstream writes the markup inside them as entities, which Vue reads: what was looked up was never the -->
+								<!-- //// phrase of the catalogue, and « POS Profile: » and « Opened: » stayed in English. Drop this when upstream writes plain phrases -->
+								<p class="mb-2">
+									<strong>{{ __("Till") }}</strong> {{ existingShift.pos_profile?.name }}
+								</p>
+								<p>
+									<strong>{{ __("Session opened at") }}</strong>
+									{{ formatDateTime(existingShift.pos_opening_shift?.period_start_date) }}
+								</p>
 							</div>
 						</div>
 
-						<div class="flex gap-3 justify-center">
+						<!-- //// Neoffice — on two lines where the card is too narrow (on a phone of 360 px it cut both buttons), and the height of a finger as at the foot (28.12.2026) -->
+						<div class="flex flex-wrap gap-3 justify-center max-xl:[&>button]:h-11">
 							<Button variant="solid" theme="blue" @click="resumeShift">
 								{{ __("Resume Shift") }}
 							</Button>
@@ -433,7 +424,6 @@ import { useTheNetwork } from "@/composables/useTheNetwork";
 import LucideWifiOff from "~icons/lucide/wifi-off";
 import ShiftClosingDialog from "./ShiftClosingDialog.vue";
 import { useClosingRule } from "@/composables/useClosingRule"; //// Neoffice — see closeAndOpenNew
-import TranslatedHTML from "./common/TranslatedHTML.vue";
 
 const props = defineProps({
 	modelValue: Boolean,

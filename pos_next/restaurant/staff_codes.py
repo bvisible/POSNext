@@ -43,6 +43,8 @@ NOT_LISTED, DISABLED, MANAGER, NO_ROLE, SECOND_CODE, MORE_RIGHTS = (
 	"second_code",
 	"more_rights",
 )
+# Whose sessions the till neither tells nor ends, for whoever asks
+NONE_OF_THEIR_BUSINESS = frozenset({NOT_LISTED, MANAGER, MORE_RIGHTS})
 
 
 def tills_of(restaurant: str) -> list[str]:
@@ -159,10 +161,10 @@ def codes_used(restaurant: str) -> dict:
 def staff_of(restaurant: str, maker: str) -> list[dict]:
 	"""The people the restaurant's tills list: whether `maker` may make a code for each (else why not) and, for a waiter, on how many
 	devices he is signed in, when he was last seen, and when he last used a code: the till that shows him one waits for that. What a
-	manager has open is not told."""
+	manager has open is not told, nor what somebody with more rights than `maker` has."""
 	people = people_of(restaurant)
 	reasons = {user: why_not(user, maker, restaurant) for user in people}
-	seen = open_sessions([user for user in people if reasons[user] not in (MANAGER, NOT_LISTED)])
+	seen = open_sessions([user for user in people if reasons[user] not in NONE_OF_THEIR_BUSINESS])
 	used = codes_used(restaurant)
 	staff = []
 	for user in people:

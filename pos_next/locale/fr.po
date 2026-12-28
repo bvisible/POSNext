@@ -36860,8 +36860,8 @@ msgstr "Ouvert sur {0} appareils"
 
 #: POS/src/components/restaurant/OpenDeviceDialog.vue
 #, python-brace-format
-msgid "Sign {0} out of every phone and tablet? A new code, or the password, opens the till again."
-msgstr "Déconnecter {0} de tous les téléphones et tablettes ? Un nouveau code, ou le mot de passe, rouvre la caisse."
+msgid "Sign {0} out everywhere, computers included? A new code, or the password, opens the till again."
+msgstr "Déconnecter {0} de tous les téléphones, tablettes et ordinateurs ? Un nouveau code, ou le mot de passe, rouvre la caisse."
 
 #: POS/src/components/restaurant/OpenDeviceDialog.vue
 msgid "No waiter yet: add them to the till in the office, « Till settings »."
