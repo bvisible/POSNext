@@ -753,6 +753,11 @@ function loadShifts() {
 /* //// Neoffice — added block (28.12.2026). The Z of a session already closed is printed from here, on a pad too. The table is 860 px wide: on a tablet held upright and on a phone its
    //// buttons were out of sight at the right. There each session is a card: when and its state, who and what was sold, the gap, then its buttons, as high as a finger. */
 @media (max-width: 1023px) {
+	/* The dates, the quick ranges and the tools of the head */
+	.shift-history button,
+	.shift-history :deep(input) {
+		min-height: 2.5rem;
+	}
 	.shift-history .overflow-auto {
 		max-height: none;
 	}
