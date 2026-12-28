@@ -7,8 +7,9 @@
 				class="fixed inset-0 flex items-center justify-center p-4"
 				@click.self="show = false"
 			>
+				<!-- //// Neoffice — `shift-history` holds what a tablet held upright and a phone need (28.12.2026, the style at the foot of this file) -->
 				<div
-					class="w-full max-w-[95vw] max-h-[95vh] bg-white rounded-lg shadow-2xl flex flex-col overflow-hidden"
+					class="shift-history w-full max-w-[95vw] max-h-[95vh] bg-white rounded-lg shadow-2xl flex flex-col overflow-hidden"
 				>
 					<!-- Header -->
 					<div
@@ -22,7 +23,8 @@
 								<h2 class="text-xl font-bold text-gray-900">
 									{{ __("Shift History") }}
 								</h2>
-								<p class="text-sm text-gray-600 mt-0.5">
+								<!-- //// Neoffice — not on a phone, where it took three lines of the head (28.12.2026) -->
+								<p class="text-sm text-gray-600 mt-0.5 max-sm:hidden">
 									{{ __("Your opened and closed shifts") }}
 								</p>
 							</div>
@@ -35,7 +37,8 @@
 								:disabled="shifts.length === 0"
 								@click="exportToCSV"
 							>
-								{{ __("Export") }}
+								<!-- //// Neoffice — its picture alone on a phone, where the cross of the window was pushed out of the screen (28.12.2026) -->
+								<span class="max-sm:sr-only">{{ __("Export") }}</span>
 							</Button>
 							<Button
 								variant="ghost"
@@ -44,7 +47,8 @@
 								:loading="shiftsResource.loading"
 								@click="loadShifts"
 							>
-								{{ __("Refresh") }}
+								<!-- //// Neoffice — the same -->
+								<span class="max-sm:sr-only">{{ __("Refresh") }}</span>
 							</Button>
 							<button
 								type="button"
@@ -110,7 +114,8 @@
 						</div>
 
 						<!-- Summary: totals come from the server -->
-						<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+						<!-- //// Neoffice — the three side by side on a phone too: under each other they pushed the sessions out of sight (28.12.2026) -->
+						<div class="shift-totals grid grid-cols-3 gap-2 sm:gap-4">
 							<div
 								class="text-center p-4 bg-blue-50 rounded-lg border border-blue-100"
 							>
@@ -282,7 +287,9 @@
 											>
 												{{ formatCurrency(shift.sales_total) }}
 											</td>
+											<!-- //// Neoffice — its name is said beside it where the table has no head (28.12.2026) -->
 											<td
+												:data-label="__('Cash Difference')"
 												class="px-5 py-4 text-end whitespace-nowrap tabular-nums font-bold"
 												:class="getCashDiffColor(shift.difference)"
 											>
@@ -741,5 +748,85 @@ function loadShifts() {
 .fade-enter-from,
 .fade-leave-to {
 	opacity: 0;
+}
+
+/* //// Neoffice — added block (28.12.2026). The Z of a session already closed is printed from here, on a pad too. The table is 860 px wide: on a tablet held upright and on a phone its
+   //// buttons were out of sight at the right. There each session is a card: when and its state, who and what was sold, the gap, then its buttons, as high as a finger. */
+@media (max-width: 1023px) {
+	.shift-history .overflow-auto {
+		max-height: none;
+	}
+	.shift-history table {
+		display: block;
+		min-width: 0;
+	}
+	.shift-history thead {
+		display: none;
+	}
+	.shift-history tbody {
+		display: block;
+	}
+	.shift-history tr {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 0.25rem 0.75rem;
+		padding: 0.875rem 1rem;
+	}
+	.shift-history td {
+		padding: 0;
+	}
+	.shift-history td:nth-child(2) {
+		grid-area: 1 / 2;
+		text-align: end;
+	}
+	.shift-history td:nth-child(3) {
+		grid-area: 2 / 1;
+	}
+	.shift-history td:nth-child(4),
+	.shift-history td:nth-child(5) {
+		display: none;
+	}
+	.shift-history td:nth-child(6) {
+		grid-area: 2 / 2;
+	}
+	.shift-history td:nth-child(7),
+	.shift-history td:nth-child(8) {
+		grid-column: 1 / 3;
+	}
+	.shift-history td:nth-child(7) {
+		display: flex;
+		justify-content: space-between;
+	}
+	.shift-history td:nth-child(7)::before {
+		content: attr(data-label);
+		font-weight: 400;
+		color: #525252;
+	}
+	.shift-history td:nth-child(8) > div {
+		justify-content: stretch;
+		margin-top: 0.375rem;
+	}
+	.shift-history td:nth-child(8) button {
+		flex: 1;
+		justify-content: center;
+		height: 2.75rem;
+		font-size: 0.875rem;
+	}
+}
+@media (max-width: 639px) {
+	/* The paper first, across the width; what opens in the desk under it */
+	.shift-history td:nth-child(8) > div {
+		flex-wrap: wrap;
+	}
+	.shift-history td:nth-child(8) button:nth-child(3) {
+		order: -1;
+		flex: 1 0 100%;
+	}
+	.shift-totals > div {
+		padding: 0.625rem 0.25rem;
+	}
+	.shift-totals > div > div:last-child {
+		font-size: 0.9375rem;
+	}
 }
 </style>
