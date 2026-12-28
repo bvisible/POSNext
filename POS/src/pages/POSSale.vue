@@ -1212,6 +1212,12 @@
 					>
 						{{ __("Open Shift") }}
 					</Button>
+					<!-- //// Neoffice — the closing left by its cross is one tap away (28.12.2026) -->
+					<div v-if="sessionEnd.session.value" class="mt-3">
+						<button type="button" data-test="see-the-closing" class="min-h-[2.75rem] px-3 text-sm font-semibold text-gray-900 underline underline-offset-2" @click="sessionEnd.shown.value = true">
+							{{ __("See the closing again") }}
+						</button>
+					</div>
 				</div>
 			</div>
 
@@ -1263,14 +1269,21 @@
 			/>
 
 			<!-- Shift Opening Dialog -->
+			<!-- //// Neoffice — the page the till stays on once its session is closed, from here or from the main till (validated on 28.12.2026); the window below is opened from it, never by itself -->
+			<SessionEndDrawer @sign-out="signOutFromTheEnd" @open-session="openAfterTheEnd()" @reopen="openAfterTheEnd(sessionEnd.end.value.closing_shift)" />
 			<ShiftOpeningDialog
 				v-model="uiStore.showOpenShiftDialog"
+				:profile="afterTheEnd.profile"
+				:at-once="afterTheEnd.atOnce"
+				:reopen="afterTheEnd.reopen"
 				@shift-opened="handleShiftOpened"
 			/>
 
 			<!-- Shift Closing Dialog -->
+			<!-- //// Neoffice — `stays-on-the-end`: the page of the end of the session takes over once it is closed (28.12.2026) -->
 			<ShiftClosingDialog
 				v-model="uiStore.showCloseShiftDialog"
+				stays-on-the-end
 				:opening-shift="shiftStore.currentShift?.name"
 				@shift-closed="handleShiftClosed"
 			/>
@@ -2438,6 +2451,9 @@ let _posInitPromise = null;
 
 <script setup>
 import ShiftClosingDialog from "@/components/ShiftClosingDialog.vue";
+//// Neoffice — the page of a closed session (28.12.2026; added files)
+import SessionEndDrawer from "@/components/SessionEndDrawer.vue";
+import { SESSION_CLOSED, useSessionEnd } from "@/composables/useSessionEnd";
 import ShiftOpeningDialog from "@/components/ShiftOpeningDialog.vue";
 import ClearCacheOverlay from "@/components/common/ClearCacheOverlay.vue";
 import SessionLockScreen from "@/components/common/SessionLockScreen.vue";
@@ -3849,9 +3865,11 @@ onMounted(async () => {
 		const hasShift = await shiftStore.checkShift();
 
 		if (!hasShift) {
-			uiStore.showOpenShiftDialog = true;
+			//// Neoffice — a page read again after the closing comes back to it (28.12.2026)
+			if (!(await sessionEnd.restore())) uiStore.showOpenShiftDialog = true;
 			return;
 		}
+		sessionEnd.forget(); //// Neoffice — a session is open: the last one is behind
 
 		if (!shiftStore.currentProfile) return;
 		//// Neoffice — the cash rounding step may still be unknown here (utils/cashRounding.js).
@@ -4213,6 +4231,7 @@ onUnmounted(() => {
 // Handlers
 async function handleShiftOpened() {
 	uiStore.showOpenShiftDialog = false;
+	sessionEnd.forget(); //// Neoffice — the last session is behind (28.12.2026)
 	if (!shiftStore.currentProfile) return;
 
 	//// Neoffice — setters again, same production-build hazard as above (b44f194b,
@@ -4287,15 +4306,60 @@ async function leaveAClosedSession() {
 	const fate = await sessionFate(shiftStore.currentShift?.name, call);
 	if (fate === "open") return false;
 	uiStore.showPaymentDialog = false;
+	const left = shiftStore.currentShift?.name; //// Neoffice — read before the till forgets it
 	await shiftStore.checkShift();
-	showWarning(__("This session is closed. Open a new session to keep selling."));
+	//// Neoffice — the warning is for a session replaced by another one; a closed one has its page (below)
 	if (fate === "replaced") {
+		showWarning(__("This session is closed. Open a new session to keep selling."));
 		await handleShiftOpened();
 	} else {
 		disableDisplaySync();
-		uiStore.showOpenShiftDialog = true;
+		//// Neoffice — its end says who closed it, and the next session is one tap away (28.12.2026; the window of a new session opened here by itself, with a warning)
+		sessionEnd.show(left);
 	}
 	return true;
+}
+
+//// Neoffice — added block (28.12.2026). A pad whose session is closed from the main till says it at once: the server tells the screens of its person, and a screen that slept asks when it
+//// wakes. Nothing said it before the next payment. One's own closing is said by its own window.
+const sessionEnd = useSessionEnd();
+let askedAt = 0;
+async function lookAtTheSession() {
+	if (!shiftStore.currentShift?.name || offlineStore.isOffline || uiStore.showCloseShiftDialog) return;
+	askedAt = Date.now();
+	await leaveAClosedSession();
+}
+const onSessionClosed = (said) => said?.opening_shift === shiftStore.currentShift?.name && lookAtTheSession();
+const onScreenAwake = () => {
+	if (document.visibilityState === "visible" && Date.now() - askedAt > 30000) lookAtTheSession();
+};
+onMounted(() => {
+	window.frappe?.realtime?.on?.(SESSION_CLOSED, onSessionClosed);
+	document.addEventListener("visibilitychange", onScreenAwake);
+});
+onUnmounted(() => {
+	window.frappe?.realtime?.off?.(SESSION_CLOSED, onSessionClosed);
+	document.removeEventListener("visibilitychange", onScreenAwake);
+});
+// What the opening window is told when it is opened from the end of a session
+const afterTheEnd = ref({ profile: "", atOnce: false, reopen: "" });
+function openAfterTheEnd(reopen = "") {
+	const { pos_profile = "", without_float = false } = sessionEnd.end.value || {};
+	afterTheEnd.value = { profile: pos_profile, atOnce: Boolean(without_float) && !reopen, reopen };
+	sessionEnd.shown.value = false;
+	uiStore.showOpenShiftDialog = true;
+}
+watch(
+	() => uiStore.showOpenShiftDialog,
+	(open) => {
+		if (!open) afterTheEnd.value = { profile: "", atOnce: false, reopen: "" };
+	}
+);
+// Signing out erases the tickets held on this device: where there are some, or a sale that waits for the network, the window that says it asks first
+function signOutFromTheEnd() {
+	const waits = offlineStore.pendingInvoicesCount + ordersToSend.list.value.length + draftsStore.draftsCount;
+	if (waits) uiStore.showLogoutDialog = true;
+	else confirmLogout();
 }
 
 //// Neoffice — asked when the payment window opens, before any money moves (a card terminal charges from that window)
@@ -4319,26 +4383,18 @@ useReadAgainAfterACut({
 //// Neoffice — see its import
 useOrdersForACut();
 
-async function handleShiftClosed() {
+async function handleShiftClosed(closed) {
 	uiStore.showCloseShiftDialog = false;
-	showSuccess(__("Shift closed successfully"));
 
 	//// Neoffice — and it must stop when the shift closes: otherwise the customer display
 	//// keeps showing the last cart of a closed shift (185c3c50, 2026-02-03).
 	// Disable customer display sync when shift closes
 	disableDisplaySync();
 
-	// Check if logout should happen after closing shift
-	if (logoutAfterClose.value) {
-		logoutAfterClose.value = false;
-		_initializedKey = null;
-		await cleanupUserSession();
-		session.logout.submit();
-	} else {
-		setTimeout(() => {
-			uiStore.showOpenShiftDialog = true;
-		}, 500);
-	}
+	//// Neoffice — the till stays on the closing: its Z, then sign out or open a session, whichever is tapped (validated on 28.12.2026). Upstream signs out at once when it was asked with the
+	//// closing, before the Z came out, and else opens the window of the next session half a second later, the evening itself.
+	logoutAfterClose.value = false;
+	await sessionEnd.show(closed?.opening_shift);
 }
 
 //// Neoffice — ▼▼▼ ~280 lines of restaurant handlers, none of them upstream. Selecting,
@@ -6321,6 +6377,7 @@ function formatCurrency(amount) {
 
 async function confirmLogout() {
 	logoutAfterClose.value = false;
+	sessionEnd.forget(); //// Neoffice — the end of a session is its person's (28.12.2026)
 	_initializedKey = null;
 	await cleanupUserSession();
 	session.logout.submit();

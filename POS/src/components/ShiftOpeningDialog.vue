@@ -437,6 +437,11 @@ import TranslatedHTML from "./common/TranslatedHTML.vue";
 
 const props = defineProps({
 	modelValue: Boolean,
+	//// Neoffice — opened from the end of a session (SessionEndDrawer.vue, 28.12.2026): its till is chosen already (`profile`); a person without a float opens in one tap (`atOnce`); or
+	//// the day of that closing is opened again (`reopen`, its name).
+	profile: { type: String, default: "" },
+	atOnce: Boolean,
+	reopen: { type: String, default: "" },
 });
 
 const emit = defineEmits(["update:modelValue", "shift-opened", "dialog-closed"]);
@@ -581,6 +586,8 @@ watch(offline, (isOffline, wasOffline) => {
 	if (wasOffline && !isOffline && open.value && step.value === 1 && !profilesResource.data) initDialog();
 });
 
+//// Neoffice — see `profile` above
+const tillOfTheEnd = () => props.profile && profilesResource.data?.find((one) => one.name === props.profile);
 async function initDialog() {
 	step.value = 1;
 	selectedProfile.value = null;
@@ -598,11 +605,12 @@ async function initDialog() {
 		if (checkResult) {
 			existingShift.value = checkResult;
 			step.value = 3;
-		} else if (hasOnlyOneProfile.value) {
+		//// Neoffice — or its till is chosen already: see `profile` above
+		} else if (hasOnlyOneProfile.value || tillOfTheEnd()) {
 			//// Neoffice — a user who may use one till only has nothing to choose: the dialog goes straight to the opening
 			//// balances of that till (asked on 13.12.2026, « s'il n'y a qu'une caisse, il ne faut pas devoir choisir »). With
 			//// several tills the choice stays. Upstream always opened on the choice of the till.
-			selectedProfile.value = profilesResource.data[0];
+			selectedProfile.value = tillOfTheEnd() || profilesResource.data[0]; //// Neoffice — see `profile` above
 			await nextStep();
 		}
 	} catch (error) {
@@ -631,7 +639,11 @@ async function nextStep() {
 		//// Neoffice — what the drawers are proposed with and the rate of the session, read together (see below).
 		//// Neoffice — and the day just closed, which a till manager may reopen (23.12.2026).
 		await Promise.all([proposeTheDrawers(), readRates(), readClosedDays()]);
+		//// Neoffice — see `reopen` and `atOnce` above; a day that cannot be opened again any more says why in the list of this window
+		const day = props.reopen && closedDays.value.find((one) => one.closing === props.reopen && !one.refused);
+		if (day) return askToReopen(day);
 		step.value = 2;
+		if (props.atOnce && noFloat.value) return openShift(); //// Neoffice — see `atOnce` above
 		//// Neoffice — Enter opens the shift from the amount field; without one, the button holds the focus (24.12.2026).
 		if (noFloat.value) {
 			await nextTick();
