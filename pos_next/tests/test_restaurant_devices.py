@@ -415,6 +415,11 @@ class TestRedeemingAToken(Tablets):
 				answer["redirect"],
 				f"/pos/kds?restaurant={self.bistro.replace(' ', '+')}&station={self.grill}",
 			)
+			# It says what it is now, by the name people give the station
+			self.assertEqual(
+				(answer["screen"], answer["station_name"], answer["station_type"]),
+				(KITCHEN, *frappe.db.get_value("Preparation Station", self.grill, ["station_name", "station_type"])),
+			)
 			orders = restaurant.get_kds_orders()
 			self.assertEqual([order["name"] for order in orders], [self.order])
 			self.assertEqual({line["preparation_station"] for line in orders[0]["items"]}, {self.grill})
@@ -472,6 +477,9 @@ class TestRedeemingAToken(Tablets):
 		self.assertNotEqual(grill, runner)
 		self.assertEqual(frappe.db.count(DEVICE, {"restaurant": self.bistro}), 2)
 		self.assertEqual(answer["redirect"], f"/pos/runner?restaurant={self.bistro.replace(' ', '+')}")
+		self.assertEqual(
+			(answer["screen"], answer["station_name"], answer["station_type"]), (RUNNER, None, None)
+		)
 		# Both tablets of the grill stay signed in: pairing the second ends no session of the first
 		self.assertEqual(len(self.sessions_of(grill)), 2)
 
@@ -1394,6 +1402,10 @@ class TestTheTabletsOfARestaurant(Tablets):
 			self.assertEqual(
 				(listed[0]["screen"], listed[0]["station_name"], listed[0]["paired_by_name"]),
 				(KITCHEN, "_Test Grill", frappe.utils.get_fullname(MANAGER)),
+			)
+			# The till names the screen of a pass by the pass itself, and tells it by its type
+			self.assertEqual(
+				listed[0]["station_type"], frappe.db.get_value("Preparation Station", self.grill, "station_type")
 			)
 			self.assertEqual(call(DISCONNECT, device=device), {"ended_sessions": 1})
 		self.assertEqual(self.sessions_of(tablet), [])

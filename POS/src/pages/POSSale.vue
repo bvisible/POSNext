@@ -1135,9 +1135,8 @@
 						</div>
 					</button>
 
-					<!-- PWA Install Badge (Mobile Only) -->
-					<InstallAppBadge />
-
+					<!-- //// Neoffice — upstream's banner « Install » (InstallAppBadge.vue) left on 28.12.2026: under 1024 px only, over the header, and never for a waiter who was on the tables when the -->
+					<!-- //// browser sent its invitation. Every screen of the till is offered by one window instead, mounted in App.vue (components/common/InstallOffer.vue). -->
 					<!-- //// Neoffice — on a phone (below 768 px) the order of an open table is taken on a screen of its -->
 					<!-- //// own, as the waiter mockup draws it: the card as coloured buttons, a touch adding through the -->
 					<!-- //// card grid's own path, a long press opening the options sheet, the order one tap away (NeoResto -->
@@ -2659,6 +2658,9 @@ import {
 import { closeAfterPrintMs, tabAfterPayment } from "@/utils/afterPayment";
 //// Neoffice — the user's menu offers to install the app (kitchen test, 01.11)
 import { useInstallEntry } from "@/composables/usePWAInstall";
+//// Neoffice — the window that says how to install by hand, and what says that work is under way here (28.12.2026)
+import { openInstallOffer } from "@/composables/useInstallOffer";
+import { useWork } from "@/utils/atWork";
 import { qzConnected, connect as qzConnect, disconnect as qzDisconnect } from "@/utils/qzTray";
 //// Neoffice — the provisional ticket prints on the till's CloudPRNT printer, through the server (task 28a).
 import { printProvisionalTicketFromTill } from "@/utils/provisionalTicket";
@@ -2676,7 +2678,7 @@ import { noteToReadAgain, useOpenTable } from "@/composables/useOpenTable";
 //// Neoffice — a table paid while dishes are still to serve opens its payment, not a new order (the product owner, 08.11.2026)
 import { tableIsPaidAtService } from "@/utils/tableStatus";
 //// Neoffice — and a table of direct service (a bar, a counter) is opened again once its ticket is paid (the product owner, 08.11.2026)
-import { defaultTableOf, reopenDirectTable } from "@/utils/directService";
+import { defaultTableOf, orderIsUnderWay, reopenDirectTable } from "@/utils/directService";
 //// Neoffice — the Back of a waiter's phone does not leave the till (the product owner, 08.11.2026)
 import { useStayInTheApp } from "@/composables/useStayInTheApp";
 import { useWaiterLock } from "@/composables/useWaiterLock";
@@ -4610,7 +4612,11 @@ async function dropAWaitingOrder(order) {
 const tableSelection = useTableSelection({ cartStore, selectionStore, openTable, showError, showWarning });
 //// Neoffice — and nothing of this page takes the phone of a waiter out of the app: the Back stays on the page (the product owner, 08.11.2026)
 const waiterLock = useWaiterLock();
-useStayInTheApp(() => waiterLock.locked.value);
+//// Neoffice — nor does it take away an order: on a phone that has the till installed the Back closed it, and the dishes typed and not validated were lost (seen on 28.12.2026)
+const isUnderWay = computed(
+	() => isLocked.value || uiStore.isAnyDialogOpen || orderIsUnderWay(cartStore.restaurantTable, cartStore.invoiceItems)
+);
+useStayInTheApp(() => waiterLock.locked.value || isUnderWay.value);
 const leaveTable = useLeaveTable({
 	cartStore,
 	send: sendCancellationToKitchen,
@@ -7060,16 +7066,16 @@ function handleViewInvoice(invoice) {
 	showInvoiceDetail.value = true;
 }
 
-//// Neoffice — « Install the app » of the user's menu (kitchen test, 01.11): the browser's invitation when it sent one, else the way to do it by hand
+//// Neoffice — « Install the app » of the user's menu (kitchen test, 01.11): the browser's window when it sent its invitation, else ours, with the way to do it by hand
 const { canInstall: canInstallTheApp, install: askToInstall } = useInstallEntry();
 async function installTheApp() {
 	const answer = await askToInstall();
-	if (answer?.manual) {
-		showInfo(
-			__("In your browser's menu, choose « Install app » or « Add to home screen ».")
-		);
-	}
+	//// Neoffice — the window with the gestures or the words of the menu, where a passing message was
+	if (answer?.manual) openInstallOffer();
 }
+
+//// Neoffice — an order, a table or a payment is under way here: what can wait does (the offer to install the till, utils/atWork.js, 28.12.2026)
+useWork(() => uiStore.isLoading || isUnderWay.value);
 
 //// Neoffice — once a sale is paid a restaurant's phone goes back to the tables: it stayed on the empty cart tab, and the waiter was stuck on the right-hand
 //// screen of the till (kitchen test, 01.11). The items tab shows the floor plan while no table is open (utils/afterPayment).

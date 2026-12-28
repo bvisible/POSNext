@@ -238,14 +238,14 @@
 				<button type="button" data-flow-save :disabled="!changed || Boolean(problem) || busy" :class="INK" @click="save">{{ __("Save this flow") }}</button>
 			</footer>
 		</div>
-		<OpenTabletDialog v-if="tablet" :model-value="true" :start="tablet" @update:modelValue="(open) => !open && (tablet = null)" />
+		<OpenDeviceDialog v-if="tablet" :model-value="true" :start="tablet" @update:modelValue="(open) => !open && (tablet = null)" />
 	</div>
 </template>
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import NextStation from "@/components/restaurant/NextStation.vue";
-import OpenTabletDialog from "@/components/restaurant/OpenTabletDialog.vue";
+import OpenDeviceDialog from "@/components/restaurant/OpenDeviceDialog.vue";
 import StationlessDishes from "@/components/restaurant/StationlessDishes.vue";
 import StationSteps from "@/components/restaurant/StationSteps.vue";
 import { useToast } from "@/composables/useToast";

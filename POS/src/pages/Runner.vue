@@ -246,6 +246,7 @@ import ServerLinkBand from "@/components/restaurant/ServerLinkBand.vue"
 //// Neoffice — the last tickets of the screen, for a tablet opened again in a cut
 import { useLastTickets } from "@/composables/useLastTickets"
 import { useKeptPresses } from "@/composables/useKeptPresses"
+import { useWork } from "@/utils/atWork"
 import { isNoAnswer } from "@/utils/noAnswer"
 import { useServerLink } from "@/composables/useServerLink"
 import ThemeButton from "@/components/restaurant/ThemeButton.vue"
@@ -322,6 +323,8 @@ const areasRead = ref(false)
 const allTables = ref([])
 const allFloorStations = ref([])
 const loading = ref(true)
+// Tickets on the screen are work: what can wait does (the offer to install the till, utils/atWork.js)
+useWork(() => loading.value || orders.value.length)
 const deliverLoading = ref(false)
 //// Neoffice — the setting « stack short tickets » of the runner (task 38a-2, ruling 130), on by default, kept on the device
 const { stack: stackShortTickets } = useStackShortTickets()

@@ -41,6 +41,7 @@ vi.mock("@/pages/GuestReservation.vue", () => ({
 	default: { template: "<div />" },
 }))
 vi.mock("@/pages/ShopScan.vue", () => ({ default: { template: "<div />" } }))
+vi.mock("@/pages/PairDevice.vue", () => ({ default: { template: "<div />" } }))
 //// Neoffice — the management screen of 19.12.2026 has a title of its own, so it has a line below
 vi.mock("@/pages/POSManage.vue", () => ({ default: { template: "<div />" } }))
 

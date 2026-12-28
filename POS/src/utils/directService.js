@@ -6,6 +6,15 @@
 export const isDirectService = (table) => Boolean(table?.direct_service)
 
 /**
+ * Whether an order is under way on the till: something is typed, or a table is open, whose guests are being served. A counter waits for its next guest with its
+ * table open and an empty ticket: nothing is under way there.
+ *
+ * @param {Object|null} table - The table open on the till
+ * @param {Array<Object>} items - The lines typed
+ */
+export const orderIsUnderWay = (table, items) => Boolean(items?.length || (table && !isDirectService(table)))
+
+/**
  * The table of direct service a till is set to open on (its `default_restaurant_table`), as the floor holds it: none when the till names none, or names a
  * table the floor does not know (deleted) or that is no longer a table of direct service (the option was taken off).
  *

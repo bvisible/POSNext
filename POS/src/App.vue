@@ -15,6 +15,8 @@
 		<Toast />
 		<!-- //// Neoffice — a person signed out while he works signs in again on the spot (utils/sessionEnded.js, 24.12.2026). -->
 		<SignInAgain />
+		<!-- //// Neoffice — the till offers to be installed: an icon, no tabs, more room (composables/useInstallOffer.js, 28.12.2026) -->
+		<InstallOffer />
 		<!-- //// Neoffice — NoraLearn (our in-app guidance) is a React app; this bridge -->
 		<!-- //// mounts a React root in document.body and renders through createPortal, -->
 		<!-- //// outside the Vue tree, so the two frameworks never fight over the same -->
@@ -36,6 +38,8 @@ import Toast from "@/components/common/Toast.vue";
 import NoraLearnBridge from "@/components/common/NoraLearnBridge.vue";
 //// Neoffice — see its tag above
 import SignInAgain from "@/components/common/SignInAgain.vue";
+//// Neoffice — see its tag above
+import InstallOffer from "@/components/common/InstallOffer.vue";
 import { translationVersion } from "@/utils/translation";
 //// Neoffice — the words of a tab's title are translated when it is written, and the catalogue of translations may arrive
 //// after the first navigation: the title is written again whenever it changes, as the page is (the key of the router-view).

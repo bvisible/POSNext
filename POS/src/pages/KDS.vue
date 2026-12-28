@@ -189,6 +189,7 @@ import ServerLinkBand from "@/components/restaurant/ServerLinkBand.vue"
 import { useLastTickets } from "@/composables/useLastTickets"
 import { useKeptPresses } from "@/composables/useKeptPresses"
 import { useServerLink } from "@/composables/useServerLink"
+import { useWork } from "@/utils/atWork"
 import { createKitchenReceipt } from "@/utils/kitchenReceipt"
 import ThemeButton from "@/components/restaurant/ThemeButton.vue"
 import UndoToast from "@/components/restaurant/UndoToast.vue"
@@ -272,6 +273,8 @@ const ofTheRestaurant = () => ({
 })
 const orders = ref([])
 const loading = ref(true)
+// Tickets on the screen are work: what can wait does (the offer to install the till, utils/atWork.js)
+useWork(() => loading.value || orders.value.length)
 const stations = ref([])
 const stationsRead = ref(false)
 const selectedStation = ref(null)

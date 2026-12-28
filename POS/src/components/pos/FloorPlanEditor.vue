@@ -728,15 +728,12 @@
 			</div>
 		</div>
 
-		<!-- « Open a tablet » of the « ⋯ » menu: pairs a tablet as the kitchen's or the runner's screen, by a QR code -->
-		<OpenTabletDialog
-			v-if="canSetUpTheRestaurant && tabletDialogOpen"
-			v-model="tabletDialogOpen"
+		<!-- //// Neoffice — « Open a tablet or a phone » of the « ⋯ » menu: a screen for a tablet, a waiter's sign-in on his phone, the till's address, each by a QR code (28.12.2026) -->
+		<OpenDeviceDialog
+			v-if="canSetUpTheRestaurant && deviceDialogOpen"
+			v-model="deviceDialogOpen"
 			:restaurant="restaurantStore.tillRestaurant"
 		/>
-
-		<!-- //// Neoffice — « Open a smartphone » of the « ⋯ » menu (kitchen test, 01.11): gives the till's address as a QR code and a link, so that a waiter's phone opens it without typing it -->
-		<OpenPhoneDialog v-if="canSetUpTheRestaurant && phoneDialogOpen" v-model="phoneDialogOpen" />
 
 		<!-- //// Neoffice — « Close the service » of the « ⋯ » menu (the product owner, 08.11.2026): the restaurant's closing, not a till's shift -->
 		<CloseServiceDialog v-if="canManageFloor && closeServiceOpen" v-model="closeServiceOpen" />
@@ -1212,8 +1209,7 @@ import { Button, Dialog } from "frappe-ui"
 //// Neoffice — « Close the service » of the « ⋯ » menu: the restaurant's closing, with its question « is the room empty? » (the product owner, 08.11.2026)
 import CloseServiceDialog from "@/components/pos/CloseServiceDialog.vue"
 import FloorPlanWalls from "@/components/pos/FloorPlanWalls.vue"
-import OpenTabletDialog from "@/components/restaurant/OpenTabletDialog.vue"
-import OpenPhoneDialog from "@/components/restaurant/OpenPhoneDialog.vue"
+import OpenDeviceDialog from "@/components/restaurant/OpenDeviceDialog.vue"
 import TablesList from "@/components/restaurant/TablesList.vue"
 import ServiceFlowEditor from "@/components/restaurant/ServiceFlowEditor.vue"
 import { openScreen } from "@/utils/openScreen"
@@ -1307,8 +1303,7 @@ const canSetTableStatus = computed(() => Boolean(restaurantStore.can?.set_table_
 // Pairing a tablet as the kitchen's or the runner's screen is for whoever may set the restaurant up (NeoResto lot 1,
 // task 16; the server checks it again)
 const canSetUpTheRestaurant = computed(() => Boolean(restaurantStore.can?.manage_settings))
-const tabletDialogOpen = ref(false)
-const phoneDialogOpen = ref(false)
+const deviceDialogOpen = ref(false)
 //// Neoffice — closing the service is the floor's manager's, as the layout is: the server refuses anyone else, the menu does not offer it (the product owner, 08.11.2026)
 const closeServiceOpen = ref(false)
 
@@ -1424,8 +1419,6 @@ const ICON_PENCIL =
 const ICON_CHECK = "M5 13l4 4L19 7"
 // A tablet, for « Open a tablet »
 const ICON_TABLET = "M12 18h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"
-// A phone, for « Open a smartphone »
-const ICON_PHONE = "M12 18h.01M8 21h8a1 1 0 001-1V4a1 1 0 00-1-1H8a1 1 0 00-1 1v16a1 1 0 001 1z"
 //// Neoffice — a moon, for « Close the service » (the day is over)
 const ICON_MOON = "M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"
 
@@ -1469,23 +1462,13 @@ const menuItems = computed(() =>
 		//// Neoffice — another card, the one the opening hours keep off the till (Daniel, 02.11: no such entry in this menu): built by the card picker, seen by every cashier where a card is hidden
 		openAnotherCardMenuItem(),
 		{
-			key: "open-a-tablet",
-			label: __("Open a tablet"),
+			key: "open-a-device",
+			label: __("Open a tablet or a phone"),
 			icon: ICON_TABLET,
-			// Pairing a tablet is for whoever may set the restaurant up (the server checks it again)
+			// Pairing a tablet, or signing a waiter in, is for whoever may set the restaurant up (the server checks it again)
 			visible: canSetUpTheRestaurant.value,
 			run: () => {
-				tabletDialogOpen.value = true
-			},
-		},
-		{
-			key: "open-a-smartphone",
-			label: __("Open the till on a device"),
-			icon: ICON_PHONE,
-			// The link to the till is given by whoever may set the restaurant up, as the tablets are
-			visible: canSetUpTheRestaurant.value,
-			run: () => {
-				phoneDialogOpen.value = true
+				deviceDialogOpen.value = true
 			},
 		},
 	].filter((item) => item.visible),

@@ -55,7 +55,7 @@ import {
 //// Neoffice — frappe-ui's fetcher read an error answer that is not JSON (a 403 page for a visitor) as JSON and threw a TypeError on it:
 //// ours reads it as a refusal with its status (maintenance#1975, utils/frappeRequest.js)
 import { frappeRequest } from "./utils/frappeRequest";
-import { isAVisitorWithoutSession } from "./utils/visitorPage";
+import { isAVisitorWithoutSession, isCustomersPage, keepTheWords } from "./utils/visitorPage";
 //// Neoffice — the till's own page kept for a cut or slow network, in a form a browser opens (utils/keepTheTillPage.js)
 import { keepTheTillPage } from "./utils/keepTheTillPage";
 //// Neoffice — a server that stays silent is a cut (utils/serverSilence.js)
@@ -71,6 +71,9 @@ import { lookForAWhitePage, neverAWhitePage } from "./utils/neverAWhitePage";
 
 import "./index.css";
 
+//// Neoffice — on a phone that speaks another language than the site, Chrome laid « Translate page? » over the tables of the installed till, and words it translates are no longer the ones the till keeps
+//// up to date (28.12.2026). The till has its own languages. The pages of the customers keep the offer: a tourist reads the card in his own.
+if (!isCustomersPage()) keepTheWords();
 //// Neoffice — before the first request of the page: a till that opened while its server stayed silent waited for its token and its user, white, as long as the browser waited (24.12.2026)
 heedTheSilence();
 //// Neoffice — a refusal that leaves the browser signed out: the page asks for the password again (components/common/SignInAgain.vue)

@@ -1,9 +1,11 @@
 /**
  * //// Neoffice — added file (no upstream equivalent). Which pages a visitor with no session opens, where the till asks the server nothing that
  * //// wants a session (maintenance#1975).
+ * @vitest-environment jsdom
  */
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { hasNoSession, isAVisitorWithoutSession, isVisitorPage } from "@/utils/visitorPage";
+import { hasNoSession, isAVisitorWithoutSession, isCustomersPage, isVisitorPage, keepTheWords } from "@/utils/visitorPage";
 
 describe("a visitor's page", () => {
 	it("is the sign-in page and the pages of the customers", () => {
@@ -31,6 +33,22 @@ describe("a visitor's page", () => {
 			"/pos/orders",
 		])
 			expect(isVisitorPage(path), path).toBe(false);
+	});
+});
+
+// 28.12.2026: on a phone that speaks another language than the site, Chrome lays « Translate page? » over the tables of the installed till
+describe("the browser's offer to translate the page", () => {
+	it("stays on the pages of the customers: a tourist reads the card in his own language", () => {
+		for (const path of ["/pos/order", "/pos/reservation", "/pos/guest/abc", "/pos/menu/Bistro", "/pos/shop/k1"]) expect(isCustomersPage(path), path).toBe(true);
+	});
+
+	it("never comes over the till, its sign-in page nor the screens of its devices", () => {
+		for (const path of ["/pos", "/pos/", "/pos/account/login", "/pos/pair", "/pos/kds", "/pos/runner", "/pos/display"]) expect(isCustomersPage(path), path).toBe(false);
+		expect(readFileSync("src/main.js", "utf8")).toContain("if (!isCustomersPage()) keepTheWords();");
+
+		keepTheWords();
+		expect(document.documentElement.getAttribute("translate")).toBe("no");
+		expect(document.head.querySelector("meta[name=google]").content).toBe("notranslate");
 	});
 });
 

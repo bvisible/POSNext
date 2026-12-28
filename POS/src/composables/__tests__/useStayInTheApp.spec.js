@@ -89,6 +89,70 @@ describe("the Back of a waiter's phone", () => {
 		expect(pushes).toHaveBeenCalledTimes(pushed)
 	})
 
+	// Chrome lets an entry of the history hold one Back between two touches: two in a row closed the installed till (28.12.2026). It gives a page the Back of an Android phone by another piece
+	describe("where the browser hands it over", () => {
+		let watchers
+		beforeEach(() => {
+			watchers = []
+			vi.stubGlobal(
+				"CloseWatcher",
+				class {
+					constructor() {
+						watchers.push(this)
+					}
+					destroy() {
+						this.gone = true
+					}
+				},
+			)
+		})
+		afterEach(() => vi.unstubAllGlobals())
+		const pressBack = () => watchers.at(-1).onclose()
+
+		it("holds the page however many times in a row it is pressed, and lets go when nothing is under way", async () => {
+			holdThePage()
+			for (let press = 0; press < 5; press++) pressBack()
+			expect(watchers).toHaveLength(6)
+			expect(window.history.state[STAY_KEY]).toBe(true)
+			expect(pushes).toHaveBeenCalledTimes(1)
+
+			active.value = false
+			await nextTick()
+			expect(watchers.at(-1).gone).toBe(true)
+			expect(watchers).toHaveLength(6)
+		})
+
+		it("gives it to the dialog that waits for its own", async () => {
+			holdThePage()
+			window.history.pushState({ ...window.history.state, [ENTRY_KEY]: "dialog-1" }, "")
+			const done = popped()
+			pressBack()
+			await done
+			expect(window.history.state[ENTRY_KEY]).toBeUndefined()
+			expect(window.history.state[STAY_KEY]).toBe(true)
+		})
+	})
+
+	// 28.12.2026: held while an order is typed too, so it comes and goes with every ticket of an evening
+	it("takes one entry for a whole evening of orders, not one more with each", async () => {
+		active.value = false
+		holdThePage()
+		for (let order = 0; order < 5; order++) {
+			active.value = true
+			await nextTick()
+			active.value = false
+			await nextTick()
+		}
+		expect(pushes).toHaveBeenCalledTimes(1)
+
+		// Between two orders the Back leaves as it does: it reaches the page's own entry, and the next order takes its entry again
+		await back()
+		expect(window.history.state?.[STAY_KEY]).toBeUndefined()
+		active.value = true
+		await nextTick()
+		expect(pushes).toHaveBeenCalledTimes(2)
+	})
+
 	it("does nothing while the lock is off, and gives the Back back when it is lifted", async () => {
 		active.value = false
 

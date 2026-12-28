@@ -68,20 +68,12 @@ vi.mock("@/stores/posDrafts", () => ({ usePOSDraftsStore: () => ({}) }))
 vi.mock("@/stores/posShift", () => ({
 	usePOSShiftStore: () => ({ profileName: "Till" }),
 }))
-// The pairing dialog of « Open a tablet » has its own spec (restaurant/__tests__/openTabletDialog.spec.js): here, only
+// The window of « Open a tablet or a phone » has its own spec (restaurant/__tests__/openDeviceDialog.spec.js): here, only
 // that the menu opens it for the till's restaurant
-vi.mock("@/components/restaurant/OpenTabletDialog.vue", () => ({
+vi.mock("@/components/restaurant/OpenDeviceDialog.vue", () => ({
 	default: {
 		props: ["modelValue", "restaurant"],
-		template: "<div data-test='open-tablet-dialog' :data-restaurant='restaurant' />",
-	},
-}))
-
-// « Open a smartphone » has its own spec too (restaurant/__tests__/openPhoneDialog.spec.js): here, only that the menu opens it
-vi.mock("@/components/restaurant/OpenPhoneDialog.vue", () => ({
-	default: {
-		props: ["modelValue"],
-		template: "<div data-test='open-phone-dialog' />",
+		template: "<div data-test='open-device-dialog' :data-restaurant='restaurant' />",
 	},
 }))
 
@@ -469,19 +461,20 @@ describe("the « ⋯ » menu of the floor plan's line", () => {
 		})
 	})
 
-	describe("« Open a tablet » (NeoResto lot 1, task 16)", () => {
-		const tabletItem = () => wrapper.find('[data-test="menu-open-a-tablet"]')
-		const dialog = () => wrapper.find('[data-test="open-tablet-dialog"]')
+	//// Neoffice — one entry for a tablet, a waiter's phone and the till's address: they were two (asked on 28.12.2026)
+	describe("« Open a tablet or a phone »", () => {
+		const deviceItem = () => wrapper.find('[data-test="menu-open-a-device"]')
+		const dialog = () => wrapper.find('[data-test="open-device-dialog"]')
 
-		it("is an item of the menu for whoever may set the restaurant up, and opens the pairing dialog for the till's restaurant", async () => {
+		it("is an item of the menu for whoever may set the restaurant up, and opens the window for the till's restaurant", async () => {
 			await floorPlan({ manage_settings: true })
 			// Not a button of its own on the line: the line keeps its width
-			expect(wrapper.find('[data-test="open-a-tablet"]').exists()).toBe(false)
+			expect(wrapper.find('[data-test="open-a-device"]').exists()).toBe(false)
 			expect(dialog().exists()).toBe(false)
 
 			await more().trigger("click")
-			expect(tabletItem().text()).toBe("Open a tablet")
-			await tabletItem().trigger("click")
+			expect(deviceItem().text()).toBe("Open a tablet or a phone")
+			await deviceItem().trigger("click")
 			await flushPromises()
 
 			expect(menu().exists()).toBe(false)
@@ -495,8 +488,7 @@ describe("the « ⋯ » menu of the floor plan's line", () => {
 				"edit-floor-plan",
 				"free-cleaning-tables",
 				"close-the-service",
-				"open-a-tablet",
-				"open-a-smartphone",
+				"open-a-device",
 			])
 		})
 
@@ -504,7 +496,7 @@ describe("the « ⋯ » menu of the floor plan's line", () => {
 			await floorPlan({ manage_floor: false, set_table_status: true, manage_settings: false })
 			await more().trigger("click")
 
-			expect(tabletItem().exists()).toBe(false)
+			expect(deviceItem().exists()).toBe(false)
 			expect(dialog().exists()).toBe(false)
 		})
 	})
@@ -578,8 +570,7 @@ describe("the « ⋯ » menu of the floor plan's line", () => {
 				"free-cleaning-tables",
 				"close-the-service",
 				"open-another-card",
-				"open-a-tablet",
-				"open-a-smartphone",
+				"open-a-device",
 			])
 		})
 
@@ -612,32 +603,6 @@ describe("the « ⋯ » menu of the floor plan's line", () => {
 			expect(menu().exists()).toBe(false)
 			expect(useCardPicker().state.open).toBe(true)
 			useCardPicker().closeDialog()
-		})
-	})
-
-	describe("« Open a smartphone » (kitchen test, 01.11)", () => {
-		const phoneItem = () => wrapper.find('[data-test="menu-open-a-smartphone"]')
-		const dialog = () => wrapper.find('[data-test="open-phone-dialog"]')
-
-		it("is an item of the menu for whoever may set the restaurant up, and opens the dialog that gives the till's address", async () => {
-			await floorPlan({ manage_settings: true })
-			expect(dialog().exists()).toBe(false)
-
-			await more().trigger("click")
-			expect(phoneItem().text()).toBe("Open the till on a device")
-			await phoneItem().trigger("click")
-			await flushPromises()
-
-			expect(menu().exists()).toBe(false)
-			expect(dialog().exists()).toBe(true)
-		})
-
-		it("is not an item for a cashier, who may not set the restaurant up", async () => {
-			await floorPlan({ manage_floor: false, set_table_status: true, manage_settings: false })
-			await more().trigger("click")
-
-			expect(phoneItem().exists()).toBe(false)
-			expect(dialog().exists()).toBe(false)
 		})
 	})
 
