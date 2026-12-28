@@ -34893,3 +34893,11 @@ msgid ""
 "Row {0}: item {1} is reduced from {2} to {3} ({4}%), above the maximum "
 "allowed discount of {5}%."
 msgstr ""
+
+#: POS/src/composables/useAppointment.js
+msgid "The appointment of this held ticket cannot be collected:"
+msgstr ""
+
+#: POS/src/composables/useAppointment.js
+msgid "This appointment was changed while its ticket was on hold. To collect it as it is now, delete this held ticket, then take the appointment in the agenda."
+msgstr ""
