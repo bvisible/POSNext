@@ -13,7 +13,7 @@
 					<div v-if="customer" class="flex items-center gap-3 rounded-xl border border-gray-300 bg-white px-3 py-2 dark:border-gray-600 dark:bg-gray-800" data-test="new-customer-chosen">
 						<b dir="auto" class="min-w-0 flex-1 truncate text-[15px] text-gray-900 dark:text-gray-100">{{ customer.customer_name || customer.name }}</b>
 						<span v-if="customer.mobile_no" class="text-sm text-gray-500">{{ customer.mobile_no }}</span>
-						<button type="button" data-test="new-customer-change" class="text-sm font-semibold text-blue-700 dark:text-blue-300" @click="customer = null">{{ __("Change") }}</button>
+						<button type="button" data-test="new-customer-change" class="-mx-3 -my-2 min-h-[44px] px-3 text-sm font-semibold text-blue-700 dark:text-blue-300" @click="customer = null">{{ __("Change") }}</button>
 					</div>
 					<template v-else>
 						<input id="new-customer" v-model="query" type="search" autocomplete="off" data-test="new-customer-search" :placeholder="__('Name or mobile')" class="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 text-[15px] dark:border-gray-600 dark:bg-gray-800" />

@@ -31,7 +31,7 @@
 							v-if="canGoBack"
 							type="button"
 							data-drawer-back
-							class="mb-1 flex items-center gap-1 text-sm text-gray-600 hover:text-gray-900"
+							class="relative mb-1 flex items-center gap-1 text-sm text-gray-600 before:absolute before:-inset-x-3 before:-inset-y-3.5 before:content-[''] hover:text-gray-900"
 							@click="emit('back')"
 						>
 							<svg
@@ -116,11 +116,12 @@
 							: 'w-80 max-lg:w-72'
 					"
 				>
+					<!-- The cross is drawn 24 px and answers on 44, as the way back above: a finger missed them on a tablet (28.12.2026) -->
 					<button
 						type="button"
 						data-drawer-close
 						:aria-label="__('Close')"
-						class="absolute right-3 top-3 rounded-md p-1 text-gray-500 hover:bg-gray-200 hover:text-gray-900"
+						class="absolute right-3 top-3 rounded-md p-1 text-gray-500 before:absolute before:-inset-2.5 before:content-[''] hover:bg-gray-200 hover:text-gray-900"
 						@click="emit('update:modelValue', false)"
 					>
 						<svg
