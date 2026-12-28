@@ -23398,13 +23398,13 @@ msgid "The poster could not be printed."
 msgstr ""
 
 #: pos_next/till_settings/registry.py:1599
-msgid "The price a collected appointment is rung at. Price of the day (proposed): the till prices the services again at today's prices, offers included. Price announced at booking: each line keeps the amount the booking prepared, for a trade whose announced price binds. Without the network the till can only price at the day's prices it has kept."
+msgid "The price a collected appointment is rung at. Price of the day (proposed): the till prices the services again at today's prices, offers included. Price announced at booking: the customer never pays more than what was announced at booking, and a better offer of today still counts. An appointment that kept no price is rung at the price of the day."
 msgstr ""
 
 #. Description of the 'Price collected' (Select) field in DocType 'POS
 #. Settings'
 #: pos_next/pos_next/doctype/pos_settings/pos_settings.json:748
-msgid "The price a collected appointment is rung at: the price of the day (the till prices the services again, offers included) or the price announced at booking (the line keeps the amount the booking prepared)."
+msgid "The price a collected appointment is rung at: the price of the day (the till prices the services again, offers included) or the price announced at booking (the customer never pays more than the price announced, and a better offer of today still counts)."
 msgstr ""
 
 #: POS/src/components/sale/AppointmentSheet.vue:58

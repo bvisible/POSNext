@@ -825,6 +825,7 @@ import {
 import { call } from "@/utils/apiWrapper";
 import { loadSalesPersonsForProfile } from "@/utils/salesPersonsList";
 import { isFnfLine, lineBreakdown } from "@/utils/friendsAndFamily";
+import { isHeldAtTheAnnouncedPrice } from "@/utils/announcedPrice"; //// Neoffice — see discountAsOpened
 //// Neoffice — upstream's own line again: its limit of a discount typed on a line is taken since 27.12.2026 (updateItem, below)
 import { manualDiscountError, requestedDiscountAmount } from "@/utils/manualDiscount";
 import {
@@ -1158,7 +1159,7 @@ async function loadSalesPersons() {
 //// and its button stays for a moment: a second tap sent the same change again, as a new object, and a raise of a sent line added its
 //// units twice. Set when the change is emitted, cleared when the dialog is given a line.
 const alreadyConfirmed = ref(false);
-let discountAsOpened = {}; //// Neoffice — the discount the line had when this window opened, see isTyped
+let discountAsOpened = {}; //// Neoffice — the discount the line had when this window opened, see isTyped; `held`: nobody gave it, it brings the line to the price announced at booking
 
 // Initialize local state when item changes
 watch(
@@ -1217,7 +1218,7 @@ watch(
 				discountType.value = "percentage";
 				discountValue.value = 0;
 			}
-			discountAsOpened = { type: discountType.value, value: discountValue.value }; //// Neoffice — see isTyped
+			discountAsOpened = { type: discountType.value, value: discountValue.value, held: isHeldAtTheAnnouncedPrice(newItem) }; //// Neoffice — see isTyped
 
 			// Lock discount only when current qty qualifies for the promo
 			checkItemPromotion(newItem.item_code, localQuantity.value);
@@ -1482,6 +1483,14 @@ function handleDiscountTypeChange() {
 	calculateTotals();
 }
 
+//// Neoffice — see isTyped
+function isDiscountTyped() {
+	return (
+		discountType.value !== discountAsOpened.type ||
+		roundCurrency(discountValue.value || 0) !== roundCurrency(discountAsOpened.value || 0)
+	);
+}
+
 function calculateDiscount() {
 	// Round to currency precision to prevent floating point precision issues (e.g., 10.000000000000002)
 	if (
@@ -1518,6 +1527,8 @@ function calculateDiscount() {
 }
 
 function calculateTotals() {
+	//// Neoffice — a price typed takes the place of the one announced at booking, and the discount that made it leaves: 90.00 typed on a service told 80.00 instead of 100.00 would be rung 72.00
+	if (discountAsOpened.held && localRate.value !== originalPriceListRate.value && !isDiscountTyped()) discountValue.value = 0;
 	calculatedSubtotal.value = localRate.value * localQuantity.value;
 	calculateDiscount();
 }
@@ -1601,11 +1612,11 @@ function updateItem() {
 	//// because the quantity or the warehouse is changed; upstream says « manual » of every discount as soon as this window is confirmed (27.12.2026)
 	const isTyped =
 		localItem.value.discount_source === "manual_discount" ||
-		discountType.value !== discountAsOpened.type ||
-		roundCurrency(discountValue.value || 0) !== roundCurrency(discountAsOpened.value || 0) ||
+		isDiscountTyped() ||
 		isRateManuallyEdited !== (props.item?.is_rate_manually_edited === 1);
 
-	if (isFnfItem.value) {
+	//// Neoffice — the percentage that brings a line to the price announced at booking has more decimals than this window shows (utils/announcedPrice.js)
+	if (isFnfItem.value || (discountAsOpened.held && !isTyped)) {
 		// Friends & Family: keep the program's discount; the server re-decides it.
 		discountPercentage = Number(localItem.value.discount_percentage) || 0;
 		discountAmount = Number(localItem.value.discount_amount) || 0;

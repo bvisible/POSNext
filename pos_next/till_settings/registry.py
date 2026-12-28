@@ -1700,15 +1700,15 @@ SETTINGS = (
 		needs_site=SITE_HAS_APPOINTMENTS,
 	),
 	# //// Neoffice — the price a collected appointment is rung at (13.11.2026: « un métier dont le prix annoncé engage »): the price of the day is what was decided on
-	# //// 10.11 and stays the proposal; the other keeps the amount the booking announced.
+	# //// 10.11 and stays the proposal; with the other, the amount the booking announced is the most she pays (28.12.2026, announced_price.py).
 	Setting(
 		"appointment_price",
 		"appointments",
 		_lt("Price collected"),
 		_lt(
 			"The price a collected appointment is rung at. Price of the day (proposed): the till prices the services again at today's prices, offers included."
-			" Price announced at booking: each line keeps the amount the booking prepared, for a trade whose announced price binds."
-			" Without the network the till can only price at the day's prices it has kept."
+			" Price announced at booking: the customer never pays more than what was announced at booking, and a better offer of today still counts."
+			" An appointment that kept no price is rung at the price of the day."
 		),
 		"segmented",
 		doctype=POS_SETTINGS,

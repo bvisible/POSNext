@@ -150,6 +150,8 @@ class TestADiscountNobodyTyped(LimitedTill):
 			{"posa_is_offered": 1, "rate": 0, "discount_percentage": 100},
 			{"custom_code_discount": 5, "discount_percentage": 0},
 			{"discount_source": "friends_and_family"},
+			# held at what was announced when she booked (POS/src/utils/announcedPrice.js)
+			{"discount_source": "announced_price"},
 		):
 			with self.subTest(given=given):
 				self.at_the_counter(self.typed(50, **{"discount_source": "", **given}))

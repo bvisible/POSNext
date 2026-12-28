@@ -142,6 +142,15 @@ class TestWhatTheTillAsksOfTheShop(_TillBase):
 			self.offers(payload)
 		self.assertEqual(self.shop.carts[0]["items"][0]["rate"], 45.0)
 
+	def test_the_shop_discounts_from_what_was_announced_at_booking(self):
+		"""A service at 50.00 today, announced at 40.00 (28.12.2026): the shop's share is counted on 40.00, unless today's price is the better one."""
+		for discount, asked in ((0, 40.0), (10, 40.0), (30, 35.0)):
+			with self.subTest(discount=discount), patch(PROVIDER, return_value=self.shop.functions()):
+				payload = self.cart((ITEM_A, 2), price_shop_discounts=1)
+				payload["items"][0].update(announced_price=40, discount_percentage=discount)
+				self.offers(payload)
+				self.assertEqual(self.shop.carts[-1]["items"][0]["rate"], asked)
+
 	def test_a_shop_that_fails_leaves_the_sale_priced_without_it(self):
 		def broken(cart):
 			raise RuntimeError("the shop is down")

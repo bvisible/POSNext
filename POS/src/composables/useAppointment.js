@@ -36,7 +36,7 @@ const announcedValueOf = (line) => line.price_list_rate || (line.rate ?? line.an
  * @param {number|null} dayRate - the unit price of the day, without the options (the till's price list); null: the line's own price
  * @param {boolean} announced - the till collects at the price the booking announced (setting « Price collected »): the line keeps the price of the draft as
  *   it is, the options already part of it (a line offline holds what the agenda kept of the announcement, `announced_rate`); a line with no announced price falls back
- *   to the day's price AND says so (`price_note`)
+ *   to the day's price AND says so (`price_note`). What the reservation says everybody was told (`announced_price`, the offers of that day off) goes with the line: she pays no more
  * @returns {{ item: object, qty: number }}
  */
 export function cartLineOfAppointment(line, dayRate = null, announced = false) {
@@ -66,6 +66,8 @@ export function cartLineOfAppointment(line, dayRate = null, announced = false) {
 			posa_item_modifiers: line.posa_item_modifiers || null,
 			_modifiers_applied: adjustment,
 			price_note: priceNote,
+			// //// Neoffice — the most she pays, whatever became of the offers since (utils/announcedPrice.js, 28.12.2026)
+			announced_price: announced ? (line.announced_price ?? null) : null,
 			sales_person: line.sales_person || null,
 			sales_person_name: line.sales_person_name || null,
 			// Whatever the line holds, the person who serves is not given to it
@@ -260,6 +262,7 @@ export function useAppointment() {
 				posa_item_modifiers: step.options,
 				// Not `rate`: that one is a draft's, which the day's price may replace; this is what the agenda kept of the announcement
 				announced_rate: announcedPriceOfStep(step, appointment),
+				announced_price: step.announced_price,
 				day_rate: step.day_rate,
 				sales_person: step.sales_person,
 				sales_person_name: step.sales_person_name,

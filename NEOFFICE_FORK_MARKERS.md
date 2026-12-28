@@ -497,6 +497,8 @@ Removed from our side because upstream carries it now: our marker on a return's 
 | `POS/src/stores/posCart.js` | present | `updates\.discount_source === "manual_discount"` | the cart tells the server that the cashier typed the discount (upstream drops it): without it the server keeps what it should refuse (27.12.2026) |
 | `POS/src/components/sale/EditItemDialog.vue` | present | `manualDiscountError\(\{` | the window of the line refuses it first (27.12.2026) |
 | `POS/src/composables/useInvoice.js` | present | `discount_source: item\.discount_source` | the server knows by it which discount was typed (27.12.2026) |
+| `POS/src/composables/useInvoice.js` | present | `^\s*holdAtTheAnnouncedPrice\(item\)` | the price announced at booking is the most the customer pays, whatever today's offers leave (product owner, 28.12.2026) |
+| `pos_next/api/invoices.py` | present | `at_most\(sent, max\(` | an offer on the whole sale is counted on that price, not on the dearer one (28.12.2026) |
 | `pos_next/hooks.py` | present | `^\s*"POS Settings": "pos_next\.pos_next\.doctype\.pos_settings` | upstream assigns `has_permission` a second time, which drops our three rules: one dict holds them all (12.2026) |
 
 Files this merge adds or changes that cannot carry a comment:

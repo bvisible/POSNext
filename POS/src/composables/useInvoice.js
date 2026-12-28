@@ -21,6 +21,8 @@ import { formatCurrency, roundCurrency } from "@/utils/currency";
 import { shopLineFields, shopSaleFields } from "@/utils/shopDiscounts";
 //// Neoffice — an offer at a fixed price, taken without the network (utils/fixedOfferPrice.js)
 import { followTheAmountOff, followTheFixedPrice, isAtAFixedPrice } from "@/utils/fixedOfferPrice";
+//// Neoffice — the price announced at booking is the most the customer pays (utils/announcedPrice.js)
+import { ANNOUNCED_PRICE, holdAtTheAnnouncedPrice, isHeldAtTheAnnouncedPrice, letGoOfTheAnnouncedPrice } from "@/utils/announcedPrice";
 import { fnfLockedDiscountAmount } from "@/utils/friendsAndFamily";
 import { preCouponLineDiscount } from "@/utils/couponLines";
 import { requestedDiscountAmount } from "@/utils/manualDiscount";
@@ -435,6 +437,8 @@ export function useInvoice() {
 						!i.menu_group &&
 						//// Neoffice — never a line paid by a package: a unit added is a paid one (G11, voie 1).
 						!i.customer_package &&
+						//// Neoffice — nor into a line announced at another price: the same service added at the counter is not what she booked (utils/announcedPrice.js)
+						(i.announced_price ?? null) === (item.announced_price ?? null) &&
 						i.item_code === item.item_code &&
 						i.uom === itemUom &&
 						//// Neoffice — and only into a line that names the same person: two « Cut » done by two hairdressers are two lines, each with its own commission, not one that
@@ -567,6 +571,8 @@ export function useInvoice() {
 				sales_person_name: item.sales_person_name || null,
 				//// Neoffice — what the cart line says of its price when it could not be what the till is set to (an appointment collected at the announced price, offline, with none kept): a note under the line
 				...(item.price_note ? { price_note: item.price_note } : {}),
+				//// Neoffice — the most a unit of the line may cost, what was announced at booking (utils/announcedPrice.js)
+				...(item.announced_price != null ? { announced_price: item.announced_price } : {}),
 				//// Neoffice — the person was given by the head of the cart, not chosen for this line (see askTheKindOf in the cart store)
 				...(item.sales_person_posed ? { sales_person_posed: true } : {}),
 				//// Neoffice — the item's VAT maps for this till as the server sends them (pos_next.api.items): for the
@@ -1018,6 +1024,8 @@ export function useInvoice() {
 			discount_percentage: roundCurrency(item.discount_percentage || 0),
 			discount_amount: roundCurrency(item.discount_amount || 0),
 			pricing_rules: stringifyPricingRules(item.pricing_rules),
+			//// Neoffice — held at the price announced: sent at that rate, without the offer that left it dearer (formatItemsForSubmission)
+			...(isHeldAtTheAnnouncedPrice(item) ? { pricing_rules: "" } : {}),
 			qty: item.quantity || item.qty || 1,
 			item_tax_rate: itemTaxRateOf(item),
 			//// Neoffice — a line at the fixed price of an offer is sent without its percentage (formatItemsForSubmission): the invoice keeps the rate it is given
@@ -1199,8 +1207,11 @@ export function useInvoice() {
 		const effectiveRate = isManuallyEdited ? item.rate : item.price_list_rate || item.rate;
 		const roundedRate = roundCurrency(effectiveRate);
 		//// Neoffice — an offer at a fixed price, or an amount off taken without the network: its percentage follows the price of the line (utils/fixedOfferPrice.js)
+		//// Neoffice — and what they leave never costs more than the price announced at booking (utils/announcedPrice.js)
+		letGoOfTheAnnouncedPrice(item);
 		followTheFixedPrice(item);
 		followTheAmountOff(item);
+		holdAtTheAnnouncedPrice(item); //// Neoffice — see above
 		const baseAmount = roundCurrency(item.quantity * roundedRate);
 
 		// Calculate discount from either percentage or fixed amount
@@ -1361,6 +1372,8 @@ export function useInvoice() {
 			discount_amount: roundCurrency(item.discount_amount || 0),
 			discount_source: item.discount_source || "", //// Neoffice — what gave the discount: the limit of the till holds the one the cashier typed (pos_next/line_discount_limit.py)
 			pricing_rules: stringifyPricingRules(item.pricing_rules),
+			//// Neoffice — held at the price announced at booking: that price is what gave the discount, not the offer of today that left the line dearer (it is not used up either)
+			...(isHeldAtTheAnnouncedPrice(item) ? { pricing_rules: "", discount_source: ANNOUNCED_PRICE } : {}),
 			// Manual rate edit tracking for audit logging
 			is_rate_manually_edited: item.is_rate_manually_edited || 0,
 			original_rate: item.original_rate || null,

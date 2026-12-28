@@ -338,6 +338,8 @@ class TestTheTillTakesTheAppointmentsOfAReservationApp(FrappeTestCase):
 				"price",
 				# the day's price of a service the till's price list does not know: long hair, a person's own price (24.12.2026)
 				"day_rate",
+				# what everybody was told of it when it was booked, the offers of that day off (28.12.2026)
+				"announced_price",
 				# the cabin of the step and whether it is still to be placed (51944267, 16.11.2026)
 				"cabin",
 				"needs_cabin",
@@ -352,6 +354,7 @@ class TestTheTillTakesTheAppointmentsOfAReservationApp(FrappeTestCase):
 		# The price a step announced is kept with it (the till holds it offline); none when the reservation does not say
 		self.assertIsNone(first["steps"][0]["price"])
 		self.assertIsNone(first["steps"][0]["day_rate"])
+		self.assertIsNone(first["steps"][0]["announced_price"])
 		# a step that asks for no cabin has none and none to place (51944267, 16.11.2026)
 		self.assertEqual((first["steps"][0]["cabin"], first["steps"][0]["needs_cabin"]), (None, False))
 		self.assertEqual(answer["appointments"][1]["invoice"], None)
@@ -751,6 +754,23 @@ class TestTheTillTakesTheAppointmentsOfAReservationApp(FrappeTestCase):
 		SITE["list"][0]["steps"][0]["day_rate"] = 220
 		answer = self.as_the_cashier(appointments.get_appointments, self.fx.profile, "2026-11-10")
 		self.assertEqual(answer["appointments"][0]["steps"][0]["day_rate"], 220.0)
+
+	# //// Neoffice — the price announced at booking is the most she pays (28.12.2026): the cart needs it on the line, and on the step for a till without the network
+	def test_what_was_announced_for_a_line_comes_with_it(self):
+		self.site_has(draft=["the_draft"], of_the_day=["the_list"])
+		invoice = self.a_draft_of_the_till()
+		told = [80, 0, None]
+		rows = frappe.get_doc("Sales Invoice", invoice).items
+		for given, kept in zip(told, [80.0, 0.0, None], strict=True):
+			hints = [{"line": row.name, "step": 1, "announced_price": given} for row in rows]
+			SITE["draft"] = self.a_draft_answer(invoice, items=hints)
+			draft = self.as_the_cashier(appointments.take_appointment, "BKG-1", self.fx.profile)
+			self.assertEqual([line["announced_price"] for line in draft["items"]], [kept] * len(rows))
+
+		SITE["list"] = [self.an_appointment(booking="BKG-1")]
+		SITE["list"][0]["steps"][0]["announced_price"] = 80
+		answer = self.as_the_cashier(appointments.get_appointments, self.fx.profile, "2026-11-10")
+		self.assertEqual(answer["appointments"][0]["steps"][0]["announced_price"], 80.0)
 
 	def test_the_options_of_a_line_come_with_it_and_what_has_no_option_says_none(self):
 		if not frappe.db.has_column("Sales Invoice Item", "posa_item_modifiers"):

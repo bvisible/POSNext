@@ -77,7 +77,8 @@ function buildCartPayload(cartStore, currency = "EUR") {
 		rate: item.rate || 0,
 		amount: item.amount || 0,
 		uom: item.uom || item.stock_uom || "Unit",
-		discount_percentage: item.discount_percentage || 0,
+		// //// Neoffice — at the nearest hundredth: the discount that makes the price announced at booking has as many decimals as it takes (utils/announcedPrice.js)
+		discount_percentage: Math.round((item.discount_percentage || 0) * 100) / 100,
 		image: item.image || null,
 	}))
 

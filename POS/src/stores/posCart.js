@@ -9,6 +9,8 @@ import { isCheaperWithTheHouses, isOffTheWholeSale, strongerOfferOf, theOneOffTh
 import { waitBeforeAskingAgain } from "@/utils/askAgain"; //// Neoffice — see that file
 //// Neoffice — and an offer at a fixed price is taken at its price, never above what the line costs without it (applyOfflinePriceDiscount below).
 import { fixedPriceOf, isAtAFixedPrice, putAtTheFixedPrice, takeOffEachPiece, unitAtTheFixedPrice } from "@/utils/fixedOfferPrice";
+//// Neoffice — the price announced at booking is the most a line costs
+import { mostItMayCost } from "@/utils/announcedPrice";
 import { useInvoice } from "@/composables/useInvoice";
 import {
 	COUPON_DISCOUNT_SOURCE,
@@ -709,6 +711,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				item.price_list_rate = item.rate;
 				//// Neoffice — the adjustment the line now carries, whichever way it went (see above).
 				item._modifiers_applied = Math.round((item.rate - own) * 1e6) / 1e6;
+				//// Neoffice — what was announced at booking is for what she booked: an option added since comes on top of it (utils/announcedPrice.js)
+				if (item.announced_price != null) item.announced_price = Math.max(0, item.announced_price + item._modifiers_applied - applied);
 			}
 			// Apply quantity from option if set
 			if (quantityValue > 0) {
@@ -1980,6 +1984,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 					is_already_discounted: pre.is_already_discounted || 0,
 					discount_source: pre.discount_source || "",
 					coupon_code: "",
+					//// Neoffice — what the line may not cost more than: the site adds the sale up with it (pos_next/announced_price.py)
+					...(mostItMayCost(item) === null ? {} : { announced_price: mostItMayCost(item) }),
 					//// Neoffice — ours: the offers are asked for the cart as the till shows it; not taken: what upstream's « Friends & Family » keeps under a coupon needs the answers of its recomputed prices
 					item_group: item.item_group,
 					brand: item.brand,
@@ -3661,6 +3667,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 
 		cartItem.uom = newUom;
 		cartItem.conversion_factor = conversionFactor;
+		//// Neoffice — the price announced at booking was that of the unit booked (utils/announcedPrice.js)
+		if (cartItem.announced_price != null) cartItem.announced_price = scaleRateForUomChange(cartItem.announced_price, oldConversion, conversionFactor);
 
 		if (shouldPreserveRateOnUomChange(cartItem)) {
 			cartItem.rate = scaleRateForUomChange(cartItem.rate, oldConversion, conversionFactor);
