@@ -625,6 +625,21 @@ describe("the agenda of the salon", () => {
 			expect(days[3].text()).toContain("1 h 30")
 		})
 
+		//// Neoffice — gray-400 stands at 1.69 on white and gray-500 under 4.5 (28.12.2026): what a closed day says is read as its name is, on a phone and on a computer
+		it("writes « Closed » and « Nobody works » in the grey of the day's name, not in a trace", () => {
+			store.week = week.map((d, at) => (at === 0 ? { ...d, closed: true } : d))
+			const days = mountIt().findAll("[data-test='agenda-week'] button")
+
+			for (const at of [0, 6]) {
+				const said = days[at].findAll("span").filter((span) => /^(Closed|Nobody works|—)$/.test(span.text()))
+				expect(said).toHaveLength(2)
+				for (const span of said) {
+					expect(span.classes()).toContain("text-gray-600")
+					expect(span.classes()).not.toContain("text-gray-400")
+				}
+			}
+		})
+
 		//// Neoffice — a day is 46 px wide on a phone (24.12.2026): each one says its number and its free time in few letters, and all of it to who listens
 		it("says each day in few letters for a phone, and whole to who listens", () => {
 			store.week = week.map((d, at) => (at === 0 ? { ...d, closed: true } : d))
