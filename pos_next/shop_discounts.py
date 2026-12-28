@@ -21,6 +21,8 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt
 
+from pos_next.announced_price import at_most
+
 HOOK = "pos_next_shop_discounts"
 # What the browser may be away from the server's figure before the sale is refused (a cent of rounding on a few lines).
 TOLERANCE = 0.05
@@ -97,7 +99,7 @@ def require_the_expected_total(doc, expected: float | None):
 
 
 def unit_rate_after_the_offers(row: dict) -> float:
-	"""What one unit of a line costs once the ERP's offers have taken theirs (the line's rate, or the list price less its discount)."""
+	"""What one unit of a line costs once the ERP's offers have taken theirs (the line's rate, or the list price less its discount), and never more than what was announced for it at booking."""
 	qty = flt(row.get("qty") or row.get("quantity"))
 	list_rate = flt(row.get("price_list_rate") or row.get("rate"))
 	rate = flt(row.get("rate")) or list_rate
@@ -109,7 +111,7 @@ def unit_rate_after_the_offers(row: dict) -> float:
 		net = list_rate - line_discount / qty
 	else:
 		net = rate
-	return flt(max(min(rate, net), 0), 6)
+	return flt(at_most(row, max(min(rate, net), 0)), 6)
 
 
 def without_the_shops_rules(offers: list) -> list:

@@ -23,6 +23,9 @@ from frappe.utils import cint, cstr, flt, get_datetime, nowdate, nowtime
 # //// Neoffice — the till's door to the shop's discounts (see the file)
 from pos_next import her_discount_or_the_houses, line_discount_limit, shop_discounts, total_in_currency
 
+# //// Neoffice — the price announced at booking is the most a line costs (see the file)
+from pos_next.announced_price import at_most
+
 # //// Neoffice — the card and TWINT payments of a sale, and what its returns give back of them (see the file)
 from pos_next.api.card_payments import give_back_for, link_to_the_sale, said_of
 
@@ -5754,6 +5757,8 @@ def _evaluate_transaction_offers(
 				"stock_uom": prep.stock_uom,
 				"rate": prep.rate,
 				"price_list_rate": prep.price_list_rate,
+				# //// Neoffice — a line that costs nothing (given by an offer, announced at 0.00): ERPNext takes a rate of 0 for one it has to fill in, from the list price
+				"discount_percentage": 0 if flt(prep.rate) else 100,
 				"base_rate": prep.base_rate,
 				"base_price_list_rate": prep.base_price_list_rate,
 				"amount": flt(prep.rate) * flt(prep.qty),
@@ -5928,7 +5933,8 @@ def _what_a_unit_costs(line, sent):
 		price = list_rate
 	if flt(line.get("fixed_rate")):
 		# a price typed by hand takes the place of the offer's, as at the till (utils/fixedOfferPrice.js)
-		return flt(line.fixed_rate if price == list_rate else price, precision)
+		# //// Neoffice — `at_most`: never more than what was announced to her at booking (pos_next/announced_price.py, 28.12.2026)
+		return flt(at_most(sent, line.fixed_rate if price == list_rate else price), precision)
 
 	if shop_discounts.an_offer_priced(line):
 		taken = line
@@ -5937,7 +5943,8 @@ def _what_a_unit_costs(line, sent):
 	percentage = flt(taken.get("discount_percentage"))
 	qty = flt(line.get("qty") or line.get("quantity")) or 1
 	off = price * percentage / 100 if percentage else flt(taken.get("discount_amount")) / qty
-	return flt(max(price - off, 0), precision)
+	# //// Neoffice — `at_most`, as above
+	return flt(at_most(sent, max(price - off, 0)), precision)
 
 
 # permission-check: ok prices the cart the caller sends

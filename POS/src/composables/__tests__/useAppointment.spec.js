@@ -782,6 +782,20 @@ describe("an appointment collected at the price announced at booking (setting «
 		expect([item.rate, item.price_list_rate, item.price_note]).toEqual([65, 65, null])
 	})
 
+	//// Neoffice — the price announced is the most she pays (product owner, 28.12.2026): the line carries it, the cart holds it there (thePriceAnnouncedAtBookingIsAMaximum.spec.js)
+	it("is the most she pays: the line carries what was announced, with the network and without it, at a till set to collect it only", async () => {
+		const answered = line("COUPE", "Coupe femme", 90, "Sonia", { price_list_rate: 100, announced_price: 80 })
+		expect(cartLineOfAppointment(answered, null, true).item.announced_price).toBe(80)
+		expect(cartLineOfAppointment(answered, 100, false).item.announced_price).toBeNull()
+		expect(cartLineOfAppointment(line("COUPE", "Coupe femme", 90, "Sonia"), null, true).item.announced_price).toBeNull()
+
+		network.isOffline = true
+		cached.items = { COUPE: { price_list_rate: 100 } }
+		await useAppointment().takeAppointment({ ...row, steps: [{ ...row.steps[0], price: 100, announced_price: 80 }] })
+
+		expect(lines().map((item) => [item.price_list_rate, item.amount])).toEqual([[100, 80]])
+	})
+
 	it("says so, and keeps the day's price, for a line whose announced price the agenda kept offline does not hold", async () => {
 		network.isOffline = true
 		cached.items = { COUPE: { price_list_rate: 70 }, COULEUR: { price_list_rate: 80 } }

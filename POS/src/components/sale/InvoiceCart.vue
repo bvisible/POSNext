@@ -2777,6 +2777,8 @@ import {
 } from "@/utils/friendsAndFamily";
 //// Neoffice — ours: our cart's own drawing; upstream's « Create Only Sales Order » and its customer search are not taken
 import { isFullyDiscountedLine, lineDiscountPercent, lineSavingTitle } from "@/utils/cartLineLabels";
+//// Neoffice — see savingSource
+import { isHeldAtTheAnnouncedPrice } from "@/utils/announcedPrice";
 import {
 	getDisplayQuantity as getDisplayQuantityForLine,
 	resolvePaidQuantityFromDisplay as resolvePaidQtyForLine,
@@ -3831,6 +3833,8 @@ const savingTitle = lineSavingTitle;
 function savingSource(item) {
 	// A free coupon line's title is "Free": the coupon is named beside it.
 	if (item.coupon_code) return isFullyDiscountedLine(item) ? item.coupon_code : "";
+	//// Neoffice — held at the price announced at booking: no offer of today made it (utils/announcedPrice.js)
+	if (isHeldAtTheAnnouncedPrice(item)) return "";
 	return savingOffer(item)?.name || "";
 }
 

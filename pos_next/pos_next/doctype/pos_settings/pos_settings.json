@@ -751,7 +751,7 @@
   {
    "default": "Price of the day",
    "depends_on": "enable_appointments",
-   "description": "The price a collected appointment is rung at: the price of the day (the till prices the services again, offers included) or the price announced at booking (the line keeps the amount the booking prepared).",
+   "description": "The price a collected appointment is rung at: the price of the day (the till prices the services again, offers included) or the price announced at booking (the customer never pays more than the price announced, and a better offer of today still counts).",
    "fieldname": "appointment_price",
    "fieldtype": "Select",
    "label": "Price collected",
@@ -1272,7 +1272,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-27 15:00:00.000000",
+ "modified": "2026-12-28 09:30:00.000000",
  "modified_by": "Administrator",
  "module": "POS Next",
  "name": "POS Settings",

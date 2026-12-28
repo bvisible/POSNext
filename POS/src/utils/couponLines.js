@@ -12,6 +12,8 @@
  * coupon, and removing the coupon gives it back.
  */
 
+//// Neoffice — see preCouponDiscount
+import { discountBeforeTheAnnouncedPrice } from "@/utils/announcedPrice";
 import { roundCurrency, unitRateLineDiscount, unitRoundedAmountDiscount } from "@/utils/currency";
 import { requestedDiscountAmount } from "@/utils/manualDiscount";
 
@@ -32,8 +34,8 @@ export function isCouponLine(item) {
 export function preCouponDiscount(item) {
 	if (isCouponLine(item)) return item.pre_coupon_discount || NO_DISCOUNT;
 	return {
-		discount_percentage: item.discount_percentage || 0,
-		discount_amount: item.discount_amount || 0,
+		//// Neoffice — what the offers left: the price announced at booking, which may hold the line lower, is not a discount somebody gave (utils/announcedPrice.js)
+		...discountBeforeTheAnnouncedPrice(item),
 		discount_source: item.discount_source || "",
 		is_already_discounted: item.is_already_discounted || 0,
 	};

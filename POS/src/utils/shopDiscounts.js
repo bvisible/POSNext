@@ -2,6 +2,7 @@
 //// same ones the web cart and the desk give) and computes NONE of them: the server prices the cart (apply_offers, `shop` block) and again when it
 //// saves the sale. What is here only puts the server's figures on the cart's lines and takes them off again, so that the payload to the server
 //// always carries the lines WITHOUT the shop's share (the server prices that base) and the draft carries the lines WITH it.
+import { isHeldAtTheAnnouncedPrice, keepUnderTheShopsShare, takeBackFromUnderTheShopsShare } from "@/utils/announcedPrice";
 import { roundCurrency } from "@/utils/currency";
 
 const SHOP_CODES_MAX = 5;
@@ -18,11 +19,11 @@ export function shopLineOf(item) {
 
 /**
  * The line as it was before the shop's share: the line discount less what the shop took (an amount: a percentage the cashier or an offer
- * gave is read again by the server, and by the offers, on the next pass).
+ * gave is read again by the server, and by the offers, on the next pass). One held at the price announced at booking is as the offers left it.
  */
 export function stripShopDiscount(item) {
 	const part = shopLineOf(item);
-	if (part > 0) {
+	if (part > 0 && !takeBackFromUnderTheShopsShare(item)) {
 		const left = Math.max(roundCurrency((Number(item.discount_amount) || 0) - part), 0);
 		item.discount_amount = left;
 		item.discount_percentage = 0;
@@ -54,6 +55,7 @@ export function addShopDiscount(item, unit, rule) {
 		item.shop_discount_rule = "";
 		return false;
 	}
+	if (isHeldAtTheAnnouncedPrice(item)) keepUnderTheShopsShare(item);
 	item.discount_percentage = 0;
 	item.discount_amount = roundCurrency(current + part);
 	item.discount_mode = "amount";

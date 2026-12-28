@@ -3,6 +3,7 @@
 // //// ERPNext decides it (its hook `choose_pricing_rules`, the theme's equal_offers.py); without the network the cart applies the offers itself, first come first served, and has to make the
 // //// same choice.
 
+import { discountBeforeTheAnnouncedPrice } from "@/utils/announcedPrice"
 import { fixedPriceOf, lessTheAmount } from "@/utils/fixedOfferPrice"
 import { getProductStrategyForOffer, getStrategyForOffer } from "@/utils/offerStrategies"
 
@@ -38,7 +39,9 @@ export function coversTheLine(offer, item) {
 	return offer.apply_on === "Transaction"
 }
 
-/** Whether a line still waits for an offer that covers it: nothing was taken off it, by an offer, a coupon or the cashier's hand. */
+const hasADiscount = ({ discount_percentage, discount_amount }) => number(discount_percentage) > 0 || number(discount_amount) > 0
+
+/** Whether a line still waits for an offer that covers it: nothing was taken off it, by an offer, a coupon or the cashier's hand (the price announced at booking is none of them). */
 export const waitsForTheOffer = (offer, item) =>
 	lowersThePrice(offer) &&
 	coversTheLine(offer, item) &&
@@ -46,7 +49,7 @@ export const waitsForTheOffer = (offer, item) =>
 	item.is_rate_manually_edited !== 1 &&
 	!item.discount_source &&
 	![].concat(item.pricing_rules || []).some(Boolean) &&
-	!(number(item.discount_percentage) > 0 || number(item.discount_amount) > 0)
+	!hasADiscount(discountBeforeTheAnnouncedPrice(item))
 
 /** What a line costs with an offer, as the cart applies it without the network: an amount is taken off each piece, a fixed price is the price of each unit. */
 function costWith(offer, item) {

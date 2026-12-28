@@ -26263,14 +26263,14 @@ msgid "The person who served: the tip is shared between the people of the sale, 
 msgstr "La personne qui a servi : le pourboire est partagé entre les personnes de la vente, chacune pour sa part (l'utilisateur qui a encaissé si personne n'est nommé). Cagnotte commune : un pourboire à personne, réparti par le commerce."
 
 #: pos_next/till_settings/registry.py:1599
-msgid "The price a collected appointment is rung at. Price of the day (proposed): the till prices the services again at today's prices, offers included. Price announced at booking: each line keeps the amount the booking prepared, for a trade whose announced price binds. Without the network the till can only price at the day's prices it has kept."
-msgstr "Le prix auquel un rendez-vous encaissé est saisi. Prix du jour (proposé) : la caisse recalcule les prestations au prix du jour, promotions comprises. Prix annoncé à la réservation : chaque ligne garde le montant prévu par la réservation, pour un commerce dont le prix annoncé fait foi. Sans réseau, la caisse ne peut calculer qu'aux prix du jour déjà gardés en mémoire."
+msgid "The price a collected appointment is rung at. Price of the day (proposed): the till prices the services again at today's prices, offers included. Price announced at booking: the customer never pays more than what was announced at booking, and a better offer of today still counts. An appointment that kept no price is rung at the price of the day."
+msgstr "Le prix auquel un rendez-vous encaissé est saisi. Prix du jour (proposé) : la caisse recalcule les prestations au prix du jour, promotions comprises. Prix annoncé à la réservation : le client ne paie jamais plus que le prix annoncé lors de sa réservation, et une promotion meilleure du jour reste valable. Un rendez-vous qui n'a gardé aucun prix est saisi au prix du jour."
 
 #. Description of the 'Price collected' (Select) field in DocType 'POS
 #. Settings'
 #: pos_next/pos_next/doctype/pos_settings/pos_settings.json:720
-msgid "The price a collected appointment is rung at: the price of the day (the till prices the services again, offers included) or the price announced at booking (the line keeps the amount the booking prepared)."
-msgstr "Le prix auquel un rendez-vous encaissé est saisi : le prix du jour (la caisse recalcule les prestations, promotions comprises) ou le prix annoncé à la réservation (la ligne garde le montant prévu par la réservation)."
+msgid "The price a collected appointment is rung at: the price of the day (the till prices the services again, offers included) or the price announced at booking (the customer never pays more than the price announced, and a better offer of today still counts)."
+msgstr "Le prix auquel un rendez-vous encaissé est saisi : le prix du jour (la caisse recalcule les prestations, promotions comprises) ou le prix annoncé à la réservation (le client ne paie jamais plus que le prix annoncé, et une promotion meilleure du jour reste valable)."
 
 #: POS/src/components/sale/AppointmentSheet.vue:58
 msgid "The price announced at booking is collected."

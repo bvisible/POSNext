@@ -81,6 +81,34 @@ class TestAnOfferOnTheWholeSaleIsWorkedOutOnWhatTheLinesCost(_OffersBase):
 		typed_then_less = {"rate": 60, "price_list_rate": 80, **by_hand}
 		self.assertEqual(self.off(a, {**b, **typed_then_less}, rules=[sale]), 9.5)
 
+	def test_a_line_costs_no_more_than_what_was_announced_at_booking(self):
+		"""The till holds a line there (POS/src/utils/announcedPrice.js, 28.12.2026) and says it: 10 % of 65.00 told for ITEM_B, not of the 80.00 it costs today."""
+		sale, seven = self.sale(), _percent_off("_PNXT_TEST Seven B", ITEM_B, 7)
+		fixed = _make_rule(
+			"_PNXT_TEST At 75",
+			apply_on="Item Code",
+			items=[{"item_code": ITEM_B}],
+			rate_or_discount="Rate",
+			price_or_product_discount="Price",
+			rate=75,
+		)
+		a, b = _line(self.ctx, ITEM_A), _line(self.ctx, ITEM_B)
+		for told, rules, given in (
+			(65, [sale], 11.5),
+			(65, [seven, sale], 11.5),  # 74.40 today
+			(65, [fixed, sale], 11.5),
+			(78, [seven, sale], 12.44),  # today's is the better one
+			(0, [sale], 5),
+			(None, [sale], 13),
+		):
+			with self.subTest(told=told, rules=rules):
+				self.assertEqual(self.off(a, {**b, "announced_price": told}, rules=rules), given)
+
+	def test_a_line_that_an_offer_gives_counts_for_nothing(self):
+		"""ERPNext filled the rate of 0.00 in from the list price again: « 10 % off the whole sale » was 13.00, on 80.00 nobody pays."""
+		given, sale = _percent_off("_PNXT_TEST Given B", ITEM_B, 100), self.sale()
+		self.assertEqual(self.off(rules=[given, sale]), 5)
+
 	def test_an_offer_that_is_gone_takes_its_price_with_it(self):
 		cut, sale = self.at_30(), self.sale()
 		b = _line(self.ctx, ITEM_B)
