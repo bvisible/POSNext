@@ -34,6 +34,14 @@
   <link rel="apple-touch-icon" href="/assets/pos_next/pos/apple-touch-icon.png" />
   <!-- //// revert window title back to original (auto-built test cleanup) — c35b9bc -->
   <title>Neopos</title>
+  <!-- //// Neoffice — Chrome offers to install the till ONCE per page, 0.2 to 0.6 s after it opens (measured on 28.12.2026), before the program below runs on a tablet: kept here, from the first line, for the -->
+  <!-- //// screen that shows the offer (composables/usePWAInstall.js). It also keeps Chrome's own band off the pages the customers open. -->
+  <script>
+    addEventListener("beforeinstallprompt", function (event) {
+      event.preventDefault();
+      window.posInstallInvitation = event;
+    });
+  </script>
   <!-- //// Neoffice — the waiting screen below is drawn before the program: it takes the look the device keeps for the whole suite (utils/colorMode.js, which takes over) -->
   <script>
     try {
@@ -50,8 +58,8 @@
   <!-- //// missing files: that load was not taken. Upstream develop moved it to the end of the -->
   <!-- //// body behind a guard that loads nothing unless nexus_demo is installed; that block is -->
   <!-- //// taken as is (see its marker). A trial countdown of ours would live in erpnext_quota. -->
-  <script type="module" crossorigin src="/assets/pos_next/pos/assets/index-GoeO1jKp.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/pos_next/pos/assets/index-CKHSCmq8.css">
+  <script type="module" crossorigin src="/assets/pos_next/pos/assets/index-Bd76EqiR.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/pos_next/pos/assets/index-mOQoRi3F.css">
 <link rel="manifest" href="/assets/pos_next/pos/manifest.webmanifest"></head>
 
 <body>

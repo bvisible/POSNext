@@ -1,0 +1,1 @@
+const c="Kitchen",e="Runner",t="Pass";function u({screen:s,station_name:n,station_type:r}){return s!==e?n||__("Kitchen, all stations"):n?r===t?n:__("Runner — {0}",[n]):__("Runner, all stations")}export{c as K,t as P,e as R,u as s};
