@@ -2779,6 +2779,8 @@ import {
 import { isFullyDiscountedLine, lineDiscountPercent, lineSavingTitle } from "@/utils/cartLineLabels";
 //// Neoffice — see savingSource
 import { isHeldAtTheAnnouncedPrice } from "@/utils/announcedPrice";
+//// Neoffice — see appliedOfferCount
+import { offersThatCount } from "@/utils/offerOfTheLine";
 import {
 	getDisplayQuantity as getDisplayQuantityForLine,
 	resolvePaidQuantityFromDisplay as resolvePaidQtyForLine,
@@ -3277,7 +3279,8 @@ watch(
  * Used for the badge on the "Offers" button.
  * @returns {Number} Count of applied offers
  */
-const appliedOfferCount = computed(() => (props.appliedOffers || []).length);
+//// Neoffice — an offer that leaves a line dearer than the price announced at booking is not counted: it takes nothing off the sale (utils/offerOfTheLine.js, 28.12.2026)
+const appliedOfferCount = computed(() => offersThatCount(props.appliedOffers, props.items).length);
 
 /**
  * Pre-computed customer lookup map for O(1) access by ID.
@@ -3834,7 +3837,7 @@ function savingSource(item) {
 	// A free coupon line's title is "Free": the coupon is named beside it.
 	if (item.coupon_code) return isFullyDiscountedLine(item) ? item.coupon_code : "";
 	//// Neoffice — held at the price announced at booking: no offer of today made it (utils/announcedPrice.js)
-	if (isHeldAtTheAnnouncedPrice(item)) return "";
+	if (isHeldAtTheAnnouncedPrice(item)) return __("Price announced at booking");
 	return savingOffer(item)?.name || "";
 }
 

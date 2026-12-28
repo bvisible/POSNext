@@ -2,9 +2,7 @@
  * What the cart says a line saves: "20% off", "1 free", "Coupon WELCOME10".
  * Pure functions (no stores), so the cart and its tests share them.
  */
-
 //// Neoffice — see lineSavingTitle
-import { isHeldAtTheAnnouncedPrice } from "@/utils/announcedPrice";
 
 function t(text, args) {
 	const translate = globalThis.__;
@@ -61,8 +59,7 @@ function isGiftSaving(item) {
 export function lineSavingTitle(item) {
 	// A paid line discounted to nothing (100% coupon or price rule) is free (D-R2-06).
 	if (isFullyDiscountedLine(item)) return t("Free");
-	//// Neoffice — no offer of today makes this price: it is the one the customer was told (utils/announcedPrice.js)
-	if (isHeldAtTheAnnouncedPrice(item) && !(num(item.shop_discount) > 0)) return t("Price announced at booking");
+	//// Neoffice — a line sold at the price announced at booking says its percentage like any other: the cart names that price on the line under it (savingSource, InvoiceCart.vue)
 	if (item?.coupon_code) {
 		const pre = num(item.pre_coupon_discount?.discount_percentage);
 		return item.coupon_stacked && pre > 0
