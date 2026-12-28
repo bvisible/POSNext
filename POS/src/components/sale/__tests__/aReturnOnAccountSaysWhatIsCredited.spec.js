@@ -25,6 +25,15 @@ vi.mock("frappe-ui", () => ({
 		return { data: null, loading: false, fetch: ask, reload: ask, submit: ask };
 	},
 }));
+//// Neoffice — the refund is the till's drawer since 28.12.2026: its slots alone are read here
+vi.mock("@/components/NeoDrawer.vue", () => ({
+	default: {
+		name: "NeoDrawer",
+		props: ["modelValue", "title", "eyebrow", "cardStays", "canGoBack", "backLabel", "still", "quietFocus"],
+		emits: ["update:modelValue", "back"],
+		template: `<section v-if="modelValue"><h2>{{ title }}</h2><slot name="tools" /><div class="overflow-y-auto"><slot /></div><aside><slot name="card-head" /><slot name="card" /></aside><footer><slot name="foot" /></footer></section>`,
+	},
+}));
 vi.mock("@/composables/useAuthorization", () => ({
 	useAuthorization: () => ({ requireAuthorization: async () => ({ token: null }) }),
 }));
@@ -96,44 +105,41 @@ async function open({ paid, outstanding, quantity = 2, onAccount = true }) {
 	wrapper.vm.toggleItemSelection(row);
 	row.return_qty = quantity;
 	await flushPromises();
-	if (onAccount) await wrapper.find('input[type="checkbox"].text-emerald-600').setValue(true);
+	if (onAccount) await wrapper.get('[data-test="refund-way-credit"]').trigger("click");
 	await flushPromises();
 }
-/** Every amount that follows these words in the window. */
-const after = (words) =>
-	[...wrapper.text().matchAll(new RegExp(`${words}\\s*(-?)[^\\d-]*(\\d+\\.\\d\\d)`, "g"))].map(
-		([, sign, amount]) => Number(sign + amount)
-	);
+/** What the card says: its caption, its amount in large, and what comes off the debt. */
+const card = () => {
+	const read = (what) => wrapper.find(`[data-test="${what}"]`);
+	const amount = (what) => (read(what).exists() ? Number(read(what).text().match(/(\d+\.\d\d)/)[1]) : null);
+	return [read("refund-caption").text(), amount("refund-amount"), amount("refund-owed")];
+};
 
+//// Neoffice — the card says each amount once, in sight beside the lines (28.12.2026); the window said it in a notice and again in a summary
 describe("a return on account says what the customer is credited", () => {
-	it("a sale paid in full: all of it, in the notice and in the summary", async () => {
+	it("a sale paid in full: all of it", async () => {
 		await open({ paid: 100, outstanding: 0 });
-		expect(after("Amount to Credit:")).toEqual([100, 100]);
-		expect(wrapper.text()).not.toContain("Refund Amount:");
+		expect(card()).toEqual(["Kept for the customer", 100, null]);
+		expect(wrapper.get('[data-test="refund-create"]').text()).toBe("Keep 100.00 for the customer");
 	});
 
 	it("a sale with 70.00 still owed: 30.00, and the 70.00 come off what is owed", async () => {
 		await open({ paid: 30, outstanding: 70 });
-		expect(after("Amount to Credit:")).toEqual([30, 30]);
-		expect(after("Credit Adjustment:")).toEqual([-70]);
-		expect(wrapper.text()).not.toContain("Cash Refund:");
+		expect(card()).toEqual(["Kept for the customer", 30, 70]);
 	});
 
 	it("half of it taken back: nothing is credited, it is less than what is owed", async () => {
 		await open({ paid: 30, outstanding: 70, quantity: 1 });
-		expect(after("Amount to Credit:")).toEqual([0, 0]);
-		expect(after("Credit Adjustment:")).toEqual([-50]);
+		expect(card()).toEqual(["Kept for the customer", 0, 50]);
 	});
 
 	it("a sale with a credit already open on it: the whole of what is taken back now", async () => {
 		await open({ paid: 100, outstanding: -50, quantity: 1 });
-		expect(after("Amount to Credit:")).toEqual([50, 50]);
+		expect(card()).toEqual(["Kept for the customer", 50, null]);
 	});
 
 	it("given back in cash, a sale paid in part is said as before: in proportion to what was paid", async () => {
 		await open({ paid: 30, outstanding: 70, quantity: 1, onAccount: false });
-		expect(after("Cash Refund:")).toEqual([15, 15]);
-		expect(after("Credit Adjustment:")).toEqual([35, -35]);
-		expect(wrapper.text()).not.toContain("Amount to Credit:");
+		expect(card()).toEqual(["To give back to the customer", 15, 35]);
 	});
 });

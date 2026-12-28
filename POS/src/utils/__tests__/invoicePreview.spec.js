@@ -6,7 +6,7 @@
  * held on the device (an offline sale) carries its lines itself and gets the same preview.
  */
 import { describe, expect, it } from "vitest";
-import { PREVIEW_NAME_MAX, fittingLines, invoicePreview, truncateName } from "@/utils/invoicePreview";
+import { PREVIEW_NAME_MAX, invoicePreview, truncateName } from "@/utils/invoicePreview";
 
 const line = (item_name, qty, uom = null) => ({ item_name, qty, uom });
 
@@ -167,32 +167,5 @@ describe("truncateName", () => {
 	it("tolerates a missing name", () => {
 		expect(truncateName(undefined)).toBe("");
 		expect(truncateName(null)).toBe("");
-	});
-});
-
-describe("fittingLines", () => {
-	it("holds every dish when they all sit on the first two lines", () => {
-		expect(fittingLines([0, 0, 0])).toBe(3);
-		expect(fittingLines([0, 0, 16])).toBe(3);
-		expect(fittingLines([0, 16, 16])).toBe(3);
-	});
-
-	it("leaves out the dishes that fell under the second line, and every one after it", () => {
-		expect(fittingLines([0, 16, 32])).toBe(2);
-		expect(fittingLines([0, 16, 32, 32])).toBe(2);
-		expect(fittingLines([0, 16, 32, 48, 48])).toBe(2);
-	});
-
-	it("takes two tops a pixel apart for one line", () => {
-		expect(fittingLines([0, 1, 16, 17.5])).toBe(4);
-	});
-
-	it("is about the room asked for", () => {
-		expect(fittingLines([0, 16, 32], 3)).toBe(3);
-		expect(fittingLines([0, 0, 16], 1)).toBe(2);
-	});
-
-	it("tolerates no dish at all", () => {
-		expect(fittingLines([])).toBe(0);
 	});
 });

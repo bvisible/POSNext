@@ -12,8 +12,7 @@
  * before the server sent a preview) carries its lines itself (`items`, or `data.items` in the offline queue) and
  * gets the same preview from them.
  *
- * Each dish is drawn on its own (components/sale/InvoiceTicketPreview.vue) so that a dish is shown whole or not at
- * all; `fittingLines` says how many the room of two lines holds, and the « +n » counts the rest.
+ * The row that draws it is components/invoices/TicketHistoryList.vue, through utils/ticketRow.js, which puts the dishes that were searched for first.
  */
 import { useFormatters } from "@/composables/useFormatters";
 
@@ -25,9 +24,6 @@ export const PREVIEW_LINES = 3;
  * dish is cut by the width of its column, with an ellipsis, by the stylesheet); the whole name stays in the tooltip.
  */
 export const PREVIEW_NAME_MAX = 60;
-
-/** Lines of text a preview may take in a row. */
-export const PREVIEW_MAX_LINES = 2;
 
 const SEPARATOR = " · ";
 
@@ -103,26 +99,4 @@ export function invoicePreview(invoice) {
 		title: dishes.map((dish) => dish.title).join(SEPARATOR),
 		hidden: Math.max(0, count - taken.length),
 	};
-}
-
-/**
- * How many dishes, taken in order, the room of `maxLines` lines holds: `tops` are the vertical positions of the
- * dishes as laid out (offsetTop), dishes on one line sharing theirs. A dish that wrapped under the last line is
- * not shown, nor any after it.
- * @param {number[]} tops
- * @param {number} maxLines
- * @param {number} tolerance - pixels two tops may differ by and still be one line
- * @returns {number}
- */
-export function fittingLines(tops, maxLines = PREVIEW_MAX_LINES, tolerance = 2) {
-	const lineTops = [];
-	let fitting = 0;
-	for (const top of tops) {
-		if (!lineTops.some((seen) => Math.abs(seen - top) <= tolerance)) {
-			if (lineTops.length >= maxLines) break;
-			lineTops.push(top);
-		}
-		fitting += 1;
-	}
-	return fitting;
 }

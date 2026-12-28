@@ -30,6 +30,15 @@ vi.mock("frappe-ui", () => ({
 		return { data: null, loading: false, fetch: ask, reload: ask, submit: ask };
 	},
 }));
+//// Neoffice — the refund is the till's drawer since 28.12.2026: its slots alone are read here
+vi.mock("@/components/NeoDrawer.vue", () => ({
+	default: {
+		name: "NeoDrawer",
+		props: ["modelValue", "title", "eyebrow", "cardStays", "canGoBack", "backLabel", "still", "quietFocus"],
+		emits: ["update:modelValue", "back"],
+		template: `<section v-if="modelValue"><h2>{{ title }}</h2><slot name="tools" /><div class="overflow-y-auto"><slot /></div><aside><slot name="card-head" /><slot name="card" /></aside><footer><slot name="foot" /></footer></section>`,
+	},
+}));
 vi.mock("@/composables/useAuthorization", () => ({
 	useAuthorization: () => ({ requireAuthorization: async () => ({ token: null }) }),
 }));
@@ -182,8 +191,9 @@ describe("the refund of a sale paid in part with points", () => {
 
 	it("says the points beside the money: the summary is out of sight on the screen of a till", async () => {
 		await open();
-		const said = wrapper.get('[data-test="refund-money"]').text().replace(/\s+/g, " ");
-		expect(said).toMatch(/Given back as points: 17 points ?-.*1\.70 ?Total Refund:.*8\.30/);
+		//// Neoffice — one card says it all, always in sight beside the lines (28.12.2026)
+		expect(shown("refund-amount")).toContain("8.30");
+		expect(wrapper.get('[data-test="refund-sum"]').text().replace(/\s+/g, " ")).toMatch(/Given back as points: 17 points ?-.*1\.70/);
 	});
 
 	it("never cuts an amount in two on a phone", async () => {
@@ -234,7 +244,7 @@ describe("the refund of a sale paid in part with points", () => {
 			back: { amount: 10, said: "100 points" },
 		});
 		expect(wrapper.vm.isOriginalCreditSale).toBe(false);
-		expect(wrapper.find("select.payment-select").exists()).toBe(false);
+		expect(wrapper.find('[data-test="refund-money"]').exists()).toBe(false);
 		expect(wrapper.vm.canCreateReturn).toBe(true);
 		expect(await create()).toEqual([]);
 	});
@@ -248,10 +258,9 @@ describe("the refund of a sale paid in part with points", () => {
 	it("on account, credits neither the points nor what is still owed", async () => {
 		await open({ cash: 20, due: 30, back: { amount: 10, said: "100 points" } });
 		await choose(6);
-		wrapper.vm.addToCustomerCredit = true;
-		await flushPromises();
-		expect(wrapper.text()).toMatch(/Amount to Credit:[^\d-]*20\.00/);
-		expect(wrapper.text()).not.toMatch(/Amount to Credit:[^\d-]*30\.00/);
+		await wrapper.get('[data-test="refund-way-credit"]').trigger("click");
+		expect(shown("refund-caption")).toBe("Kept for the customer");
+		expect(shown("refund-amount")).toMatch(/20\.00$/);
 	});
 });
 

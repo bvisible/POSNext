@@ -10,7 +10,7 @@ import { h, nextTick } from "vue";
 
 const state = vi.hoisted(() => {
 	globalThis.__ = (text, args) => (args ? text.replace(/\{(\d+)\}/g, (_, i) => String(args[i])) : text);
-	return { history: null, answer: null, asked: [], offline: false, reloads: 0 };
+	return { rows: [], reads: [], answer: null, asked: [], offline: false };
 });
 
 const callMock = vi.hoisted(() => async (method, args) => {
@@ -24,6 +24,11 @@ const callMock = vi.hoisted(() => async (method, args) => {
 		);
 		return { message: answer };
 	}
+	//// Neoffice — the history of the till reads its tickets on the server (28.12.2026)
+	if (method.endsWith("ticket_history.get_tickets")) {
+		state.reads.push(args);
+		return { message: { tickets: JSON.parse(JSON.stringify(state.rows)), found: state.rows.length, modes: [] } };
+	}
 	if (method.endsWith("get_unpaid_invoices")) return [];
 	return {};
 });
@@ -34,13 +39,20 @@ vi.mock("frappe-ui", () => ({
 	FeatherIcon: { template: "<i />" },
 	LoadingIndicator: { template: "<i />" },
 	call: callMock,
-	createResource: (options) => {
-		state.history = options;
-		return { loading: false, reload: () => state.reloads++, fetch: vi.fn() };
-	},
+	createResource: () => ({ loading: false, reload: vi.fn(), fetch: vi.fn() }),
 }));
 vi.mock("@/utils/apiWrapper", () => ({ call: callMock }));
 vi.mock("@/utils/offline/offlineState", () => ({ isOffline: () => state.offline }));
+vi.mock("@/composables/useOfflineStatus", async () => {
+	const { ref } = await import("vue");
+	return { useOfflineStatus: () => ({ isOffline: ref(false) }) };
+});
+vi.mock("@/components/NeoDrawer.vue", () => ({
+	default: {
+		props: ["modelValue"],
+		template: `<section v-if="modelValue"><slot name="tools" /><slot /><slot name="card-head" /><slot name="card" /><slot name="foot" /></section>`,
+	},
+}));
 vi.mock("@/utils/offline/sync", () => ({
 	cacheUnpaidInvoices: vi.fn(),
 	cacheUnpaidSummary: vi.fn(),
@@ -118,8 +130,9 @@ const place = (component, props) => {
 };
 const WINDOWS = {
 	"the history of the till": async (rows = ROWS) => {
-		place(InvoiceHistoryDialog, { modelValue: true, posOpeningShift: "S-1" });
-		state.history.onSuccess(rows);
+		state.rows = rows;
+		place(InvoiceHistoryDialog, { modelValue: false, posOpeningShift: "S-1" });
+		await wrapper.setProps({ modelValue: true });
 		await flushPromises();
 	},
 	"the history tab of the invoices": async (rows = ROWS) => {
@@ -131,13 +144,20 @@ const WINDOWS = {
 	},
 };
 const button = (name) => wrapper.find(`[data-test="correct-${name}"]`);
+//// Neoffice — in the history, the actions of a ticket are in the card, once it is tapped (28.12.2026); in the invoices each row has its own
+const reach = async (name) => {
+	const row = wrapper.find(`[data-test="ticket-${name}"]`);
+	if (row.exists()) await row.trigger("click");
+	return button(name);
+};
 const notice = () => wrapper.find('[data-test="correction-notice"]');
 
 beforeEach(() => {
-	window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+	window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
 	state.answer = ANSWER;
 	state.asked = [];
 	state.offline = false;
+	state.reads = [];
 });
 afterEach(() => wrapper?.unmount());
 
@@ -145,30 +165,30 @@ describe.each(Object.entries(WINDOWS))("%s", (_name, open) => {
 	it("asks once for the submitted sales of the page, and offers « Correct » on those the server answers for", async () => {
 		await open();
 		expect(state.asked).toEqual([{ pos_profile: "Till", invoices: ["FA-2", "FA-1"] }]);
-		expect(button("FA-1").text()).toBe("Correct");
+		expect((await reach("FA-1")).text()).toMatch(/^Correct/);
 		expect(button("FA-1").attributes("aria-disabled")).toBe("false");
-		expect(button("FA-2").exists()).toBe(true);
+		expect((await reach("FA-2")).exists()).toBe(true);
 		// Nothing was paid on a draft
-		expect(button("FA-3").exists()).toBe(false);
+		expect((await reach("FA-3")).exists()).toBe(false);
 	});
 
 	it("opens the correction window of the closing on the ticket, with the modes it may move to", async () => {
 		await open();
-		await button("FA-1").trigger("click");
+		await (await reach("FA-1")).trigger("click");
 		expect(JSON.parse(wrapper.find('[data-test="handed"]').text())).toEqual({ ticket: ANSWER.tickets["FA-1"], modes: ["Cash", "Card"] });
 	});
 
 	it("says why a ticket is not corrected instead of opening the window", async () => {
 		await open();
-		await button("FA-2").trigger("click");
+		await (await reach("FA-2")).trigger("click");
 		expect(wrapper.find('[data-test="correction"]').exists()).toBe(false);
 		expect(notice().text()).toBe(WHY);
 	});
 
 	it("says what was done once the ticket is sold again", async () => {
 		await open();
-		await button("FA-2").trigger("click");
-		await button("FA-1").trigger("click");
+		await (await reach("FA-2")).trigger("click");
+		await (await reach("FA-1")).trigger("click");
 		await wrapper.find('[data-test="finish"]').trigger("click");
 		await flushPromises();
 		expect(notice().text()).toBe("Ticket FA-1 was cancelled and sold again as FA-1-1.");
@@ -202,11 +222,11 @@ describe.each(Object.entries(WINDOWS))("%s", (_name, open) => {
 describe("the ticket sold again takes its place in the list", () => {
 	it("in the history: at the same row, under its new number and its new payment, and can be corrected again", async () => {
 		await WINDOWS["the history of the till"]();
-		await button("FA-1").trigger("click");
+		await (await reach("FA-1")).trigger("click");
 		await wrapper.find('[data-test="finish"]').trigger("click");
 		await flushPromises();
 		await nextTick();
-		expect(wrapper.findAll("h4").map((one) => one.text())).toEqual(["FA-3", "FA-2", "FA-1-1"]);
+		expect(wrapper.findAll(".ticket-row").map((one) => one.attributes("data-test"))).toEqual(["ticket-FA-3", "ticket-FA-2", "ticket-FA-1-1"]);
 		expect(wrapper.text()).toContain("Cash");
 		expect(button("FA-1").exists()).toBe(false);
 		expect(button("FA-1-1").attributes("aria-disabled")).toBe("false");
@@ -215,7 +235,7 @@ describe("the ticket sold again takes its place in the list", () => {
 	it("in the invoices: the page reads its history again, and the new ticket is asked about", async () => {
 		await WINDOWS["the history tab of the invoices"]();
 		const before = wrapper.emitted("refresh-history")?.length || 0;
-		await button("FA-1").trigger("click");
+		await (await reach("FA-1")).trigger("click");
 		await wrapper.find('[data-test="finish"]').trigger("click");
 		await flushPromises();
 		expect(wrapper.emitted("refresh-history").length).toBe(before + 1);
@@ -241,19 +261,19 @@ describe("the ticket sold again takes its place in the list", () => {
 describe("a correction the server refused", () => {
 	it("has the history of the till read again, under the window that says why", async () => {
 		await WINDOWS["the history of the till"]();
-		await button("FA-1").trigger("click");
-		const before = state.reloads;
+		await (await reach("FA-1")).trigger("click");
+		const before = state.reads.length;
 
 		await wrapper.find('[data-test="refuse"]').trigger("click");
 
-		expect(state.reloads).toBe(before + 1);
-		expect(state.history.makeParams()).toMatchObject({ offset: 0 });
+		expect(state.reads.length).toBe(before + 1);
+		expect(state.reads.at(-1)).toMatchObject({ offset: 0 });
 		expect(wrapper.find('[data-test="correction"]').exists()).toBe(true);
 	});
 
 	it("has the page read the history tab again", async () => {
 		await WINDOWS["the history tab of the invoices"]();
-		await button("FA-1").trigger("click");
+		await (await reach("FA-1")).trigger("click");
 		const asked = () => (wrapper.emitted("refresh-history") || []).length;
 		const before = asked();
 
@@ -267,8 +287,9 @@ describe("a correction the server refused", () => {
 describe("the till whose history is read", () => {
 	const till = () => wrapper.find('[data-test="history-till"]');
 	const open = async (props) => {
-		place(InvoiceHistoryDialog, { modelValue: true, ...props });
-		state.history.onSuccess(ROWS);
+		state.rows = ROWS;
+		place(InvoiceHistoryDialog, { modelValue: false, ...props });
+		await wrapper.setProps({ modelValue: true });
 		await flushPromises();
 	};
 
@@ -295,15 +316,15 @@ describe("the till whose history is read", () => {
 
 	it("once changed, the window forgets the tickets of the other till and reads its own", async () => {
 		await open({ posProfile: "Bar", tills: ["Bar", "Terrace"] });
-		await button("FA-2").trigger("click");
+		await (await reach("FA-2")).trigger("click");
 		expect(notice().text()).toBe(WHY);
-		const before = state.reloads;
+		const before = state.reads.length;
 
 		await wrapper.setProps({ posProfile: "Terrace" });
 
 		expect(notice().exists()).toBe(false);
-		expect(button("FA-1").exists()).toBe(false);
-		expect(state.reloads).toBe(before + 1);
-		expect(state.history.makeParams()).toMatchObject({ pos_profile: "Terrace", offset: 0 });
+		expect(button("FA-2").exists()).toBe(false);
+		expect(state.reads.length).toBe(before + 1);
+		expect(state.reads.at(-1)).toMatchObject({ pos_profile: "Terrace", offset: 0 });
 	});
 });

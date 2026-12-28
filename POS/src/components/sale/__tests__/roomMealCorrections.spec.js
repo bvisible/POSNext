@@ -142,21 +142,23 @@ describe("the history of invoices shows where a meal is", () => {
 	const source = (path) => readFileSync(new URL(path, import.meta.url), "utf8")
 	const history = () => source("../InvoiceHistoryDialog.vue")
 
+	const list = () => source("../../invoices/TicketHistoryList.vue")
+
 	it("asks the hotel where the listed sales are, and draws a chip", () => {
 		expect(history()).toContain('call("pos_next.api.room_charge.rooms_of"')
-		expect(history()).toContain("loadRooms(newInvoices.map((inv) => inv.name))")
-		expect(history()).toContain(':data-test="`room-chip-${invoice.name}`"')
+		expect(history()).toContain("loadRooms(page.map((invoice) => invoice.name))")
+		expect(list()).toContain(':data-test="`room-chip-${ticket.name}`"')
 	})
 
 	it("gives a meal on a room the chip's state in place of the sale's status, which a move leaves at « Paid »", () => {
-		expect(history()).toContain('v-else-if="!onRoom(invoice)"')
-		expect(history()).toContain('__("On room {0}: {1} to collect at the desk", [rooms[invoice.name].room_number, formatCurrency(rooms[invoice.name].owed)])')
+		expect(list()).toContain('<TicketStatus v-if="!onRoom(ticket)"')
+		expect(history()).toContain('__("On room {0}: {1} to collect at the desk", [room.room_number, formatCurrency(room.owed)])')
 	})
 
 	it("offers the two corrections only for a meal still on its room, of a submitted sale", () => {
 		expect(history()).toContain("return Boolean(room) && !room.released && invoice.docstatus === 1")
-		expect(history()).toContain("openRoomCorrection(invoice, 'move')")
-		expect(history()).toContain("openRoomCorrection(invoice, 'release')")
+		expect(history()).toContain("openRoomCorrection(picked, 'move')")
+		expect(history()).toContain("openRoomCorrection(picked, 'release')")
 		expect(history()).toContain('<RoomChargeDialog')
 	})
 })

@@ -13,13 +13,15 @@
 <template>
 	<DialogRoot :open="modelValue" @update:open="(value) => emit('update:modelValue', value)">
 		<DialogPortal>
-			<DialogOverlay class="neo-drawer-veil fixed inset-0 z-[300] bg-black/45" />
+			<DialogOverlay class="neo-drawer-veil fixed inset-0 z-[300] bg-black/45" :class="still ? 'neo-drawer-still' : ''" />
 			<DialogContent
+				ref="content"
 				data-neo-drawer
 				:aria-describedby="undefined"
 				@escape-key-down="onEscape"
+				@open-auto-focus="onOpenFocus"
 				class="neo-drawer fixed inset-y-0 right-0 z-[300] flex overflow-hidden bg-white shadow-2xl outline-none max-md:w-screen max-md:flex-col md:rounded-l-[20px]"
-				:class="narrow ? 'w-[min(1000px,95vw)]' : 'w-[95vw]'"
+				:class="[narrow ? 'w-[min(1000px,95vw)]' : 'w-[95vw]', still ? 'neo-drawer-still' : '']"
 			>
 				<div class="flex min-h-0 min-w-0 flex-1 flex-col">
 					<header class="shrink-0 px-5 pt-5 md:px-7">
@@ -43,7 +45,7 @@
 								<path d="M19 12H5" />
 								<path d="m12 19-7-7 7-7" />
 							</svg>
-							{{ __("Back") }}
+							{{ backLabel || __("Back") }}
 						</button>
 						<p
 							v-if="eyebrow"
@@ -236,6 +238,12 @@ const props = defineProps({
 	cardStays: { type: Boolean, default: false },
 	// The drawer of the window model, for a work that does not need the screen: the page stays in view at its left (23.12.2026)
 	narrow: { type: Boolean, default: false },
+	// Where the way back goes, when « Back » would be read as something else (« Retour » is also what a customer brings back; 28.12.2026)
+	backLabel: { type: String, default: "" },
+	// Two drawers that follow each other (the tickets, then the refund of one) read as one window: the second one takes the place of the first without sliding (28.12.2026)
+	still: { type: Boolean, default: false },
+	// Opens without a field in hand: on a tablet the keyboard would cover half of the window (28.12.2026)
+	quietFocus: { type: Boolean, default: false },
 });
 const emit = defineEmits(["update:modelValue", "back"]);
 
@@ -275,6 +283,13 @@ function onEscape(event) {
 	if (!props.canGoBack) return;
 	event.preventDefault();
 	emit("back");
+}
+
+const content = ref(null);
+function onOpenFocus(event) {
+	if (!props.quietFocus) return;
+	event.preventDefault();
+	content.value?.$el?.focus?.();
 }
 
 const stepLetter = (index) => String.fromCharCode(65 + index);
@@ -385,6 +400,9 @@ const stepLetter = (index) => String.fromCharCode(65 + index);
 	to {
 		opacity: 0;
 	}
+}
+.neo-drawer-still {
+	animation: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
 	.neo-drawer,
