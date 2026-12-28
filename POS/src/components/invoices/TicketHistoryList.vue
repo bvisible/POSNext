@@ -171,7 +171,8 @@ onBeforeUnmount(() => watcher?.disconnect());
 }
 .ticket-row {
 	display: grid;
-	grid-template-columns: 4.5rem 8.5rem minmax(0, 1fr) minmax(0, 11.5rem) 5.5rem;
+	/* the second column holds « Partiellement remboursé » whole */
+	grid-template-columns: 4.5rem 10rem minmax(0, 1fr) minmax(0, 11.5rem) 5.5rem;
 	column-gap: 0.75rem;
 	align-items: center;
 	min-height: 4.25rem;

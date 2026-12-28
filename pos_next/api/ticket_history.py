@@ -18,15 +18,20 @@ from frappe.utils import add_days, cint, flt, today
 
 from pos_next.api.invoices import _filter_fully_returned, _within_the_reach_of_the_till, tell_of_the_page
 from pos_next.permitted_search import restrict_to_permitted
-from pos_next.spellings import condition
+from pos_next.spellings import condition, pattern
 
 PAGE = 30
 PAGE_MAX = 200
 # A search is a few words; each one asks every line of the till's tickets
-WORDS_MAX = 6
+WORDS_MAX = 10
 
 # « 80 », « 23.4 », « 1'250.50 », « 23,40 »
 _AMOUNT = re.compile("^\\d[\\d'\u2019]*([.,]\\d{1,2})?$")
+
+# « 079 555 12 34 », « +41 (0)79 555.12.34 », and a part of one: « 555 12 34 »
+_PHONE = re.compile(r"^[\d\s+()./-]+$")
+# A whole number, from its 0 or its +: nothing else is written so
+_WHOLE_PHONE = re.compile(r"^(?:0|\+)(?:\D*\d){8,}\D*$")
 
 # What a ticket comes to, as it was paid: rounded to the coin where the sale was
 _TOTAL = "ROUND(ABS(COALESCE(NULLIF(si.rounded_total, 0), si.grand_total)), 2)"
@@ -97,10 +102,27 @@ def _lines_are_read():
 	return restrict_to_permitted("Sales Invoice", "si", for_parameters=True) or "1 = 1"
 
 
+def _finds(text, word):
+	"""As a search does everywhere (`spellings.condition`), but a « % » typed is a « % »: it found every ticket there is."""
+	return (f"{text} REGEXP %s", [pattern(word)]) if "%" in word else condition(text, word)
+
+
+def _the_phone(search, values):
+	"""The SQL that keeps the tickets of the customer whose phone is typed, however it is written: « 079 555 12 34 » is kept as « +41 79 555 12 34 ». None when it is no phone.
+
+	Its last nine digits say it, without the 0 or the code of the country before them."""
+	digits = re.sub(r"\D", "", search)
+	if len(digits) < 6 or not _PHONE.match(search):
+		return None
+	return values.take(
+		"REGEXP_REPLACE(COALESCE(si.contact_mobile, ''), '[^0-9]', '') LIKE %s", [f"%{digits.lstrip('0')[-9:]}%"]
+	)
+
+
 def _holds(word, own_text, lines_read, values):
 	"""The SQL that keeps the tickets that hold a word."""
-	ways = [values.take(*condition(own_text, word))]
-	paid_by, held = condition("paid.mode_of_payment", word)
+	ways = [values.take(*_finds(own_text, word))]
+	paid_by, held = _finds("paid.mode_of_payment", word)
 	ways.append(
 		values.take(
 			f"EXISTS (SELECT 1 FROM `tabSales Invoice Payment` paid WHERE paid.parent = si.name AND paid.amount <> 0 AND {paid_by})",
@@ -114,7 +136,7 @@ def _holds(word, own_text, lines_read, values):
 			values.take(f"CAST({_TOTAL} AS CHAR) LIKE %s", [number + ("%" if "." in number else ".%")])
 		)
 	if lines_read:
-		line, held = condition("CONCAT_WS(' ', line.item_code, line.item_name, line.description)", word)
+		line, held = _finds("CONCAT_WS(' ', line.item_code, line.item_name, line.description)", word)
 		ways.append(
 			values.take(
 				f"(EXISTS (SELECT 1 FROM `tabSales Invoice Item` line WHERE line.parent = si.name AND {line}) AND {lines_read})",
@@ -211,7 +233,17 @@ def get_tickets(
 	words = (search or "").split()[:WORDS_MAX]
 	if words:
 		own_text, lines_read = _own_text(), _lines_are_read()
-		kept += [_holds(word, own_text, lines_read, values) for word in words]
+		phone = _the_phone(search.strip(), values)
+		# A phone that is somebody's is looked for alone: word by word, « 079 555 12 34 » is also a ticket of 12:34 of another customer
+		if phone and (
+			_WHOLE_PHONE.match(search.strip())
+			or frappe.db.sql(
+				f"SELECT 1 FROM `tabSales Invoice` si WHERE {' AND '.join([*kept, phone])} LIMIT 1", values.held
+			)
+		):
+			kept.append(phone)
+		else:
+			kept += [_holds(word, own_text, lines_read, values) for word in words]
 
 	where = " AND ".join(kept)
 	page = {"at": max(0, cint(offset)), "size": max(1, min(cint(limit) or PAGE, PAGE_MAX))}

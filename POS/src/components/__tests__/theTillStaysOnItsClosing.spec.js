@@ -63,8 +63,9 @@ const TILES = [
 ];
 const END = {
 	opening_shift: "OS-1", pos_profile: "Till", closing_shift: "CS-1", person: "Sophie", closed_by: "", closed_on: "2026-12-26 22:41:07.5",
-	tiles: TILES, people: [], without_float: false, in_hand: 0, can_reopen: false,
+	tiles: TILES, people: [], without_float: false, in_hand: [], can_reopen: false,
 };
+const gap = (francs, euros) => [{ symbol: "", amount: francs }, ...(euros === undefined ? [] : [{ symbol: "€", amount: euros }])];
 const at = (hours, minutes = 0, day = 26) => vi.setSystemTime(new Date(2026, 11, day, hours, minutes));
 
 let wrapper;
@@ -113,8 +114,17 @@ describe("the end of a session", () => {
 	});
 
 	it("names each person when several sessions were closed together, a gap with them", async () => {
-		await open({ people: [{ name: "Sophie", tickets: 1, sales: 80, difference: 0 }, { name: "Lou", tickets: 31, sales: 842, difference: -5 }] });
+		await open({ people: [{ name: "Sophie", tickets: 1, sales: 80, differences: gap(0) }, { name: "Lou", tickets: 31, sales: 842, differences: gap(-5) }] });
 		expect(said("session-end-people")).toMatch(/Sophie ?1 ticket ?80\.00 ?Balanced ?Lou ?31 tickets ?842\.00 ?gap -5\.00/);
+	});
+
+	// Seen on osiris on 28.12.2026: five euros missing were « gap -4.75 », their worth in francs, and no currency said
+	it("says each money by itself, in the gap of a person as in what is handed in", async () => {
+		await open({ people: [{ name: "Ana", tickets: 2, sales: 25, differences: gap(0, -5) }, { name: "Maud", tickets: 0, sales: 0, differences: gap(1, -5) }] });
+		expect(said("session-end-people").replace(/\u00a0/g, " ")).toMatch(/Ana.*gap -5\.00 €.*Maud.*gap \+1\.00 · -5\.00 €/);
+		wrapper.unmount();
+		await open({ without_float: true, in_hand: [{ symbol: "", amount: 312.5 }, { symbol: "€", amount: 20 }] });
+		expect(said("session-end-figures")).toMatch(/Cash to hand in ?312\.50 ?CHF ?20\.00 ?€/);
 	});
 
 	it("offers to open the day again only where the server says it may be", async () => {
@@ -139,7 +149,7 @@ describe("the end of a session", () => {
 });
 
 describe("a pad", () => {
-	const PAD = { without_float: true, in_hand: 312.5, closed_by: "Marc", person: "Lou" };
+	const PAD = { without_float: true, in_hand: [{ symbol: "", amount: 312.5 }], closed_by: "Marc", person: "Lou" };
 
 	it("says who closed its session, and what its person hands in", async () => {
 		await open(PAD, false);
