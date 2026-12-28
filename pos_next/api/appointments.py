@@ -26,7 +26,8 @@ the money (the reservation lane)
 - `pos_next_appointments_of_the_day`  `(pos_profile, date=None, providers=None) -> list | None`  where each stands, what it announces and what was paid;
 - `pos_next_appointment_draft`        `(booking, pos_profile) -> {"invoice", "pay_with", ...} | None`  the draft of one appointment (made or found), and what the customer chose to pay with online;
 - `pos_next_appointment_sold`         `(booking, invoice, pos_profile) -> dict | None`  a sale takes the place of the draft (a till that was offline);
-- `pos_next_appointment_cancel`       `(booking, pos_profile, reason="cancelled", notify=True) -> dict`;
+- `pos_next_appointment_cancel`       `(booking, pos_profile, reason="cancelled", notify=True, charge=None) -> dict`  `charge` only for an appointment a card vouches
+                                      for: 1, the cashier read the amount and pressed; 0, nothing is asked of the customer;
 - `pos_next_appointment_services`     `(pos_profile) -> list[dict]`  what can be booked at the till, with its options and its people;
 - `pos_next_appointment_slots`        `(pos_profile, date, items, sales_person=None, customer=None) -> list[dict]`  the free slots of a chain of services, for a customer
                                       once she is chosen (what she takes on top is counted), each with what it does to the day (`fit`: `tight`, `usable`, `lost`);
@@ -283,6 +284,24 @@ def _amount_or_none(value) -> float | None:
 	)
 
 
+# //// Neoffice — the card kept for an appointment (28.12.2026): how a charge went, and what the dialog says of the card before the cashier presses
+CHARGES = ("Paid", "Refused", "Waiting")
+
+
+def _kept_card(value) -> dict | None:
+	"""The card that vouches for an appointment, `{label, percent, accepted_on, absent, cancel}`; None when none does. Only its brand and its last
+	four digits ever reach the till."""
+	if not isinstance(value, dict) or not _text(value.get("label")):
+		return None
+	return {
+		"label": _text(value.get("label"), 60),
+		"percent": _number(value.get("percent")),
+		"accepted_on": _text(value.get("accepted_on"), 40),
+		"absent": max(_number(value.get("absent")), 0.0),
+		"cancel": max(_number(value.get("cancel")), 0.0),
+	}
+
+
 def _moment(value):
 	"""A date and time as the site writes them (`YYYY-MM-DD HH:MM:SS`), or None."""
 	return _text(value, 19)
@@ -514,6 +533,8 @@ def _listed(row) -> dict | None:
 		"cancel_refund": _amount_or_none(row.get("cancel_refund")),
 		# //// Neoffice — past the notice the business asks for, the customer could no longer cancel it alone: said to the cashier, who still can (27.12.2026)
 		"late": _text(row.get("late"), 300),
+		# //// Neoffice — the card kept for this appointment, and what each gesture of the dialog charges to it (28.12.2026)
+		"card": _kept_card(row.get("card")),
 		"state": row.get("state") if row.get("state") in STATES else None,
 		"in_the_till": bool(cint(row.get("in_the_till"))),
 		"can": _gestures(row.get("can")),
@@ -640,6 +661,7 @@ def _appointment(row, listed, clock, may, capabilities, key, whole=None, claiman
 			"cancel_kept": None,
 			"cancel_refund": None,
 			"late": None,  # //// Neoffice — the notice of a customer (27.12.2026)
+			"card": None,  # //// Neoffice — the card kept for it (28.12.2026)
 			"state": "booked",
 			"invoice": None,
 			"on_invoice": None,  # //// Neoffice — billed away from the till (26.12.2026)
@@ -721,6 +743,7 @@ def _appointment(row, listed, clock, may, capabilities, key, whole=None, claiman
 		"cancel_kept": listed.get("cancel_kept"),
 		"cancel_refund": listed.get("cancel_refund"),
 		"late": listed.get("late"),  # //// Neoffice — the notice of a customer (27.12.2026)
+		"card": listed.get("card"),  # //// Neoffice — the card kept for it (28.12.2026)
 		"state": state,
 		"invoice": _text(row.get("invoice")) or listed.get("invoice"),
 		# //// Neoffice — billed away from the till, still to pay (26.12.2026)
@@ -1781,15 +1804,25 @@ def change_appointment_variant(booking: str, pos_profile: str, variant: str, dat
 
 @frappe.whitelist(methods=["POST"])
 def cancel_appointment(
-	booking: str, pos_profile: str, reason: str = "cancelled", notify=1, date: str | None = None
+	booking: str,
+	pos_profile: str,
+	reason: str = "cancelled",
+	notify=1,
+	date: str | None = None,
+	charge: int | str | None = None,
 ) -> dict:
 	"""Cancel an appointment (the customer cancels) or mark it absent (she did not come). The reservation gives back what was paid online and answers
 	`{"state", "refunded", "to_refund", "refund_notice"}`: what it refunded, what is still to be given back when the refund did not go through, and why
-	something is left to give back or nothing goes back, in its own words (None when there is nothing to add)."""
+	something is left to give back or nothing goes back, in its own words (None when there is nothing to add).
+
+	`charge`: what the cashier pressed for an appointment a card vouches for, once the amount was on the screen: 1 charges it, 0 asks nothing of the
+	customer. `card` answers what became of it, in the reservation's words, and `charged` how it went (`Paid`, `Refused`, `Waiting`)."""
 	booking = _gate(pos_profile, booking, date)
 	if reason not in CANCEL_REASONS:
 		frappe.throw(_("This reason is not known."))
-	answer = _first_answer(CANCEL_HOOK, booking, pos_profile, reason, bool(cint(notify)))
+	# //// Neoffice — the card kept for an appointment (28.12.2026): what was pressed goes to a reservation that knows of it, and to no other
+	pressed = {} if charge in (None, "") else {"charge": 1 if cint(charge) else 0}
+	answer = _first_answer(CANCEL_HOOK, booking, pos_profile, reason, bool(cint(notify)), **pressed)
 	if not isinstance(answer, dict):
 		frappe.throw(_("This till does not take appointments."))
 	default = "absent" if reason == "no_show" else "cancelled"
@@ -1799,6 +1832,9 @@ def cancel_appointment(
 		"refunded": max(_number(answer.get("refunded")), 0.0),
 		"to_refund": max(_number(answer.get("to_refund")), 0.0),
 		"refund_notice": _text(answer.get("refund_notice"), 300),
+		# //// Neoffice — what became of the card kept for it (28.12.2026)
+		"card": _text(answer.get("card"), 300),
+		"charged": answer.get("charged") if answer.get("charged") in CHARGES else None,
 	}
 
 

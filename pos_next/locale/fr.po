@@ -36491,6 +36491,40 @@ msgstr "Le rendez-vous de ce ticket en attente ne peut pas être encaissé :"
 msgid "This appointment was changed while its ticket was on hold. To collect it as it is now, delete this held ticket, then take the appointment in the agenda."
 msgstr "Ce rendez-vous a été modifié pendant que son ticket était en attente. Pour l'encaisser tel qu'il est maintenant, supprimez ce ticket en attente, puis reprenez le rendez-vous dans l'agenda."
 
+#: POS/src/components/sale/CancelAppointmentDialog.vue:26
+msgid "Part of the price kept"
+msgstr "Part du prix gardée"
+
+#: POS/src/components/sale/CancelAppointmentDialog.vue:27
+msgid "Card kept"
+msgstr "Carte gardée"
+
+#: POS/src/components/sale/CancelAppointmentDialog.vue:28
+msgid "Charged now"
+msgstr "Débité maintenant"
+
+#: POS/src/components/sale/CancelAppointmentDialog.vue:37
+msgid "Charged, the customer receives a receipt. Without charging, no message is sent."
+msgstr "Débité, le client reçoit un reçu. Sans débiter, aucun message n'est envoyé."
+
+#: POS/src/components/sale/CancelAppointmentDialog.vue:41
+#, python-brace-format
+msgid "Charge {0}"
+msgstr "Débiter {0}"
+
+#: POS/src/components/sale/CancelAppointmentDialog.vue:42
+msgid "Absent, without charging"
+msgstr "Absent, sans débiter"
+
+#: POS/src/components/sale/CancelAppointmentDialog.vue:42
+msgid "Cancel without charging"
+msgstr "Annuler sans débiter"
+
+#: POS/src/components/sale/CancelAppointmentDialog.vue:112
+#, python-brace-format
+msgid "Rule accepted by the customer on {0}. One charge only, and the card is then removed."
+msgstr "Règle acceptée par le client le {0}. Un seul débit, puis la carte est retirée."
+
 #: POS/src/composables/useAppointment.js
 msgid "It is no longer on your agenda of that day: it may have been cancelled or moved."
 msgstr "il n'est plus à votre agenda de ce jour-là : il a peut-être été annulé ou déplacé."

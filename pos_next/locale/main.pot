@@ -34902,6 +34902,40 @@ msgstr ""
 msgid "This appointment was changed while its ticket was on hold. To collect it as it is now, delete this held ticket, then take the appointment in the agenda."
 msgstr ""
 
+#: POS/src/components/sale/CancelAppointmentDialog.vue:26
+msgid "Part of the price kept"
+msgstr ""
+
+#: POS/src/components/sale/CancelAppointmentDialog.vue:27
+msgid "Card kept"
+msgstr ""
+
+#: POS/src/components/sale/CancelAppointmentDialog.vue:28
+msgid "Charged now"
+msgstr ""
+
+#: POS/src/components/sale/CancelAppointmentDialog.vue:37
+msgid "Charged, the customer receives a receipt. Without charging, no message is sent."
+msgstr ""
+
+#: POS/src/components/sale/CancelAppointmentDialog.vue:41
+#, python-brace-format
+msgid "Charge {0}"
+msgstr ""
+
+#: POS/src/components/sale/CancelAppointmentDialog.vue:42
+msgid "Absent, without charging"
+msgstr ""
+
+#: POS/src/components/sale/CancelAppointmentDialog.vue:42
+msgid "Cancel without charging"
+msgstr ""
+
+#: POS/src/components/sale/CancelAppointmentDialog.vue:112
+#, python-brace-format
+msgid "Rule accepted by the customer on {0}. One charge only, and the card is then removed."
+msgstr ""
+
 #: POS/src/composables/useAppointment.js
 msgid "It is no longer on your agenda of that day: it may have been cancelled or moved."
 msgstr ""
