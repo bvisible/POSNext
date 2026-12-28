@@ -59,7 +59,7 @@
 			</span>
 		</div>
 		<p class="refund-worth text-end text-base tabular-nums" :class="item.selected ? 'text-[1.125rem] font-bold' : 'font-medium'" data-test="refund-worth">
-			{{ item.selected ? `− ${formatCurrency(price * item.return_qty)}` : formatCurrency(0) }}
+			{{ item.selected ? `− ${formatCurrency(roundGivenBack(price * item.return_qty))}` : formatCurrency(0) }}
 		</p>
 	</div>
 </template>
@@ -68,6 +68,7 @@
 import { computed } from "vue";
 import LucideCheck from "~icons/lucide/check";
 import { useFormatters } from "@/composables/useFormatters";
+import { roundGivenBack } from "@/utils/ticketRow";
 
 const props = defineProps({
 	// A row of the window: { name, item_name, quantity (what may still come back), return_qty, selected, already_returned, rate, rate_with_tax, uom, stock_uom }

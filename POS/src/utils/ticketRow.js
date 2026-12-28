@@ -68,6 +68,12 @@ export function waysPaid(ticket) {
 	return ways.map(({ name, amount }) => ({ name, amount }));
 }
 
+/**
+ * An amount given back, rounded as the credit note rounds it: the note is negative, and Frappe rounds the half of a negative amount the other way (81.075 is 81.08, -81.075 is -81.07).
+ * Rounded as a sale is, half a dish at 54.05 was 27.05 on the screen and 27.00 on the note, which the server refused.
+ */
+export const roundGivenBack = (amount, rounded = roundCurrency) => -1 * rounded(-1 * (Number(amount) || 0)) || 0;
+
 /** « Refunded », « Refunded in part », or nothing. */
 export function refundedState(ticket) {
 	if (!ticket || ticket.is_return || !(Number(ticket.returned) > 0)) return "";

@@ -227,6 +227,7 @@ import {
 	roundTotal,
 } from "@/utils/currency";
 import { refundInCoins } from "@/utils/refundInCoins"; //// Neoffice — see the watcher of moneyTotal
+import { roundGivenBack } from "@/utils/ticketRow"; //// Neoffice — see returnTotal
 import { refundWeight, splitRefund } from "@/utils/returnRefund";
 //// Neoffice — an article is found in every way it is written (« roe » finds « Rœsti »), asked on 25.12.2026
 import { lookingFor } from "@/utils/spellings";
@@ -687,13 +688,14 @@ const returnTotal = computed(() => {
 	const total = roundCurrency(
 		selectedItems.value.reduce(
 			(sum, item) =>
-				sum + roundCurrency(item.return_qty * (item.rate_with_tax || item.rate)),
+				//// Neoffice — rounded as the credit note rounds it, a negative amount (roundGivenBack, 28.12.2026)
+				sum + roundGivenBack(item.return_qty * (item.rate_with_tax || item.rate)),
 			0
 			//// Neoffice — less the part of the sale's discount these lines carry (returnDiscount above)
 		) - returnDiscount.value
 	);
-	//// Neoffice — the till's cash rounding, as on the sale (see the note above returnTotal).
-	return posSettingsStore.disableRoundedTotal ? total : roundCurrency(roundTotal(total));
+	//// Neoffice — the till's cash rounding, as on the sale (see the note above returnTotal), of the credit note's negative amount
+	return posSettingsStore.disableRoundedTotal ? total : roundGivenBack(total, (value) => roundCurrency(roundTotal(value)));
 });
 
 //// Neoffice — what is left to give back in money once the points took their part. Upstream refunds `returnTotal`: it is replaced by this wherever the

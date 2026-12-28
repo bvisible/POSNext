@@ -182,6 +182,27 @@ class TestATicketIsFoundByAnythingItSays(FrappeTestCase):
 	def test_an_underscore_is_a_letter_like_another(self):
 		self.assertEqual(self._found("c_rpaccio"), [])
 
+	def test_a_percent_is_one_too(self):
+		self.assertEqual(self._found("%"), [])
+		self.assertEqual(self._found("c%paccio"), [])
+		row = frappe.db.get_value("Sales Invoice Item", {"parent": self.last}, "name")
+		frappe.db.set_value("Sales Invoice Item", row, "item_name", "Sirop 50% fruit")
+		self.assertEqual(self._found("50%"), [self.last])
+
+	def test_a_phone_is_found_however_it_is_dialled(self):
+		"""Seen on osiris on 28.12.2026: kept « +41 79 555 12 34 », it was found by none of the ways a person here says it."""
+		frappe.db.set_value("Sales Invoice", self.last, "contact_mobile", "+41 79 555 12 34")
+		frappe.db.set_value("Sales Invoice", self.old, "contact_mobile", "0795559876")
+		for dialled in ("079 555 12 34", "0795551234", "41795551234", "+41 79 555 12 34", "0041 79 555 12 34", "+41 (0)79 555.12.34", "555 12 34", "079 555 12"):
+			with self.subTest(dialled):
+				self.assertEqual(self._found(dialled), [self.last])
+		self.assertEqual(self._found("+41 79 555 98 76"), [self.old])
+		self.assertEqual(self._found("079 555 00 00"), [])
+		# Figures that are nobody's phone are words like others: here the number of a ticket
+		digits = [part for part in self.lunch.split("-") if part.isdigit()]
+		if len("".join(digits)) >= 6:
+			self.assertEqual(self._found(" ".join(digits)), [self.lunch])
+
 	# ---- the filters, the pages ----
 
 	def test_the_way_it_was_paid_and_the_days_narrow_the_list(self):
