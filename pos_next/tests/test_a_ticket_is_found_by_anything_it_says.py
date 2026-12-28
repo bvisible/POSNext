@@ -213,6 +213,9 @@ class TestATicketIsFoundByAnythingItSays(FrappeTestCase):
 			"customer_name",
 		):
 			self.assertEqual(ticket[said], history[self.old][said], said)
+		# How it was paid is said with its amounts, the change taken off the cash (28.12.2026): the row says which one is cash, and what went back
+		self.assertEqual(ticket["payments"][0]["type"], frappe.db.get_value("Mode of Payment", self.fx.mode, "type"))
+		self.assertEqual(ticket["change_amount"], 0)
 
 	def _as_cashier(self, read):
 		frappe.set_user(TILL)

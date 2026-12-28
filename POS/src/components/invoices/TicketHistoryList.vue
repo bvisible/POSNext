@@ -24,12 +24,12 @@
 			{{ narrowed ? __("No ticket matches this search.") : empty }}
 		</p>
 		<ul v-else :class="state === 'reading' ? 'opacity-50' : ''" class="transition-opacity">
-			<li v-for="{ ticket, dishes, room } in rows" :key="ticket.name" class="border-t border-gray-100 first:border-t-0">
+			<li v-for="{ ticket, dishes, room, ways } in rows" :key="ticket.name" class="border-t border-gray-100 first:border-t-0">
 				<button
 					type="button"
 					:data-test="`ticket-${ticket.name}`"
 					:aria-current="ticket.name === picked ? 'true' : undefined"
-					class="ticket-row w-full rounded-lg px-3 py-2.5 text-start text-sm text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900"
+					class="ticket-row w-full rounded-lg px-3 py-2.5 text-start text-sm leading-snug text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900"
 					:class="ticket.name === picked ? 'is-picked' : 'hover:bg-gray-50'"
 					@click="$emit('pick', ticket.name)"
 				>
@@ -64,7 +64,14 @@
 							<template v-if="posProfile && ticket.pos_profile && ticket.pos_profile !== posProfile"> · {{ ticket.pos_profile }}</template>
 						</span>
 					</span>
-					<span class="ticket-paid min-w-0 truncate text-gray-700">{{ paidBy(ticket) }}</span>
+					<!-- Paid several ways: a line for each, with its amount -->
+					<span v-if="ways.length > 1" class="ticket-paid flex min-w-0 flex-col text-gray-700" :data-test="`paid-${ticket.name}`">
+						<span v-for="way in ways" :key="way.name" class="flex justify-between gap-2">
+							<span class="min-w-0 truncate" :title="way.name">{{ way.name }}</span>
+							<span class="flex-none tabular-nums">{{ formatCurrency(way.amount) }}</span>
+						</span>
+					</span>
+					<span v-else class="ticket-paid min-w-0 truncate text-gray-700">{{ ways[0]?.name || notPaid(ticket) }}</span>
 					<span class="ticket-total text-end font-semibold tabular-nums">
 						{{ formatCurrency(ticketTotal(ticket)) }}
 						<TotalInCurrency :sale="ticket" />
@@ -92,8 +99,7 @@ import TicketStatus from "./TicketStatus.vue";
 import TotalInCurrency from "./TotalInCurrency.vue";
 import { useFormatters } from "@/composables/useFormatters";
 import { DEFAULT_LOCALE } from "@/utils/currency";
-import { sayPayment } from "@/utils/currencyTender";
-import { dishesOf, partsOf, ticketTotal } from "@/utils/ticketRow";
+import { dishesOf, partsOf, ticketTotal, waysPaid } from "@/utils/ticketRow";
 
 const props = defineProps({
 	model: { type: Object, required: true },
@@ -114,7 +120,7 @@ const { formatTime, formatCurrency } = useFormatters();
 
 const narrowed = computed(() => Boolean(foundBy.value || mode.value || period.value));
 const rows = computed(() =>
-	tickets.value.map((ticket) => ({ ticket, dishes: dishesOf(ticket, foundBy.value), room: props.roomSaid(ticket) }))
+	tickets.value.map((ticket) => ({ ticket, dishes: dishesOf(ticket, foundBy.value), room: props.roomSaid(ticket), ways: waysPaid(ticket) }))
 );
 
 // « 22 déc. », with its year when it is another one
@@ -126,11 +132,7 @@ function shortDay(iso) {
 	if (year !== new Date().getFullYear()) said.year = "2-digit";
 	return date.toLocaleDateString(DEFAULT_LOCALE, said);
 }
-function paidBy(ticket) {
-	const paid = (ticket.payments || []).filter((payment) => payment.mode_of_payment && Number(payment.amount));
-	if (!paid.length) return ticket.docstatus === 1 && !ticket.is_return ? __("Not paid") : "";
-	return paid.map((payment) => sayPayment(payment)).join(", ");
-}
+const notPaid = (ticket) => (ticket.docstatus === 1 && !ticket.is_return ? __("Not paid") : "");
 
 // The arrows go from ticket to ticket, the card beside follows
 const root = ref(null);
@@ -169,7 +171,7 @@ onBeforeUnmount(() => watcher?.disconnect());
 }
 .ticket-row {
 	display: grid;
-	grid-template-columns: 4.5rem 9rem minmax(0, 1fr) minmax(0, 8rem) 6.5rem;
+	grid-template-columns: 4.5rem 8.5rem minmax(0, 1fr) minmax(0, 11.5rem) 5.5rem;
 	column-gap: 0.75rem;
 	align-items: center;
 	min-height: 4.25rem;
@@ -186,7 +188,7 @@ mark {
 }
 /* A narrow list (a phone, or a tablet held upright beside the card): the number and the total on the first line, the dishes on the second, the day and the way it was paid on the
    third. It measures its own room, not the window's: the card takes a part of it. */
-@container (max-width: 640px) {
+@container (max-width: 760px) {
 	.ticket-row {
 		grid-template-columns: minmax(0, 1fr) auto;
 		row-gap: 0.25rem;

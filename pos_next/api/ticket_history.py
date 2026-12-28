@@ -45,6 +45,7 @@ _FIELDS = (
 	"paid_amount",
 	"outstanding_amount",
 	"status",
+	"change_amount",
 	"docstatus",
 	"is_return",
 	"return_against",

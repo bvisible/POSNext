@@ -25,8 +25,8 @@
 				>{{ icon.icon }}</span
 			>
 			<div class="min-w-0 flex-1 text-start">
-				<!-- The verdict stands on the line of the name, so that the row keeps its height once the amount is typed -->
-				<div class="flex items-baseline justify-between gap-2">
+				<!-- The verdict stands on the line of the name, so that the row keeps its height once the amount is typed; on a phone it goes under a long name, which was cut to « Carte… » -->
+				<div class="flex items-baseline justify-between gap-x-2 max-md:flex-wrap">
 					<p
 						class="min-w-0 text-sm font-semibold leading-tight text-gray-900"
 						:class="{ truncate: !(hasFloat && tipsText) }"
@@ -85,7 +85,7 @@
 				:value="value ?? ''"
 				:disabled="disabled"
 				:aria-label="label || __('Enter actual amount for {0}', [payment.mode_of_payment])"
-				class="h-9 w-28 flex-shrink-0 rounded-md border px-2.5 text-end text-base font-semibold tabular-nums placeholder:font-semibold placeholder:text-amber-700 placeholder:opacity-100 [appearance:textfield] focus:outline-none focus:ring-2 focus:ring-amber-300 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+				class="h-9 w-28 max-xl:h-11 flex-shrink-0 rounded-md border px-2.5 text-end text-base font-semibold tabular-nums placeholder:font-semibold placeholder:text-amber-700 placeholder:opacity-100 [appearance:textfield] focus:outline-none focus:ring-2 focus:ring-amber-300 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
 				:class="FIELD[state] || FIELD.todo"
 				@focus="selectAmount"
 				@input="(event) => $emit('count', amountIn(event.target))"

@@ -223,7 +223,7 @@ const visible = computed(
 					<button
 						v-if="canBeSettled(order)"
 						type="button"
-						class="rounded-md border border-amber-300 bg-white px-2 py-0.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+						class="rounded-md border border-amber-300 bg-white px-2 py-0.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 max-xl:min-h-[2.5rem] max-xl:px-3 max-xl:text-sm"
 						data-test="settle-order"
 						@click="startSettling(order)"
 					>

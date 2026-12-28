@@ -34943,6 +34943,10 @@ msgid "It is no longer on your agenda of that day: it may have been cancelled or
 msgstr ""
 
 #: POS/src/components/sale/InvoiceHistoryDialog.vue
+msgid "Refund all or part"
+msgstr ""
+
+#: POS/src/components/sale/InvoiceHistoryDialog.vue
 msgid "Refund this ticket"
 msgstr ""
 

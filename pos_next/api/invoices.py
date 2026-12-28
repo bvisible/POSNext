@@ -4625,7 +4625,8 @@ def tell_of_the_page(invoice_list, pos_profile):
 		payments = _rows_by_parent(
 			"Sales Invoice Payment",
 			names,
-			["mode_of_payment", "amount", *total_in_currency.fields_of_the_notes()],
+			# //// Neoffice — the type says which one is cash, whose change comes off (28.12.2026)
+			["mode_of_payment", "amount", "type", *total_in_currency.fields_of_the_notes()],
 		)
 		# //// Neoffice — upstream reads the lines of the page with a query of their own, for the lines alone. The till's invoice history also wants, for each
 		# //// invoice, how many dishes its ticket has and the first three: both come from ONE query for the whole page, only for the invoices the user may read.
