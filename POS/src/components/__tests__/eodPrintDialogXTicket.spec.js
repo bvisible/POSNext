@@ -70,6 +70,14 @@ async function openX(props = {}) {
 }
 
 describe("the X ticket in the print dialog", () => {
+	it("is printed from a pad: its two buttons have the height of a finger", async () => {
+		store.receiptPrinter = { label: "Star kitchen" };
+		const wrapper = await openX();
+		const feet = wrapper.findAll("button").filter((b) => /^(Cancel|Print)$/.test(b.text()));
+		expect(feet).toHaveLength(2);
+		for (const foot of feet) expect(foot.classes()).toContain("!h-11");
+	});
+
 	it("goes to the till's printer, with no list of printers", async () => {
 		store.receiptPrinter = { label: "Star kitchen" };
 		const wrapper = await openX();

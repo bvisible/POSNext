@@ -107,13 +107,20 @@
 			</div>
 		</template>
 		<template #actions>
+			<!-- //// Neoffice — an X or a Z is printed from a pad too: both buttons were 28 px high, too small for a finger (28.12.2026). On a phone they share the width. -->
 			<div class="flex justify-end gap-2 w-full">
-				<Button variant="subtle" :disabled="printing || sendingEmail" @click="later">
+				<Button
+					variant="subtle"
+					class="!h-11 flex-1 !px-4 sm:flex-none"
+					:disabled="printing || sendingEmail"
+					@click="later"
+				>
 					{{ emailMessage ? __("Close") : noReport ? __("Cancel") : __("Print later") }}
 				</Button>
 				<Button
 					variant="solid"
 					theme="gray"
+					class="!h-11 flex-1 !px-4 sm:flex-none"
 					:loading="printing || sendingEmail"
 					:disabled="outputWay === 'email' && !emailRecipients.trim()"
 					@click="go"
