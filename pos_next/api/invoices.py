@@ -5324,6 +5324,7 @@ def prepare_return_invoice(invoice_name, pos_opening_shift: str | None = None):
 	from frappe.query_builder.functions import Abs, Coalesce, Sum
 	from frappe.utils import date_diff, getdate
 
+	from pos_next.api.return_card import what_a_card_paid  # //// Neoffice — see `paid_with_card`
 	from pos_next.api.return_points import points_that_paid  # //// Neoffice — see `paid_with_points`
 
 	# Validate invoice and get fields needed for return period check
@@ -5493,6 +5494,8 @@ def prepare_return_invoice(invoice_name, pos_opening_shift: str | None = None):
 		"in_currency": of_the_refund(invoice_name, pos_opening_shift),
 		# //// Neoffice — ERPNext counts the points in `paid_amount`: the window needs the money apart
 		"paid_with_points": points_that_paid(invoice_info),
+		# //// Neoffice — a gift card pays as a discount: the total of a sale it paid whole is nothing, as if nobody had paid (neoffice-maintenance#4340, 29.12.2026)
+		"paid_with_card": what_a_card_paid(invoice_name),
 		"net_total": invoice_info.net_total,
 		"total_taxes_and_charges": invoice_info.total_taxes_and_charges,
 		# //// Neoffice — ours kept: return_discount.py and the dialog share out a refund; upstream's server-side cap and rounding of a refund are not taken

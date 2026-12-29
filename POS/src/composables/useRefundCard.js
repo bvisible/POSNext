@@ -13,6 +13,7 @@ export function useRefundCard(form, { getPicked, getCurrency, formatDate }) {
 	const { originalInvoice, returnItems, selectedItems, returnTotal, moneyTotal, maxRefundableAmount, summaryRefundAmount, totalPaymentAmount } = form;
 	const { isPartiallyPaid, isOriginalCreditSale, creditsTheAccount, allInPoints, moneyIsChosen, moneyIsUnknown, canCreateReturn, hasOpenShift, isSubmitting } = form;
 	const { refundPayments, paymentMethods, saleCurrency, refundInCurrency, addToCustomerCredit } = form;
+	const { paidWithCard, paidNothing, cardAmount, cardHolds, cardState, askForTheCard } = form;
 	const { amountOf, stepOf, setAmount, takeRows, initializePaymentsFromInvoice, shareOut, stopTyping } = form;
 
 	// The ways the ticket was paid by, in the order of its payments
@@ -27,12 +28,18 @@ export function useRefundCard(form, { getPicked, getCurrency, formatDate }) {
 	const everythingComesBack = computed(
 		() => returnItems.value.length > 0 && returnItems.value.every((item) => item.selected && item.return_qty >= item.quantity)
 	);
-	const ticketTotal = computed(
-		() => Number(originalInvoice.value?.rounded_total) || Math.abs(Number(originalInvoice.value?.grand_total) || 0)
+	// A gift card pays as a discount: the total of the ticket and of its returns leave it out, and the sum counts it (29.12.2026)
+	const ticketTotal = computed(() =>
+		roundCurrency(
+			(Number(originalInvoice.value?.rounded_total) || Math.abs(Number(originalInvoice.value?.grand_total) || 0)) + (paidWithCard.value?.amount || 0)
+		)
 	);
-	const alreadyGivenBack = computed(() => Number(originalInvoice.value?.already_refunded) || 0);
+	const alreadyGivenBack = computed(() =>
+		roundCurrency((Number(originalInvoice.value?.already_refunded) || 0) + (paidWithCard.value?.given_back || 0))
+	);
+	const givenBackNow = computed(() => roundCurrency(returnTotal.value + cardAmount.value));
 	const keptTotal = computed(() =>
-		Math.max(0, roundCurrency(ticketTotal.value - alreadyGivenBack.value - returnTotal.value))
+		Math.max(0, roundCurrency(ticketTotal.value - alreadyGivenBack.value - givenBackNow.value))
 	);
 	const eyebrow = computed(() => {
 		const ticket = originalInvoice.value || getPicked();
@@ -41,6 +48,7 @@ export function useRefundCard(form, { getPicked, getCurrency, formatDate }) {
 	});
 	const caption = computed(() => {
 		if (isOriginalCreditSale.value) return __("Comes off the customer's account");
+		if (paidNothing.value) return paidWithCard.value ? __("Back on the gift card") : __("Nothing to give back in money");
 		return creditsTheAccount.value ? __("Kept for the customer") : __("To give back to the customer");
 	});
 
@@ -110,6 +118,7 @@ export function useRefundCard(form, { getPicked, getCurrency, formatDate }) {
 		if (nothingChosen.value) return __("Tap an article");
 		if (moneyIsUnknown.value) return __("Refund this ticket");
 		const amount = figure(summaryRefundAmount.value);
+		if (paidNothing.value) return cardAmount.value > 0 ? __("Put {0} back on the gift card", [amount]) : __("Take the articles back");
 		if (isOriginalCreditSale.value) return __("Take {0} off the account", [amount]);
 		if (creditsTheAccount.value) return __("Keep {0} for the customer", [amount]);
 		if (allInPoints.value) return __("Give the points back");
@@ -125,13 +134,19 @@ export function useRefundCard(form, { getPicked, getCurrency, formatDate }) {
 		adjusting.value = false;
 	}
 
-	const { returnDiscount, creditAdjustmentAmount, pointsAreSaid, pointsSaid, pointsAmount, pointsState, askForThePoints } = form;
+	// What the card has back is a part of the discount of the lines: it is said by itself, and a centime apart is their rounding
+	const returnDiscount = computed(() => {
+		const others = roundCurrency(form.returnDiscount.value - cardAmount.value);
+		return cardAmount.value > 0 && others < 0.02 ? 0 : others;
+	});
+	const { creditAdjustmentAmount, pointsAreSaid, pointsSaid, pointsAmount, pointsState, askForThePoints } = form;
 	const { chooseMode, addPaymentRow, removePaymentRow, shownAmount, typeAmount, startTyping, refundSaid, takeTheOtherMoney } = form;
 	const refund = reactive({
 		ticketName: computed(() => originalInvoice.value?.name || ""),
 		currency: computed(getCurrency),
-		caption, nothingChosen, plain, figure, summaryRefundAmount, ticketTotal, alreadyGivenBack, returnTotal, returnDiscount, keptTotal, creditAdjustmentAmount,
+		caption, nothingChosen, plain, figure, summaryRefundAmount, ticketTotal, alreadyGivenBack, givenBackNow, returnDiscount, keptTotal, creditAdjustmentAmount,
 		pointsAreSaid, pointsSaid, pointsAmount, pointsState, askForThePoints, allInPoints, isOriginalCreditSale, creditsTheAccount, moneyIsUnknown,
+		cardIsSaid: computed(() => cardAmount.value > 0 || Boolean(cardState.value)), cardAmount, cardHolds, cardState, askForTheCard, paidNothing,
 		ways, giveBackBy, giveBackOnAccount, giveBackAsPaid, leftTheWayItWasPaid, adjusting, refundPayments, paymentMethods, saleCurrency, mayTakeTheCurrencyAt,
 		chooseMode, addPaymentRow, removePaymentRow, stepAmount, shownAmount, typeAmount, startTyping, stopTyping, refundSaid, takeTheOtherMoney,
 	});

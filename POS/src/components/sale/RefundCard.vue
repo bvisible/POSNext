@@ -34,7 +34,7 @@
 						{{ __("less {0} of the ticket's discount", [model.figure(model.returnDiscount)]) }}
 					</span>
 				</dt>
-				<dd class="whitespace-nowrap">− {{ model.figure(model.returnTotal) }}</dd>
+				<dd class="whitespace-nowrap">− {{ model.figure(model.givenBackNow) }}</dd>
 			</div>
 			<div class="flex justify-between gap-3 font-bold">
 				<dt>{{ __("The customer keeps") }}</dt>
@@ -54,13 +54,27 @@
 				:state="model.pointsState"
 				@retry="model.askForThePoints(true)"
 			/>
+			<!-- A gift card that paid the ticket has its part back: how much, and what it then holds (29.12.2026) -->
+			<template v-if="model.cardIsSaid">
+				<div v-if="model.cardState === 'failed'" class="border-t border-gray-300 pt-1.5 text-red-700" role="alert" data-test="refund-card-failed">
+					{{ __("What goes back on the gift card could not be read.") }}
+					<button type="button" class="min-h-[2.75rem] font-semibold underline underline-offset-2" @click="model.askForTheCard(true)">{{ __("Try again") }}</button>
+				</div>
+				<div v-else class="flex justify-between gap-3 border-t border-gray-300 pt-1.5" data-test="refund-card">
+					<dt>
+						{{ __("Back on the gift card") }}
+						<span class="block text-xs text-gray-600">{{ __("It will then hold {0}", [model.cardState ? "…" : model.figure(model.cardHolds)]) }}</span>
+					</dt>
+					<dd class="whitespace-nowrap">{{ model.cardState ? "…" : model.figure(model.cardAmount) }}</dd>
+				</div>
+			</template>
 		</dl>
 
 		<p v-if="model.isOriginalCreditSale" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
 			{{ __("This ticket was put on account: nothing is given back in money, the customer owes less.") }}
 		</p>
 
-		<section v-else-if="!model.allInPoints" :aria-label="__('How to give it back')" data-test="refund-money">
+		<section v-else-if="!model.allInPoints && !model.paidNothing" :aria-label="__('How to give it back')" data-test="refund-money">
 			<p class="text-xs font-semibold uppercase tracking-wider text-gray-600">{{ __("How to give it back") }}</p>
 			<div v-if="!model.adjusting" class="mt-2 grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2" role="group">
 				<button
