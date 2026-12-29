@@ -37169,3 +37169,8 @@ msgstr "La carte cadeau de cette vente contenait {0} au lieu de {1} : {2} n'a pa
 #: POS/src/components/sale/CouponDialog.vue
 msgid "This code is on a sale kept on this device, which the site does not have yet."
 msgstr "Ce code figure sur une vente conservée sur cet appareil, que le site n'a pas encore reçue."
+
+#: pos_next/api/gift_cards.py
+#, python-brace-format
+msgid "The return {0} gave {1} back to the gift card {2}, which now holds {3}: the rest is already spent. First cancel what was paid with it, or enter a new sale of what was brought back."
+msgstr "Le retour {0} a rendu {1} à la carte cadeau {2}, qui contient maintenant {3} : le reste est déjà dépensé. Annulez d'abord ce qui a été payé avec cette carte, ou saisissez une nouvelle vente de ce qui a été rapporté."

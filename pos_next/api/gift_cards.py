@@ -709,11 +709,17 @@ def process_gift_card_on_submit(doc, method=None):
 	# Calculate amounts
 	gift_card_balance = flt(coupon.gift_card_amount)
 
-	# Use posa_gift_card_amount_used if available (persisted field that ERPNext doesn't clear)
-	# Fall back to discount_amount, then to gift_card_balance as last resort
+	# Use posa_gift_card_amount_used if available (persisted field that ERPNext doesn't clear), else discount_amount
+	# //// Neoffice — and never more than what came off the sale (neoffice-maintenance#4340, 29.12.2026): an offer on the whole ticket had taken the place of the card in the total, and the
+	# //// till still said 40.00 of a sale 10.00 cheaper. A sale nothing came off takes nothing, where the whole card went « as a last resort ».
+	taken_off = abs(flt(getattr(invoice, "discount_amount", 0)))
 	used_amount = flt(getattr(invoice, 'posa_gift_card_amount_used', 0))
-	if not used_amount:
-		used_amount = flt(invoice.discount_amount) if invoice.discount_amount else gift_card_balance
+	if used_amount > taken_off + 0.005:
+		used_amount = taken_off
+		invoice.db_set("posa_gift_card_amount_used", used_amount, update_modified=False)
+	used_amount = used_amount or taken_off
+	if used_amount <= 0:
+		return
 
 	# //// Neoffice — a sale spends what the card holds. The till priced the discount when the card was read,
 	# //// and another till may have spent it since: the invoice kept its whole discount and the card went to
@@ -816,84 +822,101 @@ def _what_the_card_gave(invoice):
 	return gave if gave or coupon_uses.said_of(invoice.name) else flt(invoice.discount_amount)
 
 
+# //// Neoffice — from here to `_take_back_what_a_return_gave`, ours (instead of the body `_process_gift_card_return` had; neoffice-maintenance#4340, 29.12.2026). The share of a return was read on the totals: a sale the card
+# //// had paid whole has a total of nothing, and one article taken back gave the card everything. A return that was cancelled left its money on the card: the credit note names no card. The
+# //// card paid in the form of a discount, which a return takes back with its lines (pos_next/return_discount.py): the card has the same part of what it gave. What it had is written on the
+# //// credit note, below zero, in the field that says on a sale what the card paid.
+def _card_that_paid(sale):
+	"""The gift card a sale was paid with, under its row's lock; None when no card paid it."""
+	code = (getattr(sale, "posa_coupon_code", None) or getattr(sale, "coupon_code", None) or "").strip()
+	card = _get_gift_card_coupon(
+		code,
+		["name", "coupon_type", "pos_next_gift_card", "gift_card_amount", "original_gift_card_amount", "pricing_rule"],
+		for_update=True,
+	)
+	return card if card and is_gift_card(card) else None
+
+
+def _to_give_back(credit_note, sale):
+	"""What a credit note gives the card that paid its sale: with the returns before it, so that the last one gives all that is left, to the cent."""
+	taken_off, back = abs(flt(sale.discount_amount)), abs(flt(credit_note.discount_amount))
+	if not taken_off or not back:
+		return 0.0
+	others = _other_returns(credit_note)
+	so_far = back + sum(abs(flt(other.discount_amount)) for other in others)
+	share = flt(_what_the_card_gave(sale) * min(so_far / taken_off, 1.0), 2)
+	return max(flt(share - sum(_given_by(other, sale) for other in others), 2), 0.0)
+
+
+def _given_by(credit_note, sale):
+	"""What a credit note gave the card: it is written on it. One made before 29.12.2026 says nothing: the card had its share of the totals, and everything when it had paid the sale whole."""
+	said = -flt(credit_note.get("posa_gift_card_amount_used"))
+	if said > 0 or not flt(credit_note.discount_amount):
+		return max(said, 0.0)
+	share_of = "grand_total" if _says_what_the_card_paid(sale) else "discount_amount"
+	whole = abs(flt(sale.get(share_of)))
+	return flt(_what_the_card_gave(sale) * (min(abs(flt(credit_note.get(share_of))) / whole, 1.0) if whole else 1.0), 2)
+
+
+def _given_back(credit_note, sale):
+	"""What a credit note about to be cancelled gave: one that says nothing gave no more than the others of its sale had left."""
+	given = _given_by(credit_note, sale)
+	if given <= 0 or flt(credit_note.get("posa_gift_card_amount_used")):
+		return given
+	left = _what_the_card_gave(sale) - sum(_given_by(other, sale) for other in _other_returns(credit_note))
+	return max(flt(min(given, left), 2), 0.0)
+
+
+def _other_returns(credit_note):
+	"""The other credit notes of the sale, those booked at another till while this one waited for the card included."""
+	from pos_next.api.invoices import _read_committed
+
+	note = frappe.qb.DocType(credit_note.doctype)
+	said = [note.posa_gift_card_amount_used] if _says_what_the_card_paid(credit_note) else []
+	query = (
+		frappe.qb.from_(note)
+		.select(note.name, note.discount_amount, note.grand_total, *said)
+		.where(
+			(note.return_against == credit_note.return_against)
+			& (note.is_return == 1)
+			& (note.docstatus == 1)
+			& (note.name != credit_note.name)
+		)
+	)
+	rows = {row.name: row for row in (_read_committed(query) if frappe.db.db_type == "mariadb" else [])}
+	return list({**rows, **{row.name: row for row in query.run(as_dict=True)}}.values())
+
+
+def _says_what_the_card_paid(invoice):
+	"""A Sales Invoice has the field, a POS Invoice does not."""
+	return frappe.get_meta(invoice.doctype).has_field("posa_gift_card_amount_used")
+
+
+def _the_card_now_holds(card, balance):
+	# The count of its uses is left as it is
+	frappe.db.set_value("Coupon Code", card.name, "gift_card_amount", flt(balance, 2))
+	_the_rule_follows_the_balance(card.name, card.pricing_rule, balance)
+
+
 def _process_gift_card_return(return_invoice):
-	"""
-	Process gift card balance restoration when a return (Credit Note) is submitted.
-	Gets the gift card info from the original invoice and restores the balance.
-
-	Args:
-		return_invoice: The return invoice document (with is_return=1)
-	"""
+	"""Give the card that paid the sale its part of a credit note."""
 	try:
-		original_invoice_name = return_invoice.return_against
-		if not original_invoice_name:
+		# A credit note corrected after its cancel comes with what the first one gave
+		if return_invoice.get("posa_gift_card_amount_used"):
+			return_invoice.db_set("posa_gift_card_amount_used", 0, update_modified=False)
+		sale = frappe.get_doc(return_invoice.doctype, return_invoice.return_against)
+		card = _card_that_paid(sale)
+		if not card:
 			return
-
-		# Get the original invoice to find the gift card used
-		original_invoice = frappe.get_doc(return_invoice.doctype, original_invoice_name)
-
-		# Get coupon code from original invoice
-		coupon_code = getattr(original_invoice, 'posa_coupon_code', None) or getattr(original_invoice, 'coupon_code', None)
-
-		if not coupon_code:
+		held, most = flt(card.gift_card_amount), flt(card.original_gift_card_amount)
+		balance = held + _to_give_back(return_invoice, sale)
+		if most:  # never more than it was sold for
+			balance = min(balance, max(most, held))
+		if balance <= held:
 			return
-
-		coupon_code = coupon_code.strip()
-
-		# Get the Coupon Code (invoice stores the doc *name*, not just the code value).
-		coupon = _get_gift_card_coupon(
-			coupon_code,
-			["name", "coupon_type", "pos_next_gift_card", "gift_card_amount",
-			 "original_gift_card_amount", "pricing_rule"]
-		)
-
-		if not coupon:
-			return
-
-		# Only process POS Next gift cards
-		# //// Neoffice - both gift card families, not just the POS one (see is_gift_card).
-		if not is_gift_card(coupon):
-			return
-
-		# Calculate the refund amount from the return invoice
-		# Use absolute value since return invoices have negative amounts
-		# Get the gift card amount used from the original invoice
-		refund_amount = _what_the_card_gave(original_invoice)  # //// Neoffice — see the function
-
-		# For partial returns, calculate proportionally
-		# Compare return net total vs original net total (both are after discount)
-		original_net = abs(flt(original_invoice.grand_total))
-		return_net = abs(flt(return_invoice.grand_total))
-
-		if original_net > 0 and return_net < original_net:
-			# Partial return - calculate proportional refund
-			return_ratio = return_net / original_net
-			refund_amount = flt(refund_amount * return_ratio)
-
-		if refund_amount <= 0:
-			return
-
-		current_balance = flt(coupon.gift_card_amount)
-		original_amount = flt(coupon.original_gift_card_amount)
-
-		new_balance = current_balance + refund_amount
-
-		# Cap at original amount
-		if original_amount and new_balance > original_amount:
-			new_balance = original_amount
-
-		# Update balance (don't increment used counter for returns)
-		frappe.db.set_value(
-			"Coupon Code",
-			coupon.name,
-			"gift_card_amount",
-			flt(new_balance)
-		)
-
-		# Update Pricing Rule
-		# //// Neoffice — only a rule that this card alone names follows its balance (maintenance#3239)
-		_the_rule_follows_the_balance(coupon.name, coupon.pricing_rule, new_balance)
-
+		_the_card_now_holds(card, balance)
+		if _says_what_the_card_paid(return_invoice):
+			return_invoice.db_set("posa_gift_card_amount_used", -flt(balance - held, 2), update_modified=False)
 	except Exception as e:
 		# //// Neoffice — a lock error (deadlock, wait timeout) is never swallowed here: InnoDB has rolled the whole sale back (see db_errors.py).
 		reraise_if_lock_error(e)
@@ -901,6 +924,27 @@ def _process_gift_card_return(return_invoice):
 			"Gift Card Return Processing Failed",
 			f"Failed to process gift card return for invoice {return_invoice.name}: {str(e)}"
 		)
+
+
+def _take_back_what_a_return_gave(credit_note):
+	"""A credit note that is cancelled takes back from the card what it had put on it. Spent since, the credit note stands, as the sale of a card that was used does."""
+	sale = frappe.get_doc(credit_note.doctype, credit_note.return_against)
+	card = _card_that_paid(sale)
+	given = _given_back(credit_note, sale) if card else 0
+	if given <= 0:
+		return
+	held = flt(card.gift_card_amount)
+	if held < given - 0.005:
+		frappe.throw(
+			_("The return {0} gave {1} back to the gift card {2}, which now holds {3}: the rest is already spent. First cancel what was paid with it, or enter a new sale of what was brought back.").format(
+				credit_note.name,
+				fmt_money(given, currency=credit_note.currency),
+				card.name,
+				fmt_money(held, currency=credit_note.currency),
+			),
+			title=_("Return already spent"),
+		)
+	_the_card_now_holds(card, max(held - given, 0))
 
 
 @frappe.whitelist()
@@ -966,8 +1010,10 @@ def process_gift_card_on_cancel(doc, method=None):
 	# //// credit note gives back the ones it had taken (maintenance#2725, see the section at the end of the file).
 	if getattr(invoice, "is_return", 0) and getattr(invoice, "return_against", None):
 		_give_back_the_cards_of_a_cancelled_return(invoice)
-	else:
-		_take_back_the_cards_of_a_cancelled_sale(invoice)
+		# //// Neoffice — and what it had put back on the card that paid the sale (neoffice-maintenance#4340, 29.12.2026)
+		_take_back_what_a_return_gave(invoice)
+		return
+	_take_back_the_cards_of_a_cancelled_sale(invoice)
 
 	# Get coupon code from invoice
 	coupon_code = getattr(invoice, 'posa_coupon_code', None) or getattr(invoice, 'coupon_code', None)
@@ -981,7 +1027,8 @@ def process_gift_card_on_cancel(doc, method=None):
 	coupon = _get_gift_card_coupon(
 		coupon_code,
 		["name", "coupon_type", "pos_next_gift_card", "gift_card_amount",
-		 "original_gift_card_amount", "pricing_rule"]
+		 "original_gift_card_amount", "pricing_rule"],
+		for_update=True,  # //// Neoffice — its balance is written from what is read here
 	)
 
 	if not coupon:

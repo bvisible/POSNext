@@ -5705,9 +5705,8 @@ async function processPayment(paymentData, replaceTheCorrectedSale) {
 				//// Neoffice — the basis the till computed the totals on (the POS Profile's, else ERPNext's default), not
 				//// « Grand Total » whatever the profile says: the synced invoice then holds what the receipt printed.
 				apply_discount_on: cartStore.effectiveHeaderDiscount > 0 ? cartStore.applyDiscountOn : null,
-				//// Neoffice — the cart did not tell its code: the queue kept the lower price and no coupon, which served again (couponOfTheSale, stores/posCart.js, 29.12.2026)
+				//// Neoffice — the cart did not tell its code: the queue kept the lower price and no coupon, which served again (couponOfTheSale, stores/posCart.js, 29.12.2026). With what it took off
 				...cartStore.couponOfTheSale(),
-				posa_gift_card_amount_used: cartStore.additionalDiscount || 0,
 				is_pos: 1,
 				update_stock: 1,
 				change_amount: paymentData.change_amount || 0,

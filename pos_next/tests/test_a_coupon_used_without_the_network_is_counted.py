@@ -26,7 +26,9 @@ CUT, CARE = 100.0, 50.0
 KEY = "a-sale-made-in-a-cut"
 
 
-class TestACouponUsedWithoutTheNetworkIsCounted(TakeawayTill, FrappeTestCase):
+class CouponsAtTheTill(TakeawayTill):
+	"""The coupons and the gift cards of a till, its sales, online and in its queue, and what takes a sale back. Shared with test_a_gift_card_has_back_what_it_gave.py."""
+
 	def coupon(self, maximum_use=1, covers=None, **more):
 		"""10 % on the whole sale, for one use, unless told otherwise."""
 		label = f"_Test coupon {frappe.generate_hash(length=8)}"
@@ -138,6 +140,50 @@ class TestACouponUsedWithoutTheNetworkIsCounted(TakeawayTill, FrappeTestCase):
 		)
 		self.assertEqual((row.docstatus, flt(row.grand_total), flt(row.paid_amount), flt(row.outstanding_amount)), (1, total, total, 0))
 
+	def credit_note_of(self, sale, rate=1.0):
+		"""The credit note the accountant makes of the whole sale, its prices lowered to `rate` of what they were."""
+		from erpnext.accounts.doctype.sales_invoice.sales_invoice import make_sales_return
+
+		with as_role("accountant"):
+			back = make_sales_return(sale["name"])
+			for row in back.items if rate != 1 else []:
+				row.discount_percentage = row.discount_amount = 0
+				row.price_list_rate = row.rate = flt(row.rate * rate, 2)
+			if rate != 1:  # and the customer is given that much, not the whole price
+				back.payments[0].amount = sum(flt(row.rate * row.qty) for row in back.items)
+			back.insert()
+			back.submit()
+		return back
+
+	def returned(self, sale, *rows):
+		"""The return the till's window makes of these lines: each refunded at its price, less its part of what was taken off the whole sale."""
+		sold = frappe.get_doc("Sales Invoice", sale["name"])
+		rows = rows or range(len(sold.items))
+		prepared = self.as_the_cashier(invoices.prepare_return_invoice, invoice_name=sold.name)["items"]
+		back, refund = [], 0.0
+		for row in (sold.items[place] for place in rows):
+			line = next(line for line in prepared if line["item_code"] == row.item_code)
+			back.append(
+				{
+					"item_code": row.item_code, "item_name": row.item_name, "qty": -1, "rate": line["rate"], "uom": row.uom,
+					"warehouse": row.warehouse, "conversion_factor": 1, "sales_invoice_item": row.name,
+				}
+			)  # fmt: skip
+			refund += flt(line["rate"]) - flt(line.get("invoice_discount_per_unit"))
+		return self.as_the_cashier(
+			invoices.submit_invoice,
+			invoice=json.dumps(
+				{
+					"doctype": "Sales Invoice", "pos_profile": self.till, "customer": sold.customer, "company": sold.company, "is_return": 1,
+					"return_against": sold.name, "update_outstanding_for_self": 0, "is_pos": 1, "update_stock": 1, "items": back,
+					"payments": [{"mode_of_payment": self.fx.mode, "amount": -flt(refund, 2)}],
+				}
+			),
+			data="{}",
+		)  # fmt: skip
+
+
+class TestACouponUsedWithoutTheNetworkIsCounted(CouponsAtTheTill, FrappeTestCase):
 	# The coupon is used up
 
 	def test_a_coupon_for_one_use_does_not_serve_again_on_this_till_nor_on_another(self):
@@ -260,21 +306,6 @@ class TestACouponUsedWithoutTheNetworkIsCounted(TakeawayTill, FrappeTestCase):
 
 	# The sale taken back gives it back
 
-	def credit_note_of(self, sale, rate=1.0):
-		"""The credit note the accountant makes of the whole sale, its prices lowered to `rate` of what they were."""
-		from erpnext.accounts.doctype.sales_invoice.sales_invoice import make_sales_return
-
-		with as_role("accountant"):
-			back = make_sales_return(sale["name"])
-			for row in back.items if rate != 1 else []:
-				row.discount_percentage = row.discount_amount = 0
-				row.price_list_rate = row.rate = flt(row.rate * rate, 2)
-			if rate != 1:  # and the customer is given that much, not the whole price
-				back.payments[0].amount = sum(flt(row.rate * row.qty) for row in back.items)
-			back.insert()
-			back.submit()
-		return back
-
 	def test_a_gesture_on_the_price_leaves_the_coupon_with_the_sale(self):
 		"""Every article is on the credit note, at a tenth of its price: the sale stands."""
 		coupon = self.coupon(covers={"apply_on": "Item Code", "items": [{"item_code": self.food}]})
@@ -323,32 +354,6 @@ class TestACouponUsedWithoutTheNetworkIsCounted(TakeawayTill, FrappeTestCase):
 		with as_role("head_accountant"):
 			frappe.get_doc("Sales Invoice", second["name"]).cancel()
 		self.assertEqual(self.held(card), 10.0, "it had nothing left to give")
-
-	def returned(self, sale, *rows):
-		"""The return the till's window makes of these lines, each refunded at its price."""
-		sold = frappe.get_doc("Sales Invoice", sale["name"])
-		rows = rows or range(len(sold.items))
-		prepared = self.as_the_cashier(invoices.prepare_return_invoice, invoice_name=sold.name)["items"]
-		back = []
-		for row in (sold.items[place] for place in rows):
-			line = next(line for line in prepared if line["item_code"] == row.item_code)
-			back.append(
-				{
-					"item_code": row.item_code, "item_name": row.item_name, "qty": -1, "rate": line["rate"], "uom": row.uom,
-					"warehouse": row.warehouse, "conversion_factor": 1, "sales_invoice_item": row.name,
-				}
-			)  # fmt: skip
-		return self.as_the_cashier(
-			invoices.submit_invoice,
-			invoice=json.dumps(
-				{
-					"doctype": "Sales Invoice", "pos_profile": self.till, "customer": sold.customer, "company": sold.company, "is_return": 1,
-					"return_against": sold.name, "update_outstanding_for_self": 0, "is_pos": 1, "update_stock": 1, "items": back,
-					"payments": [{"mode_of_payment": self.fx.mode, "amount": -sum(flt(line["rate"]) for line in back)}],
-				}
-			),
-			data="{}",
-		)  # fmt: skip
 
 	def test_the_return_of_the_whole_sale_gives_the_coupon_back_and_a_part_of_it_does_not(self):
 		coupon = self.coupon(covers={"apply_on": "Item Code", "items": [{"item_code": self.food}]})
