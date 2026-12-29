@@ -6,7 +6,7 @@ name: frontend-tests
 
 on:
   push:
-    branches: [version-15]
+    branches: [version-16]
     paths:
       - 'POS/**'
       # the specs also read the app itself: the French catalogue, the cases shared with the Python tests, doctype JSON

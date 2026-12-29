@@ -5,7 +5,7 @@ on:
   # //// what a workflow pushes starts none, and the till of version-16 kept a screen older than its sources.
   workflow_dispatch:
   push:
-    branches: [version-15]
+    branches: [version-16]
     paths:
       - 'POS/**'
       # //// Neoffice — a change to this very file rebuilds, so that a fix of the build is tried by its own push
