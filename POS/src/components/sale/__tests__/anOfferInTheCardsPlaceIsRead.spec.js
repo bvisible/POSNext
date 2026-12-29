@@ -1,6 +1,6 @@
 /**
- * //// Neoffice — added file (no upstream equivalent). An offer on the whole ticket takes the place of a gift card: the cart says so, and the window of the coupons said
- * //// « applied successfully » over it, one message showing at a time. Seen on screen, 29.12.2026 (neoffice-maintenance#4340).
+ * //// Neoffice — added file (no upstream equivalent). An offer on the whole ticket takes the place of a coupon: the cart says so, and the window of the coupons said
+ * //// « applied successfully » over it, one message showing at a time. A gift card adds up with the offer, and is applied without a word. Seen on screen, 29.12.2026 (neoffice-maintenance#4340).
  * @vitest-environment jsdom
  */
 import { mount } from "@vue/test-utils"
@@ -56,10 +56,17 @@ async function typed(coupon) {
 	return said.at(-1)
 }
 
-it.each([["a gift card", CARD, "Card"], ["a coupon", TEN, "Ten"]])("under an offer on the whole ticket, %s: the last word is the warning", async (_what, coupon, name) => {
+it("under an offer on the whole ticket, a coupon: the last word is the warning", async () => {
 	cart.$patch({ ruleHeaderDiscount: 10 })
-	expect(await typed(coupon)).toEqual(["warning", `${name} can't be combined with the order discount already applied`])
+	expect(await typed(TEN)).toEqual(["warning", "Ten can't be combined with the order discount already applied"])
 	expect(cart.couponSetAside).toBe(true)
+})
+
+it("under the same offer, a gift card: applied, and no warning", async () => {
+	cart.$patch({ ruleHeaderDiscount: 10 })
+	expect(await typed(CARD)).toEqual(["success", "GC-1 applied successfully"])
+	expect(said.map(([tone]) => tone)).not.toContain("warning")
+	expect([cart.couponSetAside, cart.paidByTheCard, cart.grandTotal]).toEqual([false, 40, 100])
 })
 
 it.each([["a gift card", CARD, "GC-1"], ["a coupon", TEN, "TEN"]])("%s that takes something off: applied, as before", async (_what, coupon, code) => {

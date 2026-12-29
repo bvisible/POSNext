@@ -154,6 +154,7 @@ export function useInvoice() {
 		shopStatus.value = { codes: [], error: null, allocations: [] };
 	}
 	const couponCode = ref(null);
+	const couponIsACard = ref(false); //// Neoffice — a gift card is money already paid, no promotion: it adds up with an offer on the whole ticket (neoffice-maintenance#4340, decided on 29.12.2026)
 	const couponTakesMoney = ref(true); //// Neoffice — false for one that gives something else than money: the site is told of it, though it takes nothing off (codeOfTheSale, 29.12.2026)
 	const taxRules = ref([]); // Tax rules from POS Profile
 	// The server did not answer the last load: the rules are the offline cache's (or none),
@@ -339,6 +340,8 @@ export function useInvoice() {
 	//// Ruling 70): upstream added up a tax rounded line by line and taxed the lines before the header discount, so the
 	//// screen could say 0.31 of VAT where the invoice says 0.32, and a till pricing without tax charged a cent more.
 	const totalTax = computed(() => invoiceTotals.value.total_taxes_and_charges);
+	//// Neoffice — what the offer on the whole ticket takes off: nothing while the cashier has set it aside
+	const offerInForce = computed(() => (bypassRuleDiscount.value ? 0 : Math.max(ruleHeaderDiscount.value || 0, 0)));
 	//// Neoffice — upstream POSNext knows one document-level discount: the manual/coupon
 	//// amount. Neoffice also receives a header discount from an ERPNext apply_on=Transaction
 	//// pricing rule, and the cashier may override it for one ticket. ruleHeaderDiscount and
@@ -355,28 +358,35 @@ export function useInvoice() {
 	//// above what was left when lines were taken off, a card of 73.40 on a cart of 126.60 with its 76.60 line removed gave a total of
 	//// -23.40 and a payment window that said « paid online » while its button did nothing (maintenance#3201). Not written back: the
 	//// line comes back, the amount with it. A cart with no line is left alone (a restored draft sets the cart in two steps).
+	//// Neoffice — an offer on the whole ticket and a gift card add up: the offer is taken off the ticket, and the card pays what is left (neoffice-maintenance#4340, decided on 29.12.2026: 150.00 with
+	//// 10.00 off and a card of 40.00 is 100.00). Two promotions do not: the offer still takes the place of a coupon or of an amount typed by hand.
 	const effectiveHeaderDiscount = computed(() => {
 		//// Neoffice — the shop's order discount is added to the header discount: it is the shop's own, whatever else the ticket holds.
 		const wanted =
 			(shopOrderDiscount.value || 0) +
 			(() => {
-				if (bypassRuleDiscount.value) return additionalDiscount.value || 0;
-				const rule = ruleHeaderDiscount.value || 0;
+				const rule = offerInForce.value; //// Neoffice — with a card, beside it; else in the place of the rest
+				if (couponIsACard.value) return rule + (additionalDiscount.value || 0);
 				return rule > 0 ? rule : additionalDiscount.value || 0;
 			})();
 		if (!invoiceItems.value.length) return wanted;
 		return Math.min(wanted, Math.max(amountDueBeforeAnyHeaderDiscount.value, 0));
 	});
 	//// Neoffice — added (neoffice-maintenance#4340, 29.12.2026). What the coupon or the gift card of the whole cart took off, and the code the site is told: nothing, and no code, when an offer on the
-	//// whole ticket is in its place. The payment said the amount kept underneath: 140.00 paid for 150.00, and the card lost its 40.00. A coupon made for some articles is on its lines, whatever the total holds.
+	//// whole ticket is in the place of a coupon. The payment said the amount kept underneath: 140.00 paid for 150.00, and the card lost its 40.00. A coupon made for some articles is on its lines,
+	//// whatever the total holds. A gift card pays beside the offer: its part is what is left of the discount once the offer has its own.
 	const takenByTheCoupon = computed(() => {
-		if (!bypassRuleDiscount.value && ruleHeaderDiscount.value > 0) return 0;
-		const left = effectiveHeaderDiscount.value - (shopOrderDiscount.value || 0);
+		if (offerInForce.value > 0 && !couponIsACard.value) return 0;
+		const left = effectiveHeaderDiscount.value - (shopOrderDiscount.value || 0) - offerInForce.value;
 		return roundCurrency(Math.max(Math.min(additionalDiscount.value || 0, left), 0));
 	});
+	//// Neoffice — the part of a gift card alone: the invoice has one discount, and says of it what a card paid (posa_gift_card_amount_used). What a promotional coupon took off is the house's
+	const paidByTheCard = computed(() => (couponIsACard.value ? takenByTheCoupon.value : 0));
 	const codeOfTheSale = computed(() => {
 		const onItsLines = () => invoiceItems.value.some((item) => item.discount_source === "coupon" && item.coupon_code === couponCode.value);
-		return couponCode.value && (takenByTheCoupon.value > 0 || !couponTakesMoney.value || onItsLines()) ? couponCode.value : null;
+		//// Neoffice — a card entered on a ticket the offer pays whole takes nothing, and is not named: the site would have taken the money of the offer from it
+		const givesSomethingElse = !couponTakesMoney.value && !couponIsACard.value;
+		return couponCode.value && (takenByTheCoupon.value > 0 || givesSomethingElse || onItsLines()) ? couponCode.value : null;
 	});
 	//// Neoffice — totalDiscount now nets the EFFECTIVE header discount (transaction-rule amount,
 	//// else coupon/manual) instead of additionalDiscount alone (44ea4e9a, 2026-07-09), and the
@@ -978,6 +988,7 @@ export function useInvoice() {
 		// This preserves item-level pricing rules while applying coupon discount
 		additionalDiscount.value = discountAmount;
 		couponTakesMoney.value = discountAmount > 0; //// Neoffice — see it above
+		couponIsACard.value = Boolean(discount.isGiftCard);
 
 		// Rebuild cache after applying additional discount
 		rebuildIncrementalCache();
@@ -992,6 +1003,7 @@ export function useInvoice() {
 
 		// Clear coupon code
 		couponCode.value = null;
+		couponIsACard.value = false; //// Neoffice — see it above
 
 		// Rebuild cache after removing discount
 		rebuildIncrementalCache();
@@ -1640,7 +1652,7 @@ export function useInvoice() {
 			//// upper-cased to match the native Coupon Code we migrated to (56877dce, 2026-01-14
 			//// "persist gift card amount used for reliable balance tracking").
 			posa_coupon_code: codeOfTheSale.value?.toUpperCase() ?? null,
-			posa_gift_card_amount_used: takenByTheCoupon.value,
+			posa_gift_card_amount_used: paidByTheCard.value,
 			//// Neoffice — what the discount applies to, the basis the till computed the totals on (Ruling 70).
 			apply_discount_on: applyDiscountOn.value,
 			is_pos: 1,
@@ -1806,7 +1818,7 @@ export function useInvoice() {
 						//// Neoffice — same persisted gift-card amount and upper-cased native Coupon Code as the
 						//// draft payload above (56877dce, 2026-01-14).
 						posa_coupon_code: codeOfTheSale.value?.toUpperCase() ?? null,
-						posa_gift_card_amount_used: takenByTheCoupon.value,
+						posa_gift_card_amount_used: paidByTheCard.value,
 						//// Neoffice — what the discount applies to, the basis the till computed the totals on (Ruling 70).
 						apply_discount_on: applyDiscountOn.value,
 						is_pos: 1,
@@ -2248,6 +2260,7 @@ export function useInvoice() {
 		resetShopDiscounts(); // //// Neoffice — the codes and the order discount of the shop die with the ticket
 		couponCode.value = null;
 		couponTakesMoney.value = true;
+		couponIsACard.value = false; //// Neoffice — see it above
 
 		// Reset incremental cache
 		_cachedSubtotal.value = 0;
@@ -2290,6 +2303,7 @@ export function useInvoice() {
 		resetShopDiscounts(); // //// Neoffice — the codes and the order discount of the shop die with the ticket
 		couponCode.value = null;
 		couponTakesMoney.value = true;
+		couponIsACard.value = false; //// Neoffice — see it above
 
 		// Reset incremental cache
 		_cachedSubtotal.value = 0;
@@ -2491,8 +2505,10 @@ export function useInvoice() {
 		shopStatus,
 		resetShopDiscounts,
 		couponCode,
-		couponTakesMoney, //// Neoffice — see the three above
+		couponTakesMoney, //// Neoffice — see the five above
+		couponIsACard,
 		takenByTheCoupon,
+		paidByTheCard,
 		codeOfTheSale,
 		taxRules,
 		taxRulesNeedReload,

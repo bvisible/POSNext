@@ -161,6 +161,8 @@ jinja = {
 		# //// Neoffice — the end-of-day print's notes and coins, the reason of a cash gap and the reopened closing it replaces, 23.12.2026.
 		"pos_next.cash_gap.said_in_pieces",
 		"pos_next.cash_gap.get_closing_remarks",
+		# //// Neoffice — the receipt says on two lines what the house took off and what a gift card paid (neoffice-maintenance#4340, 29.12.2026).
+		"pos_next.api.gift_cards.what_a_gift_card_took",
 	]
 }
 

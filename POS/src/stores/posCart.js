@@ -282,7 +282,9 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		removeDiscount,
 		couponCode,
 		couponTakesMoney, //// Neoffice — what the site is told of the coupon (useInvoice)
+		couponIsACard,
 		takenByTheCoupon,
+		paidByTheCard,
 		codeOfTheSale,
 		applyOffersResource,
 		getItemDetailsResource,
@@ -1160,6 +1162,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		invoiceItems.value = order.cart.lines.map((line) => ({ ...line }));
 		//// Neoffice — the sale names its coupon by its code, which clearCart took off with the rest (29.12.2026)
 		couponCode.value = appliedCoupon.value?.code || null;
+		couponIsACard.value = Boolean(appliedCoupon.value?.isGiftCard); //// Neoffice — a gift card pays beside an offer (useInvoice)
 		nameTheCouponOfItsLines();
 		rebuildIncrementalCache();
 		syncOfferSnapshot();
@@ -1420,10 +1423,10 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	//// (merge of 2026-10-28).
 	const offerHeaderDiscount = ref(0);
 
-	//// Neoffice — added: what the cart says the coupon takes off, 0 under an offer on the whole ticket. It said « −60.00 » of a gift card on a ticket 10.00 cheaper (neoffice-maintenance#4340, 29.12.2026)
+	//// Neoffice — added: what the cart says the coupon takes off, 0 under an offer on the whole ticket (neoffice-maintenance#4340, 29.12.2026). A gift card says its own part: it adds up with the offer
 	const appliedCouponTakesOff = computed(() => (isLineLevelCoupon(appliedCoupon.value) ? appliedCoupon.value.amount : takenByTheCoupon.value));
 	//// and whether that offer is in its place: the cart, the row of what the customer saves and the window of the coupons all ask it here
-	const couponSetAside = computed(() => isWholeCartCoupon(appliedCoupon.value) && couponTakesMoney.value && !takenByTheCoupon.value);
+	const couponSetAside = computed(() => isWholeCartCoupon(appliedCoupon.value) && !appliedCoupon.value.isGiftCard && couponTakesMoney.value && !takenByTheCoupon.value);
 
 	function isWholeCartCoupon(coupon) {
 		return Boolean(coupon) && !isLineLevelCoupon(coupon);
@@ -1468,7 +1471,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		clearCouponLines();
 		applyDiscount(discount);
 		appliedCoupon.value = discount;
-		//// Neoffice — an offer on the whole ticket is in its place (neoffice-maintenance#4340, 29.12.2026): it was « applied successfully », took nothing off, and nobody said so
+		//// Neoffice — an offer on the whole ticket is in the place of this coupon (neoffice-maintenance#4340, 29.12.2026): it was « applied successfully », took nothing off, and nobody said so
 		if (couponSetAside.value) {
 			showWarning(__("{0} can't be combined with the order discount already applied", [discount.name]));
 			return;
@@ -1827,8 +1830,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				if (coupon.isGiftCard) coupon.remainingBalance = roundCurrency((coupon.availableBalance || 0) - taken);
 			}
 		}
-		//// Neoffice — with what it took off
-		return { coupon_code: code, posa_coupon_code: code?.toUpperCase() ?? null, posa_gift_card_amount_used: takenByTheCoupon.value, applied_coupon: coupon };
+		//// Neoffice — with what a gift card paid
+		return { coupon_code: code, posa_coupon_code: code?.toUpperCase() ?? null, posa_gift_card_amount_used: paidByTheCard.value, applied_coupon: coupon };
 	}
 
 	/**
@@ -1975,7 +1978,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	//// Neoffice — the discount of a coupon, a gift card or a manual amount follows the cart. It was capped only when it was applied: take
 	//// lines off, or let an offer lower the price, and the discount stayed above what is owed — a negative total, and a payment window stuck on
 	//// a « paid online » surplus that never was (a card of 150.00 on a cart of 76.60, then two lines removed: Total -46.60; maintenance#3201).
-	//// It only goes down, never up: the amount the cashier chose is hers. A cart with no line is left alone: a restored draft sets the cart in
+	//// It only goes down, never up: the amount the cashier chose is hers (a gift card has its own rule, below). A cart with no line is left alone: a restored draft sets the cart in
 	//// two steps, and an empty cart has nothing to be capped on.
 	//// Neoffice — and a percentage coupon follows the cart both ways, on its own base (VAT included for « Grand Total »):
 	//// the till is its only owner now that the offers engine no longer prices it a second time (maintenance#4038).
@@ -2013,13 +2016,24 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			return;
 		}
 		const ceiling = Math.max(roundCurrency(due), 0);
+		//// Neoffice — a gift card that gives all it can goes on doing so, up or down (neoffice-maintenance#4340, 29.12.2026): with an offer on the whole ticket it pays what is left, and the total was not
+		//// the same whether the offer came before the card or after it, nor once the offer was taken off again. An amount the cashier typed over it stays hers.
+		const givesAllItCan = (card) => Math.abs(additionalDiscount.value - Math.min(card.availableBalance || 0, card.base_amount || 0)) < 0.005;
+		if (promo?.isGiftCard && givesAllItCan(promo)) {
+			const amount = Math.min(promo.availableBalance || 0, ceiling);
+			if (amount === promo.amount && ceiling === promo.base_amount) return;
+			appliedCoupon.value = { ...promo, amount, base_amount: ceiling, remainingBalance: roundCurrency((promo.availableBalance || 0) - amount) };
+			additionalDiscount.value = amount;
+			rebuildIncrementalCache();
+			return;
+		}
 		if (additionalDiscount.value <= ceiling) return;
 		const coupon = appliedCoupon.value;
 		if (coupon) {
 			appliedCoupon.value = {
 				...coupon,
 				amount: ceiling,
-				base_amount: ceiling,
+				base_amount: coupon.isGiftCard ? coupon.base_amount : ceiling, //// Neoffice — hers still: not taken for all the card can give
 				...(coupon.isGiftCard
 					? { remainingBalance: roundCurrency((coupon.availableBalance || 0) - ceiling) }
 					: {}),
@@ -4915,7 +4929,9 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		ruleHeaderDiscount,
 		bypassRuleDiscount,
 		effectiveHeaderDiscount,
-		takenByTheCoupon, //// Neoffice — both for what the cart says of its coupon
+		takenByTheCoupon, //// Neoffice — these for what the cart says of its coupon and of its gift card
+		paidByTheCard,
+		couponIsACard,
 		appliedCouponTakesOff,
 		couponSetAside,
 		//// Neoffice — the shop's discounts: the codes typed, what the server said of them, and the calls that add or remove one

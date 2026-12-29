@@ -29,6 +29,9 @@ from pos_next.announced_price import at_most
 # //// Neoffice — the card and TWINT payments of a sale, and what its returns give back of them (see the file)
 from pos_next.api.card_payments import give_back_for, link_to_the_sale, said_of
 
+# //// Neoffice — an offer on the whole ticket and a gift card add up (see the function)
+from pos_next.api.gift_cards import what_a_gift_card_took
+
 # //// Neoffice — a payment in another currency than the company's (asked on 2026-12-21, see the file)
 from pos_next.currency_payments import carried, in_the_company_s_money, of_the_refund
 from pos_next.db_errors import is_lock_error, reraise_if_lock_error
@@ -4485,7 +4488,9 @@ def get_invoice(invoice_name: str):
 	invoice = frappe.get_doc("Sales Invoice", invoice_name)
 	invoice.check_permission("read")
 	# //// Neoffice — with its total in the other currency its till takes, and how that currency is written (asked on 2026-12-25)
-	return total_in_currency.say([invoice.as_dict()], invoice.pos_profile)[0]
+	said = total_in_currency.say([invoice.as_dict()], invoice.pos_profile)[0]
+	# //// Neoffice — and what a gift card paid of it, which the window says on a line of its own (neoffice-maintenance#4340)
+	return {**said, "paid_by_gift_card": what_a_gift_card_took(invoice)}
 
 
 def _rows_by_parent(child_doctype: str, parents: list[str], fields: list[str]) -> dict[str, list[dict]]:
@@ -5627,7 +5632,8 @@ def _applied_one_time_transaction_rules(invoice_doc, default_customer=None):
 	keep the one-time rules it applies whose discount matches the invoice.
 	"""
 	pct = flt(invoice_doc.get("additional_discount_percentage"))
-	amount = flt(invoice_doc.get("discount_amount"))
+	# //// Neoffice — less what a gift card paid: beside a card, an offer made once was not recognised, and was given again at the next sale (neoffice-maintenance#4340, 29.12.2026)
+	amount = flt(invoice_doc.get("discount_amount")) - what_a_gift_card_took(invoice_doc)
 	customer = invoice_doc.get("customer")
 	if not (pct or amount) or not customer or customer == default_customer:
 		return []

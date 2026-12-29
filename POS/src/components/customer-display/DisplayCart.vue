@@ -111,6 +111,12 @@
 						<span>-{{ formatCurrency(displayStore.cartData.discount_amount) }}</span>
 					</div>
 
+					<!-- //// Neoffice — what her gift card pays, apart from what the house takes off (neoffice-maintenance#4340) -->
+					<div v-if="displayStore.cartData.paid_by_gift_card" class="flex justify-between text-sm text-gray-700 font-medium" data-test="paid-by-card">
+						<span>{{ __("Gift Card") }}</span>
+						<span>-{{ formatCurrency(displayStore.cartData.paid_by_gift_card) }}</span>
+					</div>
+
 					<!-- Grand Total -->
 					<div class="flex justify-between items-baseline pt-3 border-t border-gray-200">
 						<span class="text-lg font-bold text-gray-900">{{ __("Total") }}</span>

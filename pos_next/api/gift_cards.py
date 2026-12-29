@@ -837,6 +837,29 @@ def _card_that_paid(sale, for_update=True):
 	return card if card and is_gift_card(card) else None
 
 
+# //// Neoffice — added (neoffice-maintenance#4340, 29.12.2026): an offer on the whole ticket and a gift card add up, and an invoice has one discount. `discount_amount` is both together,
+# //// `posa_gift_card_amount_used` is the card's part (on a credit note, below zero, what it had back), and what is left between the two is what the house took off. The papers and the screens ask it here.
+def what_a_gift_card_took(doc) -> float:
+	"""What a gift card paid of a sale, or had back from a return; 0 when none did. A till page opened before 30.12.2026 wrote in the same field what a promotional coupon took off."""
+	if doc.get("is_return"):
+		return max(-flt(doc.get("posa_gift_card_amount_used")), 0.0)
+	if not flt(doc.get("discount_amount")) or not _card_that_paid(doc, for_update=False):
+		return 0.0
+	return min(flt(_what_the_card_gave(doc)), flt(doc.get("discount_amount")))
+
+
+# //// Neoffice — added (neoffice-maintenance#4340, 29.12.2026): the two reports of the discounts a cashier or a shift gave counted the money of the gift cards among them.
+def off_by_the_house_in_sql(sale: str) -> str:
+	"""What the house took off a sale, as the SQL of a report reads it: its discount without what a gift card paid of it (`what_a_gift_card_took`). ``sale`` is the alias of the invoice's table."""
+	card = f"""EXISTS (
+		SELECT 1 FROM `tabCoupon Code` card
+		WHERE (card.name = {sale}.coupon_code OR card.coupon_code = {sale}.posa_coupon_code)
+		AND (card.pos_next_gift_card = 1 OR card.coupon_type = 'Gift Card')
+	)"""
+	paid = f"LEAST(COALESCE(NULLIF({sale}.posa_gift_card_amount_used, 0), {sale}.discount_amount), {sale}.discount_amount)"
+	return f"({sale}.discount_amount - CASE WHEN {sale}.discount_amount <> 0 AND {card} THEN {paid} ELSE 0 END)"
+
+
 def _to_give_back(credit_note, sale):
 	"""What a credit note gives the card that paid its sale: with the returns before it, so that the last one gives all that is left, to the cent."""
 	taken_off, back = abs(flt(sale.discount_amount)), abs(flt(credit_note.discount_amount))

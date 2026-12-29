@@ -1,6 +1,6 @@
 /**
  * //// Neoffice — added file (no upstream equivalent). What the till tells the site of a coupon or a gift card is what it took off (neoffice-maintenance#4340, 29.12.2026). An offer on the
- * //// whole ticket takes its place in the total, and the payment still named the card with its 40.00: the customer paid 140.00 of 150.00, and her card lost 40.00.
+ * //// whole ticket takes the place of a coupon in the total, and the payment still named it. A gift card adds up with the offer: anOfferAndAGiftCardAddUp.spec.js.
  * @vitest-environment jsdom
  */
 import { createPinia, setActivePinia } from "pinia"
@@ -74,20 +74,22 @@ describe("the payment says what the coupon took off", () => {
 		expect(await paid()).toEqual([40, "gc-1", "GC-1", 40])
 	})
 
-	it.each([
-		["a gift card", CARD],
-		["a coupon", TEN],
-	])("%s an offer on the whole ticket took the place of: nothing, and it is not named", async (_what, coupon) => {
-		await enter(coupon)
+	it("a coupon an offer on the whole ticket took the place of: nothing, and it is not named", async () => {
+		await enter(TEN)
 		cart.$patch({ ruleHeaderDiscount: 10 })
 		expect(cart.grandTotal).toBe(140)
 		expect(await paid()).toEqual([10, null, null, 0])
 	})
 
-	it("and the cashier reads it: the cart says 0.00 of the card, the amount again once the offer is gone", async () => {
+	it("a coupon alone: the amount of the card is the card's, and it has none", async () => {
+		await enter(TEN)
+		expect(await paid()).toEqual([15, "ten", "TEN", 0])
+	})
+
+	it("and the cashier reads it: the cart says 0.00 of the coupon, the amount again once the offer is gone", async () => {
 		cart.$patch({ ruleHeaderDiscount: 10 })
-		await enter(CARD)
-		expect(server.says).toEqual([["warning", "Card can't be combined with the order discount already applied"]])
+		await enter({ ...TEN, percentage: 0, amount: 40 })
+		expect(server.says).toEqual([["warning", "Ten can't be combined with the order discount already applied"]])
 		expect(cart.appliedCouponTakesOff).toBe(0)
 		expect(cart.takenByTheCoupon).toBe(0)
 
@@ -144,8 +146,8 @@ describe("the payment says what the coupon took off", () => {
 	})
 
 	it("kept on the device, it says the same", async () => {
-		await enter(CARD)
-		expect(cart.couponOfTheSale()).toMatchObject({ coupon_code: "gc-1", posa_gift_card_amount_used: 40 })
+		await enter(TEN)
+		expect(cart.couponOfTheSale()).toMatchObject({ coupon_code: "ten", posa_gift_card_amount_used: 0 })
 		cart.$patch({ ruleHeaderDiscount: 10 })
 		expect(cart.couponOfTheSale()).toMatchObject({ coupon_code: null, posa_coupon_code: null, posa_gift_card_amount_used: 0 })
 	})

@@ -8,6 +8,9 @@ from frappe.utils import flt
 # //// Neoffice — a report reads no User Permission by itself: see user_permission_scope (maintenance#2296).
 from pos_next.pos_next.report import user_permission_scope
 
+# //// Neoffice — what a gift card pays is no discount the cashier gave (see the function)
+from pos_next.api.gift_cards import off_by_the_house_in_sql
+
 
 def execute(filters=None):
 	filters = filters or {}
@@ -72,7 +75,7 @@ def get_data(filters):
 			si.owner as cashier,
 			COALESCE(SUM(CASE WHEN si.is_return = 0 THEN si.grand_total ELSE 0 END), 0) as total_sales,
 			COUNT(CASE WHEN si.is_return = 0 THEN si.name END) as invoice_count,
-			COALESCE(SUM(CASE WHEN si.is_return = 0 THEN si.discount_amount ELSE 0 END), 0) as total_discounts,
+			COALESCE(SUM(CASE WHEN si.is_return = 0 THEN {off_by_the_house_in_sql("si")} ELSE 0 END), 0) as total_discounts, -- //// Neoffice — without the gift cards
 			COUNT(CASE WHEN si.is_return = 1 THEN si.name END) as return_count,
 			COALESCE(SUM(CASE WHEN si.is_return = 1 THEN ABS(si.grand_total) ELSE 0 END), 0) as return_amount
 		FROM `tabSales Invoice` si

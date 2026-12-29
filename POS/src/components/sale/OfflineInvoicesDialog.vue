@@ -338,14 +338,14 @@
 						<span class="text-gray-600">{{ __("Tax") }}</span>
 						<span>{{ formatCurrency(selectedInvoice.data.total_tax) }}</span>
 					</div>
-					<div
-						v-if="selectedInvoice.data.total_discount"
-						class="flex justify-between mb-1 text-xs sm:text-sm"
-					>
+					<!-- //// Neoffice — what the house took off, without what a gift card paid, which has a line of its own, as on the paper (neoffice-maintenance#4340) -->
+					<div v-if="takenByTheHouse(selectedInvoice.data, selectedInvoice.data.total_discount)" class="flex justify-between mb-1 text-xs sm:text-sm">
 						<span class="text-gray-600">{{ __("Discount") }}</span>
-						<span class="text-red-600"
-							>-{{ formatCurrency(selectedInvoice.data.total_discount) }}</span
-						>
+						<span class="text-red-600">-{{ formatCurrency(takenByTheHouse(selectedInvoice.data, selectedInvoice.data.total_discount)) }}</span>
+					</div>
+					<div v-if="paidByCard(selectedInvoice.data)" class="flex justify-between mb-1 text-xs sm:text-sm" data-test="paid-by-card">
+						<span class="text-gray-600">{{ __("Gift Card") }}</span>
+						<span>-{{ formatCurrency(paidByCard(selectedInvoice.data)) }}</span>
 					</div>
 					<div
 						class="flex justify-between font-semibold text-base sm:text-lg pt-2 border-t"
@@ -458,6 +458,7 @@ import { nameOfTheSale } from "@/utils/offline/saleOfAnOrder";
 //// Neoffice — whose a sale is to delete (26.12.2026)
 import { namesOf } from "@/utils/offline/waitingForColleagues";
 import { isHerOwn, whyNotHerSale } from "@/utils/offline/whoseExpense";
+import { paidByCard, takenByTheHouse } from "@/utils/paidByCard"; //// Neoffice — see the line of the gift card
 import { Button, Dialog } from "frappe-ui";
 import { computed, ref, watch } from "vue";
 

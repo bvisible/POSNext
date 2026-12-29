@@ -16,6 +16,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, flt, today
 
+from pos_next.api.gift_cards import what_a_gift_card_took
 from pos_next.api.invoices import _filter_fully_returned, _within_the_reach_of_the_till, tell_of_the_page
 from pos_next.permitted_search import restrict_to_permitted
 from pos_next.spellings import condition, pattern
@@ -45,6 +46,9 @@ _FIELDS = (
 	"posting_time",
 	"total",
 	"discount_amount",
+	"posa_gift_card_amount_used",
+	"posa_coupon_code",
+	"coupon_code",
 	"grand_total",
 	"rounded_total",
 	"paid_amount",
@@ -181,6 +185,14 @@ def _say_what_came_back(tickets):
 		ticket.returned = flt(returned.get(ticket.name), 2)
 
 
+def _say_what_a_card_paid(tickets):
+	"""Write on each ticket what a gift card paid of it, and take its code off: whoever reads it can spend the card."""
+	for ticket in tickets:
+		ticket.paid_by_gift_card = what_a_gift_card_took(ticket)
+		for field in ("coupon_code", "posa_coupon_code", "posa_gift_card_amount_used"):
+			ticket.pop(field)
+
+
 def _modes_of(pos_profile):
 	return frappe.get_all(
 		"POS Payment Method",
@@ -259,4 +271,5 @@ def get_tickets(
 		found = frappe.db.sql(f"SELECT COUNT(*) FROM `tabSales Invoice` si WHERE {where}", values.held)[0][0]
 	tell_of_the_page(tickets, pos_profile)
 	_say_what_came_back(tickets)
+	_say_what_a_card_paid(tickets)
 	return {"tickets": tickets, "found": found, "modes": _modes_of(pos_profile)}

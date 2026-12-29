@@ -414,14 +414,14 @@
 									formatCurrency(invoiceData.total_taxes_and_charges)
 								}}</span>
 							</div>
-							<div
-								v-if="invoiceData.discount_amount"
-								class="flex justify-between text-sm"
-							>
+							<!-- //// Neoffice — what the house took off, without what a gift card paid, which has a line of its own (neoffice-maintenance#4340) -->
+							<div v-if="takenByTheHouse(invoiceData)" class="flex justify-between text-sm">
 								<span class="text-gray-600">{{ __("Discount:") }}</span>
-								<span class="font-medium text-red-600"
-									>-{{ formatCurrency(invoiceData.discount_amount) }}</span
-								>
+								<span class="font-medium text-red-600">-{{ formatCurrency(takenByTheHouse(invoiceData)) }}</span>
+							</div>
+							<div v-if="paidByCard(invoiceData)" class="flex justify-between text-sm" data-test="paid-by-card">
+								<span class="text-gray-600">{{ __("Gift Card") }}</span>
+								<span class="font-medium text-gray-900">-{{ formatCurrency(paidByCard(invoiceData)) }}</span>
 							</div>
 							<div class="pt-2 border-t border-gray-300 flex justify-between">
 								<span class="font-semibold text-gray-900">{{
@@ -540,6 +540,7 @@ import { DEFAULT_CURRENCY, formatCurrency as formatCurrencyUtil } from "@/utils/
 import { getInvoiceStatusColor } from "@/utils/invoice";
 import { logger } from "@/utils/logger";
 import { hydrateLocalOnlyInvoice, isLocalOnlyInvoiceName } from "@/utils/printInvoice";
+import { paidByCard, takenByTheHouse } from "@/utils/paidByCard"; //// Neoffice — see the line of the gift card
 //// Neoffice — FeatherIcon and the mail dialog, for the Email action added to the
 //// footer (4239ea8d, 2026-03-24).
 import { Button, Dialog, FeatherIcon, call } from "frappe-ui";
