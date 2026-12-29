@@ -361,6 +361,20 @@ describe("an offer leaves with what it asked for, without the network", () => {
 		expect(paid()).toEqual([98, ["LINE", "SALE"]]);
 	});
 
+	it("given by the server for another article than the one bought, stays on it while that one is there, and is never put on the one bought", async () => {
+		const other = offer("OTHER", { eligible_items: ["CUT"], discount_percentage: 50, only_online: 1 });
+		offers(other);
+		await add(["CUT", 100], ["CARE", 50]);
+		expect(paid()).toEqual([150, []]);
+		givenByTheServer(other);
+		Object.assign(cart.invoiceItems[1], { discount_percentage: 50, pricing_rules: "OTHER" });
+		await make("CARE", 2);
+		expect(paid()).toEqual([150, ["OTHER"]]);
+		cart.removeItem("CUT");
+		await settle();
+		expect(paid()).toEqual([100, []]);
+	});
+
 	it("does not take a percentage off twice when the network goes after the server gave it", async () => {
 		const sale = offTheSale("SALE", { discount_percentage: 10, min_amt: 100 });
 		offers(sale);

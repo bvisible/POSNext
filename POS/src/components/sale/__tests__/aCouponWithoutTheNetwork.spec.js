@@ -18,7 +18,7 @@ vi.mock("frappe-ui", () => ({
 }))
 vi.mock("@/utils/apiWrapper", () => ({ call }))
 vi.mock("@/utils/promoApi", () => ({ isPromotionsAppInstalled: () => false, promoApi: { getActiveCoupons: () => "x", validateCoupon: () => "x" } }))
-vi.mock("@/stores/posCart", () => ({ usePOSCartStore: () => ({}) }))
+vi.mock("@/stores/posCart", () => ({ usePOSCartStore: () => ({ buildCouponItemsPayload: () => [] }) }))
 vi.mock("@/composables/useToast", () => ({ useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn(), showWarning: vi.fn() }) }))
 vi.mock("@/composables/useInvoice", () => ({ useInvoice: () => ({ calculateDiscountAmount: vi.fn() }) }))
 

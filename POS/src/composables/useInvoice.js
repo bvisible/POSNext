@@ -24,7 +24,7 @@ import { followTheAmountOff, followTheFixedPrice, isAtAFixedPrice } from "@/util
 //// Neoffice — the price announced at booking is the most the customer pays (utils/announcedPrice.js)
 import { ANNOUNCED_PRICE, holdAtTheAnnouncedPrice, isHeldAtTheAnnouncedPrice, letGoOfTheAnnouncedPrice, mostItMayCost } from "@/utils/announcedPrice";
 import { fnfLockedDiscountAmount } from "@/utils/friendsAndFamily";
-import { preCouponLineDiscount } from "@/utils/couponLines";
+import { preCouponLineDiscount, takesThePlaceOfTheOffers } from "@/utils/couponLines"; //// Neoffice — takesThePlaceOfTheOffers: see formatItemsForSubmission
 import { requestedDiscountAmount } from "@/utils/manualDiscount";
 //// Neoffice — ERPNext's own computation of the invoice's taxes and totals, which the cart shows (Ruling 70).
 import { getPrecision } from "@/utils/currency";
@@ -1026,6 +1026,7 @@ export function useInvoice() {
 			pricing_rules: stringifyPricingRules(item.pricing_rules),
 			//// Neoffice — held at the price announced: sent at that rate, without the offer that left it dearer (formatItemsForSubmission)
 			...(isHeldAtTheAnnouncedPrice(item) ? { pricing_rules: "" } : {}),
+			...(takesThePlaceOfTheOffers(item) ? { pricing_rules: "" } : {}), //// Neoffice — idem (formatItemsForSubmission)
 			qty: item.quantity || item.qty || 1,
 			item_tax_rate: itemTaxRateOf(item),
 			//// Neoffice — a line at the fixed price of an offer is sent without its percentage (formatItemsForSubmission): the invoice keeps the rate it is given
@@ -1374,6 +1375,9 @@ export function useInvoice() {
 			pricing_rules: stringifyPricingRules(item.pricing_rules),
 			//// Neoffice — held at the price announced at booking: that price is what gave the discount, not the offer of today that left the line dearer (it is not used up either)
 			...(isHeldAtTheAnnouncedPrice(item) ? { pricing_rules: "", discount_source: ANNOUNCED_PRICE } : {}),
+			//// Neoffice — sold with a coupon that took the place of the offers: none of them is recorded or used up, and the rate stays the one of the coupon (ERPNext makes it again from a
+			//// percentage at two decimals on a line that names a rule) (maintenance#4038)
+			...(takesThePlaceOfTheOffers(item) ? { pricing_rules: "" } : {}),
 			//// Neoffice — and the line still says the most it may cost: a sale made without the network can be opened again and changed
 			...(mostItMayCost(item) === null ? {} : { announced_price: mostItMayCost(item) }),
 			// Manual rate edit tracking for audit logging

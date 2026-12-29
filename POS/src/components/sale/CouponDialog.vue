@@ -507,7 +507,8 @@ const giftCardsResource = createResource({
 // Validate the coupon. Cart lines are sent when posnext_promotions prices
 // lines (develop #415 line-level coupons) and for F&F customers, so the
 // server can compare the coupon with F&F / promotions (reason=better_discount_exists).
-async function validateCouponCode(withItems) {
+//// Neoffice — always sent: our server prices a coupon made for some articles on its lines, where it was taken off the whole cart (pos_next/coupon_lines.py, maintenance#4038).
+async function validateCouponCode() {
 	const params = {
 		coupon_code: couponCode.value,
 		customer: props.customer,
@@ -516,9 +517,7 @@ async function validateCouponCode(withItems) {
 		// Promotions drops F&F as a rival on a Sales Order.
 		target_doctype: cartStore.targetDoctype,
 	};
-	if (withItems || fnfEligible.value) {
-		params.items = JSON.stringify(cartStore.buildCouponItemsPayload());
-	}
+	params.items = JSON.stringify(cartStore.buildCouponItemsPayload()); //// Neoffice — see above
 	return call(promoApi.validateCoupon(), params);
 }
 
@@ -606,7 +605,7 @@ async function applyCoupon() {
 		// Only posnext_promotions prices cart lines (honouring excluded brands and already
 		// discounted items); pos_next's validate_coupon takes no items.
 		const linePriced = isPromotionsAppInstalled();
-		const validationData = await validateCouponCode(linePriced);
+		const validationData = await validateCouponCode(); //// Neoffice — see above
 
 		//// Neoffice — a code of the shop is priced by the server with the cart (the same discount the web cart and the desk give): it joins the sale, nothing is computed here.
 		if (validationData?.shop_code) {
@@ -634,7 +633,8 @@ async function applyCoupon() {
 		}
 
 		const coupon = validationData.coupon;
-		if (linePriced) {
+		//// Neoffice — a coupon of ours made for some articles comes back with its lines too (maintenance#4038)
+		if (linePriced || validationData.line_updates) {
 			applyLineCoupon(coupon, validationData);
 			return;
 		}
