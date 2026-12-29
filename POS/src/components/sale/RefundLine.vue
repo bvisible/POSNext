@@ -31,7 +31,7 @@
 			</p>
 		</div>
 		<div class="refund-count flex items-center justify-end gap-2 text-sm">
-			<div v-if="item.selected && item.quantity > 1" class="flex overflow-hidden rounded-lg border border-gray-400 bg-white" @click.stop>
+			<div v-if="item.selected && isCounted" class="flex overflow-hidden rounded-lg border border-gray-400 bg-white" @click.stop>
 				<button type="button" data-test="refund-less" class="h-11 w-11 text-xl font-semibold hover:bg-gray-100" :aria-label="__('One less')" @click="$emit('less')">−</button>
 				<input
 					:value="formatQuantity(item.return_qty)"
@@ -55,7 +55,7 @@
 				</button>
 			</div>
 			<span class="whitespace-nowrap tabular-nums" data-test="refund-of">
-				{{ item.selected && item.quantity > 1 ? __("of {0}", [formatQuantity(item.quantity)], "item qty") : __("{0} of {1}", [formatQuantity(item.selected ? item.return_qty : 0), formatQuantity(item.quantity)]) }}
+				{{ item.selected && isCounted ? __("of {0}", [formatQuantity(item.quantity)], "item qty") : __("{0} of {1}", [formatQuantity(item.selected ? item.return_qty : 0), formatQuantity(item.quantity)]) }}
 			</span>
 		</div>
 		<p class="refund-worth text-end text-base tabular-nums" :class="item.selected ? 'text-[1.125rem] font-bold' : 'font-medium'" data-test="refund-worth">
@@ -78,6 +78,8 @@ defineEmits(["toggle", "less", "more", "quantity"]);
 const { formatCurrency, formatQuantity } = useFormatters();
 // What the customer paid for one, the tax in it: it is what one more tap gives back
 const price = computed(() => props.item.rate_with_tax || props.item.rate || 0);
+// Several units, or a weight: 0.8 of a cheese comes back in part too, as upstream's window takes it (29.12.2026)
+const isCounted = computed(() => props.item.quantity > 1 || !Number.isInteger(Number(props.item.quantity)));
 const unit = computed(() => (props.item.uom && props.item.stock_uom && props.item.uom !== props.item.stock_uom ? ` ${props.item.uom}` : ""));
 </script>
 

@@ -174,10 +174,43 @@ describe("the lines of the ticket", () => {
 		expect((await create()).items).toEqual([["Menu", -2], ["Fromage", -0.5]]);
 	});
 
+	it("shows the money of the quantity the credit note keeps, three decimals of it", async () => {
+		await open({ items: [line("Safran", 1000, 1.5)], total: 1500, payments: [{ mode_of_payment: "Cash", amount: 1500 }] });
+		await tap("Safran");
+		await in_("Safran", "refund-quantity").setValue("0,3333");
+		await flushPromises();
+		expect(read("refund-amount")).toBe("CHF333.00");
+		expect(await create()).toMatchObject({ items: [["Safran", -0.333]], payments: [{ mode_of_payment: "Cash", amount: 333 }] });
+	});
+
+	it("gives back the whole of what is left, however a machine writes it", async () => {
+		const left = 3.3 - 1.1; // 2.1999999999999997
+		await open({ items: [line("Tomme", 20, left)], total: 44, payments: [{ mode_of_payment: "Cash", amount: 44 }] });
+		await tap("Tomme");
+		await in_("Tomme", "refund-quantity").setValue("2.2");
+		await flushPromises();
+		expect((await create()).items).toEqual([["Tomme", -left]]);
+	});
+
+	it("a piece of less than one comes back whole when it is tapped, or in part when it is typed", async () => {
+		await open({ items: [line("Vacherin", 30, 0.8), line("Café", 4.5)], total: 28.5, payments: [{ mode_of_payment: "Cash", amount: 28.5 }] });
+		await tap("Vacherin");
+		await tap("Café");
+		expect(in_("Vacherin", "refund-quantity").element.value).toBe("0.8");
+		expect(in_("Vacherin", "refund-more").attributes("disabled")).toBeDefined();
+		expect(in_("Café", "refund-quantity").exists()).toBe(false);
+		await in_("Vacherin", "refund-quantity").setValue("0,3");
+		await flushPromises();
+		expect(read("refund-amount")).toBe("CHF13.50");
+		expect((await create()).items).toEqual([["Vacherin", -0.3], ["Café", -1]]);
+	});
+
 	it("brings an article sold by weight back whole", async () => {
 		await open({ items: [line("Saumon", 40, 0.35, { uom: "Kg", stock_uom: "Nos" })], total: 14, payments: [{ mode_of_payment: "Cash", amount: 14 }] });
 		await tap("Saumon");
-		expect(in_("Saumon", "refund-of").text()).toBe("0.35 of 0.35");
+		// The weight is in its box, to be typed over where a part of it comes back (29.12.2026)
+		expect(in_("Saumon", "refund-quantity").element.value).toBe("0.35");
+		expect(in_("Saumon", "refund-of").text()).toBe("of 0.35");
 		expect((await create()).items).toEqual([["Saumon", -0.35]]);
 	});
 

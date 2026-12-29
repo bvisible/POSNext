@@ -955,10 +955,11 @@ function closeErrorDialog() {
 	errorDialog.visible = false;
 }
 
-//// Neoffice — a quantity is what is left to bring back, or less; none puts the line out. Upstream takes one at least, which is more than a weighed article of 0.35 (28.12.2026)
+//// Neoffice — a quantity is what is left to bring back, or less; none puts the line out (upstream puts one back, which is not what was typed). Rounded as the credit note
+//// rounds it, before it is held to what is left: 0.3333 typed at 1000.00 showed 333.30 where the note gives 333.00. Upstream rounds to six decimals, and after (29.12.2026)
 function normalizeItemQuantity(item) {
 	const most = Number(item.quantity) || 0;
-	const asked = Number(item.return_qty);
+	const asked = roundQuantity(Number(item.return_qty));
 	item.return_qty = Number.isFinite(asked) ? Math.min(Math.max(0, asked), most) : Math.min(1, most);
 	if (!item.return_qty) item.selected = false;
 }

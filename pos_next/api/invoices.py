@@ -1358,6 +1358,10 @@ def _read_committed(query):
 		connection.close()
 
 
+# //// Neoffice — added (no upstream equivalent): what a quantity is rounded to before it is compared, the six decimals upstream's window rounds to
+QUANTITY_PRECISION = 6
+
+
 def _check_return_quantities(
 	original_invoice_name,
 	original_items,
@@ -1395,7 +1399,7 @@ def _check_return_quantities(
 	# Validate new return items
 	for position, item in enumerate(return_items, start=1):
 		item_code = item.get("item_code")
-		return_qty = abs(flt(item.get("qty", 0)))
+		return_qty = abs(flt(item.get("qty", 0), QUANTITY_PRECISION))  # //// Neoffice — see remaining_row
 		row_ref = item.get(link_field)
 		row_no = item.get("idx") or position
 
@@ -1436,7 +1440,9 @@ def _check_return_quantities(
 				).format(row_no, return_rate, item_code, original_rate),
 			}
 
-		remaining_row = original_row_qty.get(row_ref, 0)
+		# //// Neoffice — what is left, as a quantity: 1.02 + 0.43 - 1.02 is 0.4299999999999999, and the whole return of two pieces of one cheese was
+		# //// refused, a time in four. Upstream compares the bare sums (its develop bd837996 too); goes when it rounds what is left (29.12.2026).
+		remaining_row = flt(original_row_qty.get(row_ref, 0), QUANTITY_PRECISION)
 		if return_qty > remaining_row:
 			return {
 				"valid": False,
@@ -1446,7 +1452,7 @@ def _check_return_quantities(
 			}
 		original_row_qty[row_ref] = remaining_row - return_qty
 
-		remaining = original_item_qty.get(item_code, 0)
+		remaining = flt(original_item_qty.get(item_code, 0), QUANTITY_PRECISION)  # //// Neoffice — see remaining_row
 		if return_qty > remaining:
 			return {
 				"valid": False,
@@ -5520,7 +5526,8 @@ def prepare_return_invoice(invoice_name, pos_opening_shift: str | None = None):
 		item_ref = item.get("sales_invoice_item") or item.get("item_code")
 		left_qty = abs(flt(item.get("qty", 0)))  # //// Neoffice — see `sold`
 		original_qty = abs(flt(sold.get(item_ref, left_qty)))
-		remaining_qty = original_qty - returned_qty_map.get(item_ref, 0)
+		# //// Neoffice — as a quantity, see _check_return_quantities: of 2.885 less 2.086 the window was offered 0.7989999999999999
+		remaining_qty = flt(original_qty - returned_qty_map.get(item_ref, 0), QUANTITY_PRECISION)
 
 		if remaining_qty <= 0:
 			return None
