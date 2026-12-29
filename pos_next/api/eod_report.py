@@ -7,7 +7,7 @@ from contextlib import contextmanager
 
 import frappe
 from frappe import _
-from frappe.utils import cint, flt, format_datetime, now_datetime, validate_email_address
+from frappe.utils import cint, flt, format_datetime, get_fullname, now_datetime, validate_email_address
 from frappe.utils.pdf import get_pdf
 from frappe.utils.synchronization import filelock
 
@@ -573,7 +573,8 @@ def build_ticket_report(doc):
 
 	session_rows = [
 		{"label": _("Profile"), "value": doc.pos_profile},
-		{"label": _("Cashier"), "value": doc.user},
+		# //// Neoffice — the name of the person, as on her receipts: the paper said the address of her account (seen on a printed X and Z, 29.12.2026)
+		{"label": _("Cashier"), "value": get_fullname(doc.user)},
 		{"label": _("Opened"), "value": format_datetime(doc.period_start_date)},
 	]
 	if is_x:
@@ -718,7 +719,7 @@ def build_ticket_report(doc):
 		"footer": [
 			*([_("The shift is still open: nothing was closed.")] if is_x else []),
 			f"{_('Printed at')} {format_datetime(now_datetime())}",
-			f"{_('Printed by')} {frappe.session.user}",
+			f"{_('Printed by')} {get_fullname(frappe.session.user)}",
 			"Neopos",
 		],
 	}
