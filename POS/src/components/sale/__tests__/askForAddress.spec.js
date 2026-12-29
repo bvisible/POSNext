@@ -40,6 +40,20 @@ describe("the address nobody gave", () => {
 		expect(window.find('[data-test="ask-address"]').exists()).toBe(false)
 	})
 
+	it("says the address the file has, never one that was not written", async () => {
+		till.call.mockResolvedValue({ message: { email: "first@example.ch" } })
+		const window = mount(AskForAddress, { props: { words: WORDS, target: SALE } })
+		await give(window, "second@example.ch")
+		expect(window.get('[data-test="address-noted"]').text()).toContain("first@example.ch")
+		expect(window.text()).not.toContain("second@example.ch")
+
+		till.call.mockResolvedValue({ message: { email: "" } })
+		const other = mount(AskForAddress, { props: { words: WORDS, target: SALE } })
+		await give(other, "second@example.ch")
+		expect(other.find('[data-test="address-noted"]').exists()).toBe(false)
+		expect(other.get('[data-test="address-refused"]').text()).toBe("Not Saved")
+	})
+
 	it("keeps what was typed when the site refuses it, and says why", async () => {
 		till.call.mockImplementation(async () => {
 			throw Object.assign(new Error("refused"), { exc_type: "ValidationError", messages: ["lea@ is not a valid Email Address"] })

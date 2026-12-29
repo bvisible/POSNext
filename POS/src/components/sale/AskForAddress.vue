@@ -110,7 +110,10 @@ async function save() {
 	refused.value = "";
 	try {
 		const answer = await call("pos_next.api.email.note_customer_address", { ...props.target, email: given });
-		if (asked === JSON.stringify(props.target)) noted.value = (answer?.message ?? answer)?.email || given;
+		if (asked !== JSON.stringify(props.target)) return;
+		// the address the file has: another one than what was typed when it was written meanwhile, and never one that was not saved
+		noted.value = (answer?.message ?? answer)?.email || "";
+		if (!noted.value) refused.value = __("Not Saved");
 	} catch (error) {
 		if (asked === JSON.stringify(props.target)) refused.value = parseError(error).message;
 	} finally {
