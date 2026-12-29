@@ -20,6 +20,8 @@
 			<div class="flex flex-col gap-0.5 border-t border-gray-100 px-4 py-3 dark:border-gray-800">
 				<b dir="auto" class="text-3xl leading-tight text-gray-900 dark:text-gray-100" style="font-family: Forum, Georgia, serif" data-test="sheet-customer">{{ appointment.customer_name || __("Walk-in") }}</b>
 				<span class="text-sm text-gray-500 dark:text-gray-400">{{ whenText }}</span>
+				<!-- //// Neoffice — booked on the phone by a name and a number (29.12.2026): who they are is asked before the appointment is collected -->
+				<span v-if="appointment.noted" dir="auto" class="text-sm text-gray-900 dark:text-gray-100" data-test="sheet-noted">{{ [__("Not a customer yet"), appointment.noted.phone].filter(Boolean).join(" · ") }}</span>
 			</div>
 
 			<div class="flex flex-col gap-2 border-t border-gray-100 px-4 py-3 dark:border-gray-800">

@@ -15,6 +15,18 @@
 						<span v-if="customer.mobile_no" class="text-sm text-gray-500">{{ customer.mobile_no }}</span>
 						<button type="button" data-test="new-customer-change" class="-mx-3 -my-2 min-h-[44px] px-3 text-sm font-semibold text-blue-700 dark:text-blue-300" @click="customer = null">{{ __("Change") }}</button>
 					</div>
+					<!-- //// Neoffice — somebody on the phone the house does not know: a name and a mobile, no customer file; who they are is asked when they come (29.12.2026) -->
+					<div v-else-if="noting" class="space-y-2" data-test="new-noted">
+						<div class="grid gap-2 sm:grid-cols-2">
+							<input id="new-customer" ref="nameField" v-model="caller.name" type="text" autocomplete="off" data-test="new-noted-name" :placeholder="__('Name')" :aria-label="__('Name')" :class="NOTED_FIELD" />
+							<PhoneField ref="phoneField" v-model="caller.phone" :placeholder="__('Mobile')" :input-class="NOTED_FIELD" data-test="new-noted-phone" />
+						</div>
+						<button v-for="row in known" :key="row.name" type="button" :data-test="`new-known-${row.name}`" class="flex min-h-[44px] w-full items-center gap-3 rounded-xl border border-gray-300 px-3 text-start text-[15px] hover:bg-gray-50 dark:border-gray-600 dark:hover:bg-gray-800" @click="pickCustomer(row)">
+							<b dir="auto" class="min-w-0 flex-1 truncate">{{ row.customer_name || row.name }}</b><span class="text-sm text-gray-500 dark:text-gray-400">{{ __("Already a customer") }}</span>
+						</button>
+						<p class="text-sm text-gray-500 dark:text-gray-400">{{ __("No customer file is opened: the till asks for it when they come.") }}</p>
+						<button type="button" data-test="new-noted-back" class="-mx-3 min-h-[44px] px-3 text-sm font-semibold text-blue-700 dark:text-blue-300" @click="noting = false">{{ __("Choose a customer instead") }}</button>
+					</div>
 					<template v-else>
 						<input id="new-customer" v-model="query" type="search" autocomplete="off" data-test="new-customer-search" :placeholder="__('Name or mobile')" class="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 text-[15px] dark:border-gray-600 dark:bg-gray-800" />
 						<ul v-if="choices.length" class="max-h-44 overflow-y-auto rounded-xl border border-gray-200 dark:border-gray-700">
@@ -27,6 +39,8 @@
 						</ul>
 						<!-- //// Neoffice — a customer who is not in the book yet is made from here, by the till's own customer form (duplicates and address
 						     included, maintenance#1109, #1120): the appointment goes on with her, nothing is typed twice. -->
+						<!-- //// Neoffice — on the phone, a name and a number are enough (29.12.2026) -->
+						<button v-if="store.capabilities.noted" type="button" data-test="new-customer-note" class="me-2 min-h-[44px] rounded-lg border border-gray-400 px-3 text-start text-[15px] font-semibold text-gray-900 hover:bg-gray-50 dark:border-gray-500 dark:text-gray-100 dark:hover:bg-gray-800" :disabled="offline" @click="noteThem">{{ __("Note a name and a mobile") }}</button>
 						<button type="button" data-test="new-customer-create" class="min-h-[44px] rounded-lg border border-dashed border-gray-400 px-3 text-start text-[15px] font-semibold text-gray-900 hover:bg-gray-50 dark:border-gray-500 dark:text-gray-100 dark:hover:bg-gray-800" @click="createCustomer" :disabled="offline">+ {{ __("New Customer") }}<span v-if="query.trim().length >= 2" class="font-normal text-gray-500"> · {{ query.trim() }}</span></button>
 					</template>
 				</div>
@@ -94,7 +108,8 @@
 					</template>
 				</div>
 
-				<label class="flex items-start gap-3 text-[15px] text-gray-900 dark:text-gray-100">
+				<!-- //// Neoffice — nobody has an address of somebody noted: there is nothing to send them (29.12.2026) -->
+				<label v-if="!noting || customer" class="flex items-start gap-3 text-[15px] text-gray-900 dark:text-gray-100">
 					<input v-model="notify" type="checkbox" data-test="new-notify" class="mt-1 h-5 w-5 rounded border-gray-400" />
 					<span><b>{{ __("Send the confirmation to the customer") }}</b></span>
 				</label>
@@ -130,7 +145,8 @@
 /**
  * Book an appointment. `start` is where the cashier pressed (`{ person, from }`: a free hour of a column, or none). emits `update:modelValue` and `booked`.
  */
-import { computed, reactive, ref, watch } from "vue"
+import { computed, nextTick, reactive, ref, watch } from "vue"
+import PhoneField from "@/components/common/PhoneField.vue"
 import { useAppointment } from "@/composables/useAppointment"
 import { useTheNetwork } from "@/composables/useTheNetwork"
 import { useToast } from "@/composables/useToast"
@@ -142,6 +158,7 @@ import { clockOf, dayText, hourOf, isOff, lengthOf } from "@/utils/appointments"
 import { formatCurrency } from "@/utils/currency"
 import { choiceOfLastTime, servicesByFamily, servicesOfLastTime } from "@/utils/customerBrief"
 import { sentenceOf } from "@/utils/freeHours"
+import { isANumber, typedFor } from "@/utils/notedPerson"
 import NeoDrawer from "../NeoDrawer.vue"
 import CustomerBrief from "./CustomerBrief.vue"
 import CustomerFormDialog from "./CustomerFormDialog.vue"
@@ -179,6 +196,13 @@ const slotChosen = ref(null)
 const loadingSlots = ref(false)
 const notify = ref(true)
 const working = ref(false)
+//// Neoffice — somebody on the phone who is no customer yet (29.12.2026): `caller` a name and a mobile, `known` the customers who have that number already
+const NOTED_FIELD = "min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 text-[15px] text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+const noting = ref(false)
+const caller = reactive({ name: "", phone: "" })
+const known = ref([])
+const nameField = ref(null)
+const phoneField = ref(null)
 // The till's customer form, opened on what the cashier typed in the search
 const creating = ref(false)
 const creatingName = ref("")
@@ -230,7 +254,7 @@ const whyText = computed(() => {
 	const more = slots.value[0]?.more_minutes || brief.value?.particulars?.more_minutes || 0
 	return [more ? __("{0} min more for this customer", [more]) : "", costs.value ? costs.value.why : herDiscount.value && picks.value.length ? __("{0} % off, as always", [herDiscount.value]) : ""].filter(Boolean).join(" · ")
 })
-const ready = computed(() => Boolean(customer.value && items.value.length && !unanswered.value.length && slotChosen.value))
+const ready = computed(() => Boolean((customer.value || (noting.value && caller.name.trim())) && items.value.length && !unanswered.value.length && slotChosen.value))
 //// Neoffice — a senior asks a price of her own, for long hair too: a service and its variants cost what they do with the person the appointment is taken with, chosen or the one whose hour it is; the window said everybody's price and her invoice asked more (25.12.2026)
 const priceWith = (what) => {
 	const who = person.value || slotChosen.value?.sales_person
@@ -266,6 +290,9 @@ watch(
 		brief.value = null
 		hers.value = false
 		creating.value = false
+		noting.value = false
+		Object.assign(caller, { name: "", phone: "" })
+		known.value = []
 		picks.value = []
 		slots.value = []
 		slotChosen.value = null
@@ -323,7 +350,32 @@ function asLastTime() {
 function pickCustomer(row) {
 	customer.value = row
 	choices.value = []
+	noting.value = false
 }
+
+//// Neoffice — from the search to a name and a mobile, what was typed going with it (29.12.2026)
+async function noteThem() {
+	Object.assign(caller, typedFor(query.value))
+	noting.value = true
+	await nextTick()
+	if (caller.name) phoneField.value?.focus()
+	else nameField.value?.focus()
+}
+let lookingFor = null
+let looked = 0
+watch(
+	() => (noting.value ? caller.phone : ""),
+	(phone) => {
+		clearTimeout(lookingFor)
+		const ticket = ++looked
+		known.value = []
+		if (!isANumber(phone)) return
+		lookingFor = setTimeout(async () => {
+			const rows = await appointment.customersOfNumber(phone)
+			if (ticket === looked) known.value = rows
+		}, 250)
+	},
+)
 
 function createCustomer() {
 	creatingName.value = query.value.trim()
@@ -382,10 +434,13 @@ watch([items, person, day, () => customer.value?.name, () => props.modelValue], 
 
 async function submit() {
 	if (working.value || !ready.value) return
+	//// Neoffice — somebody noted has no customer file, and a number that is none is said under its field (29.12.2026)
+	if (!customer.value && phoneField.value?.check() === false) return
 	working.value = true
-	const done = await appointment.book(customer.value.name, items.value, slotChosen.value.starts_at, {
+	const done = await appointment.book(customer.value?.name || null, items.value, slotChosen.value.starts_at, {
 		salesPerson: person.value || slotChosen.value.sales_person || null,
-		notify: notify.value,
+		notify: Boolean(customer.value && notify.value),
+		...(customer.value ? {} : { person: { name: caller.name.trim(), phone: caller.phone } }),
 	})
 	working.value = false
 	if (!done) return

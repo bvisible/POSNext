@@ -828,6 +828,9 @@ pos_next_appointment_cancel = []
 pos_next_appointment_services = []
 pos_next_appointment_slots = []
 pos_next_appointment_book = []
+# //// Neoffice — whose appointment it is, asked when somebody booked by a name and a number comes (29.12.2026). Contract `(booking, pos_profile, customer, person) ->
+# //// {customer, customer_name, mobile_no, email_id} | {duplicates} | None`: `customer` a file the site has, `person` what the cashier typed to make one
+pos_next_appointment_customer = []
 # //// Neoffice — what a customer has already done and bought, for the window that books an appointment, and what the site's assistant says of it (23.12.2026). Contracts
 # //// `(pos_profile, customer) -> dict | None` and `(pos_profile, customer) -> str | None`; the shape is `_brief` in pos_next.api.appointments
 pos_next_customer_brief = []

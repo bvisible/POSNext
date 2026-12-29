@@ -35619,3 +35619,63 @@ msgstr ""
 #: POS/src/components/sale/RefundCard.vue
 msgid "What goes back on the gift card could not be read."
 msgstr ""
+
+#: POS/src/components/sale/AppointmentCustomerDialog.vue
+msgid "Who is this customer?"
+msgstr ""
+
+#: POS/src/components/sale/AppointmentCustomerDialog.vue
+msgid "{0} booked by phone and is not in your customers yet."
+msgstr ""
+
+#: POS/src/components/sale/AppointmentCustomerDialog.vue
+msgid "This person"
+msgstr ""
+
+#: POS/src/components/sale/AppointmentCustomerDialog.vue
+msgid "(optional)"
+msgstr ""
+
+#: POS/src/components/sale/AppointmentCustomerDialog.vue
+msgid "No customer found."
+msgstr ""
+
+#: POS/src/components/sale/AppointmentCustomerDialog.vue
+msgid "This number is already in your customers:"
+msgstr ""
+
+#: POS/src/components/sale/AppointmentCustomerDialog.vue
+msgid "It is {0}"
+msgstr ""
+
+#: POS/src/components/sale/AppointmentCustomerDialog.vue
+msgid "It is somebody else: create the customer"
+msgstr ""
+
+#: POS/src/components/sale/AppointmentCustomerDialog.vue
+msgid "Create the customer and collect"
+msgstr ""
+
+#: POS/src/components/sale/AppointmentCustomerDialog.vue
+msgid "Create a customer"
+msgstr ""
+
+#: POS/src/components/sale/AppointmentCustomerDialog.vue
+msgid "Already a customer"
+msgstr ""
+
+#: POS/src/components/sale/NewAppointmentDialog.vue
+msgid "No customer file is opened: the till asks for it when they come."
+msgstr ""
+
+#: POS/src/components/sale/NewAppointmentDialog.vue
+msgid "Choose a customer instead"
+msgstr ""
+
+#: POS/src/components/sale/NewAppointmentDialog.vue
+msgid "Note a name and a mobile"
+msgstr ""
+
+#: POS/src/components/sale/AppointmentSheet.vue
+msgid "Not a customer yet"
+msgstr ""

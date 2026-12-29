@@ -112,6 +112,8 @@ CANCEL_HOOK = "pos_next_appointment_cancel"
 SERVICES_HOOK = "pos_next_appointment_services"
 SLOTS_HOOK = "pos_next_appointment_slots"
 BOOK_HOOK = "pos_next_appointment_book"
+# //// Neoffice — somebody booked on the phone by a name and a number is no customer yet: who they are is asked before their appointment is collected (29.12.2026)
+CUSTOMER_HOOK = "pos_next_appointment_customer"
 TIME_ACTION_HOOK = "pos_next_appointment_time_action"
 TIME_STATE_HOOK = "pos_next_appointment_time_state"
 INDEPENDENTS_HOOK = "pos_next_independent_users"
@@ -452,8 +454,8 @@ def _what_the_site_runs() -> dict:
 	A theme declares its hooks on every site, so the presence of a hook says nothing about whether the feature is on: a button shown for a feature that is off
 	ends in a refusal. No hook, a hook that fails or that answers anything but a mapping says that nothing runs. It must never break the agenda.
 	"""
-	# //// Neoffice — `file`: the site keeps customer records and lets the till read them (19.11.2026)
-	nothing = {"repeat": False, "packages": False, "file": False}
+	# //// Neoffice — `file`: the site keeps customer records and lets the till read them (19.11.2026); `noted`: it books somebody by a name and a number (29.12.2026)
+	nothing = {"repeat": False, "packages": False, "file": False, "noted": False}
 	try:
 		answer = _first_answer(TILL_CAPABILITIES_HOOK)
 	except REFUSALS:
@@ -489,6 +491,8 @@ def _capabilities() -> dict:
 		and runs["packages"],
 		# //// Neoffice — the customer's file on the sheet (19.11.2026)
 		"file": bool(frappe.get_hooks(FILE_HOOK)) and runs["file"],
+		# //// Neoffice — an appointment for somebody who is no customer yet, and the customer asked when it is collected (29.12.2026)
+		"noted": bool(frappe.get_hooks(CUSTOMER_HOOK)) and runs["noted"],
 		"book": bool(
 			frappe.get_hooks(BOOK_HOOK) and frappe.get_hooks(SERVICES_HOOK) and frappe.get_hooks(SLOTS_HOOK)
 		),
@@ -506,6 +510,14 @@ def _can(state: str, busy: bool, may: bool, capabilities: dict) -> dict:
 		"cancel": state == "booked" and capabilities["cancel"],
 		"clock": state in ("booked", "started") and capabilities["clock"],
 	}
+
+
+# //// Neoffice — added (no upstream equivalent): whom the till asks for before it collects, a name and a number taken on the phone (29.12.2026)
+def _noted(value) -> dict | None:
+	"""The person an appointment is for while they are no customer, `{"name", "phone", "email"}`; None for a customer's appointment."""
+	if not isinstance(value, dict):
+		return None
+	return {key: _text(value.get(key)) or "" for key in ("name", "phone", "email")}
 
 
 def _gestures(value) -> dict | None:
@@ -527,6 +539,7 @@ def _listed(row) -> dict | None:
 		"ends_at": _moment(row.get("ends_at")),
 		"customer": _text(row.get("customer")),
 		"customer_name": _text(row.get("customer_name")),
+		"noted": _noted(row.get("noted")),  # //// Neoffice — no customer yet (29.12.2026)
 		"steps": [s for s in (_step(r) for r in (row.get("steps") or [])[:MOST_STEPS]) if s],
 		"amount": _number(row.get("amount")),
 		"paid_amount": _number(row.get("paid_amount")),
@@ -647,6 +660,7 @@ def _appointment(row, listed, clock, may, capabilities, key, whole=None, claiman
 			"ends_at": _moment(row.get("ends_at")),
 			"customer": None,
 			"customer_name": None,
+			"noted": None,  # //// Neoffice — a colleague's says nobody (29.12.2026)
 			"steps": [
 				{
 					"step": None,
@@ -741,6 +755,8 @@ def _appointment(row, listed, clock, may, capabilities, key, whole=None, claiman
 		"ends_at": _moment(row.get("ends_at")),
 		"customer": _text(row.get("customer")),
 		"customer_name": _text(row.get("customer_name")),
+		# //// Neoffice — no customer yet: said on the sheet, and asked before it is collected; for whoever may work it (29.12.2026)
+		"noted": listed.get("noted") if may else None,
 		"steps": steps,
 		"amount": listed.get("amount", 0.0),
 		"paid_amount": listed.get("paid_amount", 0.0),
@@ -2261,16 +2277,20 @@ def get_slots(
 @frappe.whitelist(methods=["POST"])
 def book_appointment(
 	pos_profile: str,
-	customer: str,
-	items,
-	starts_at: str,
+	customer: str | None = None,
+	items=None,
+	starts_at: str | None = None,
 	sales_person: str | None = None,
 	notify=1,
+	person=None,
 ) -> dict:
 	"""Book a new appointment for a customer: the services in their order, the hour of the first one, and a person or none (the reservation
-	places each step). The customer pays at the till: nothing is paid here. Answers the booking made, as `{"booking"}` at least."""
+	places each step). The customer pays at the till: nothing is paid here. Answers the booking made, as `{"booking"}` at least.
+	Without a customer, `person`, `{"name", "phone"}`, is somebody on the phone who is no customer yet: the reservation notes them."""
 	_gate(pos_profile)
-	if not frappe.db.exists("Customer", customer):
+	# //// Neoffice — somebody on the phone, a name and a number, without a customer file (29.12.2026)
+	person = None if customer else _somebody(person, ("name", "phone"))
+	if not person and not (isinstance(customer, str) and frappe.db.exists("Customer", customer)):
 		frappe.throw(_("This customer is not known."))
 	answer = _first_answer(
 		BOOK_HOOK,
@@ -2280,7 +2300,43 @@ def book_appointment(
 		_the_moment(starts_at, _("The time of the appointment")),
 		_a_person(sales_person),
 		bool(cint(notify)),
+		**({"person": person} if person else {}),
 	)
 	if not isinstance(answer, dict) or not _text(answer.get("booking")):
 		frappe.throw(_("This appointment could not be read."))
 	return {"booking": _text(answer.get("booking")), "starts_at": _moment(answer.get("starts_at"))}
+
+
+# //// Neoffice — added (no upstream equivalent; 29.12.2026: « at the hairdresser's they make no invoice, they make a receipt: how do we offer to create the customer at the till
+# //// if the customer does not exist? »). An appointment taken on the phone by a name and a number has no customer. The till asks who they are before it collects; the
+# //// reservation makes the customer or takes the one the house has, and gives them the appointment and the draft that waits.
+def _somebody(value, fields) -> dict | None:
+	"""What a window typed of a person, only the `fields` asked and as texts; None when nothing was."""
+	value = frappe.parse_json(value) if isinstance(value, str) and value.strip() else value
+	if not isinstance(value, dict):
+		return None
+	typed = {field: _text(value.get(field)) or "" for field in fields}
+	return typed if any(typed.values()) else None
+
+
+@frappe.whitelist(methods=["POST"])
+def set_appointment_customer(
+	booking: str, pos_profile: str, customer: str | None = None, person=None, date: str | None = None
+) -> dict:
+	"""Whose appointment this is, said when they come: `customer`, one the house has, or `person`, `{"first_name", "last_name", "mobile_no",
+	"email_id", "confirmed"}`, for whom one is made. Answers `{"customer", "customer_name", "mobile_no", "email_id"}`, or `{"duplicates":
+	[{"name", "customer_name", "mobile_no"}]}` while that number is somebody's already and the cashier has not said it is another person."""
+	booking = _gate(pos_profile, booking, date)
+	typed = _somebody(person, ("first_name", "last_name", "mobile_no", "email_id"))
+	if not customer and not typed:
+		frappe.throw(_("This customer is not known."))
+	if typed:
+		typed["confirmed"] = cint(frappe.parse_json(person).get("confirmed"))
+	answer = _first_answer(CUSTOMER_HOOK, booking, pos_profile, _text(customer), None if customer else typed)
+	if not isinstance(answer, dict):
+		frappe.throw(_("This till does not take appointments."))
+	fields = ("name", "customer_name", "mobile_no")
+	if answer.get("duplicates"):
+		rows = [row for row in answer["duplicates"][:MOST_GROUPS] if isinstance(row, dict)]
+		return {"duplicates": [{key: _text(row.get(key)) for key in fields} for row in rows]}
+	return {key: _text(answer.get(key)) for key in ("customer", "customer_name", "mobile_no", "email_id")}

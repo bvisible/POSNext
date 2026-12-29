@@ -225,7 +225,9 @@ class TestTheTillTakesTheAppointmentsOfAReservationApp(FrappeTestCase):
 		"""The notice is the customer's (27.12.2026): the cashier reads it in the window and goes past it, nothing is refused here."""
 		from pos_next.api import appointments as lane
 
-		self.assertEqual(lane._listed(self.an_appointment(late="Up to 24 hours before."))["late"], "Up to 24 hours before.")
+		self.assertEqual(
+			lane._listed(self.an_appointment(late="Up to 24 hours before."))["late"], "Up to 24 hours before."
+		)
 		self.assertIsNone(lane._listed(self.an_appointment())["late"])
 
 	def test_the_tick_is_off_by_default(self):
@@ -545,7 +547,8 @@ class TestTheTillTakesTheAppointmentsOfAReservationApp(FrappeTestCase):
 			patch("frappe.get_hooks", return_value=["a.hook"]),
 		):
 			self.assertEqual(
-				appointments._what_the_site_runs(), {"repeat": False, "packages": False, "file": False}
+				appointments._what_the_site_runs(),
+				{"repeat": False, "packages": False, "file": False, "noted": False},
 			)
 			self.assertEqual(appointments.without_independents(rows), rows)
 			self.assertEqual(appointments._clocks_of(["BKG-1"], self.fx.profile), {})

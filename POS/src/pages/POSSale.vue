@@ -1598,6 +1598,8 @@
 			<MoveAppointmentDialog v-if="gestureTarget" v-model="showMoveAppointment" :appointment="gestureTarget" :proposal="moveProposal" />
 			<CancelAppointmentDialog v-if="gestureTarget" v-model="showCancelAppointment" :appointment="gestureTarget" @cancelled="appointmentsStore.select(null)" />
 			<NewAppointmentDialog v-model="showNewAppointment" :start="newAppointmentStart" />
+			<!-- //// Neoffice — who is it? Asked before the appointment of somebody noted on the phone is collected (29.12.2026) -->
+			<AppointmentCustomerDialog v-if="whoComes" v-model="showWhoComes" :appointment="whoComes" @answered="onWhoComes" />
 			<!-- //// Neoffice — « Repeat this appointment » (NeoSalon, lot G14): opened by the sheet, as the move and the cancel above. -->
 			<RepeatAppointmentDialog v-if="gestureTarget" v-model="showRepeatAppointment" :appointment="gestureTarget" />
 			<ReservationDialog
@@ -2536,6 +2538,7 @@ import AppointmentBanner from "@/components/sale/AppointmentBanner.vue";
 import MoveAppointmentDialog from "@/components/sale/MoveAppointmentDialog.vue";
 import CancelAppointmentDialog from "@/components/sale/CancelAppointmentDialog.vue";
 import NewAppointmentDialog from "@/components/sale/NewAppointmentDialog.vue";
+import AppointmentCustomerDialog from "@/components/sale/AppointmentCustomerDialog.vue"; //// Neoffice
 //// Neoffice — dialog for the "Repeat this appointment" gesture at the till (c729537 "feat(appointments): « Repeat this appointment » at the till").
 import RepeatAppointmentDialog from "@/components/sale/RepeatAppointmentDialog.vue";
 import { useAppointment } from "@/composables/useAppointment";
@@ -3400,11 +3403,27 @@ const showNewAppointment = ref(false);
 const newAppointmentStart = ref({ person: null, from: null });
 const appointmentGestures = useAppointment();
 
+//// Neoffice — an appointment taken on the phone by a name and a number has no customer: who they are is asked before it goes into the cart, so that the draft is made for them
+//// (AppointmentCustomerDialog, 29.12.2026). « Walk-in Customer » goes on as before, with the walk-in customer; closed, nothing is collected.
+const whoComes = ref(null);
+const showWhoComes = ref(false);
+async function onWhoComes(customer) {
+	const appointment = whoComes.value;
+	await collectAppointment(customer ? { ...appointment, ...customer, noted: null } : appointment, true);
+}
+
 /** Collect an appointment: it goes into the cart (at today's prices) and the cashier is taken to it. */
-async function collectAppointment(appointment) {
+//// Neoffice — `asked`: who comes has been asked already (onWhoComes, 29.12.2026)
+async function collectAppointment(appointment, asked = false) {
 	//// Neoffice — its ticket is on hold on this till: that ticket is opened, with what was added to it, never a second cart of the same appointment (28.12.2026). A cart that is not
 	//// empty is refused by takeAppointment, as ever.
 	const held = cartStore.isEmpty ? await draftsStore.heldTicketOf(appointment) : null;
+	//// Neoffice — asked once, of a cart that can take it, and where the site can be asked (29.12.2026)
+	if (!asked && !held && appointment.noted && cartStore.isEmpty && !offlineStore.isOffline) {
+		whoComes.value = appointment;
+		showWhoComes.value = true;
+		return;
+	}
 	const taken = held
 		? await handleLoadDraft({
 				...held,

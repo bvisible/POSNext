@@ -22,6 +22,8 @@ const lane = vi.hoisted(() => ({
 	loadDay: vi.fn(async () => null),
 	call: vi.fn(async () => []),
 	addToCache: vi.fn(async () => undefined),
+	customersOfNumber: vi.fn(async () => []),
+	validNumber: true,
 	toast: { showInfo: vi.fn(), showWarning: vi.fn(), showSuccess: vi.fn(), showError: vi.fn() },
 }))
 
@@ -46,6 +48,14 @@ vi.mock("../CustomerFormDialog.vue", () => ({
 		props: ["modelValue", "posProfile", "initialName", "customer"],
 		emits: ["update:modelValue", "customer-created"],
 		template: '<div v-if="modelValue" data-test="customer-form"><span data-test="customer-form-name">{{ initialName }}</span><span data-test="customer-form-till">{{ posProfile }}</span></div>',
+	},
+}))
+vi.mock("@/components/common/PhoneField.vue", () => ({
+	default: {
+		props: ["modelValue"],
+		emits: ["update:modelValue"],
+		methods: { check: () => lane.validNumber, focus: () => undefined },
+		template: '<input :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
 	},
 }))
 vi.mock("@/utils/apiWrapper", () => ({ call: lane.call }))
@@ -1311,6 +1321,57 @@ describe("the new appointment dialog", () => {
 		await flushPromises()
 		expect(wrapper.get("[data-test='new-confirm']").attributes("disabled")).toBeDefined()
 		expect(lane.book).not.toHaveBeenCalled()
+	})
+
+	describe("somebody on the phone who is no customer yet (29.12.2026)", () => {
+		const noting = async (typed) => {
+			store.capabilities = { ...store.capabilities, noted: true }
+			lane.validNumber = true
+			const wrapper = open()
+			await flushPromises()
+			await wrapper.get("[data-test='new-customer-search']").setValue(typed)
+			await wrapper.get("[data-test='new-customer-note']").trigger("click")
+			return wrapper
+		}
+
+		it("is offered only where the site notes people", async () => {
+			const wrapper = open()
+			await flushPromises()
+			expect(wrapper.find("[data-test='new-customer-note']").exists()).toBe(false)
+		})
+
+		it("books with a name and a mobile, nobody being told, and no customer is sent", async () => {
+			const wrapper = await noting("Daniela Rey")
+			expect(wrapper.get("[data-test='new-noted-name']").element.value).toBe("Daniela Rey")
+			expect(wrapper.find("[data-test='new-notify']").exists()).toBe(false)
+			await wrapper.get("[data-test='new-noted-phone']").setValue("+41 79 041 62 07")
+			await wrapper.get("[data-test='new-service-BRUSHING']").trigger("click")
+			await flushPromises()
+			await wrapper.get("[data-test='new-confirm']").trigger("click")
+			await flushPromises()
+			expect(lane.book).toHaveBeenCalledTimes(1)
+			const [customer, , , extra] = lane.book.mock.lastCall
+			expect([customer, extra.notify, extra.person]).toEqual([null, false, { name: "Daniela Rey", phone: "+41 79 041 62 07" }])
+		})
+
+		it("keeps a number that is none in the window", async () => {
+			const wrapper = await noting("Daniela Rey")
+			await wrapper.get("[data-test='new-service-BRUSHING']").trigger("click")
+			await flushPromises()
+			lane.validNumber = false
+			await wrapper.get("[data-test='new-confirm']").trigger("click")
+			expect(lane.book).not.toHaveBeenCalled()
+		})
+
+		it("offers the customer who has that number already", async () => {
+			lane.customersOfNumber.mockResolvedValueOnce([{ name: "CUST-1", customer_name: "Mme Roch", mobile_no: "+41790416207" }])
+			vi.useFakeTimers()
+			const wrapper = await noting("079 041 62 07")
+			expect(wrapper.get("[data-test='new-noted-phone']").element.value).toBe("079 041 62 07")
+			await vi.advanceTimersByTimeAsync(300)
+			await wrapper.get("[data-test='new-known-CUST-1']").trigger("click")
+			expect(wrapper.get("[data-test='new-customer-chosen']").text()).toContain("Mme Roch")
+		})
 	})
 
 	describe("a customer who is not in the book yet", () => {
