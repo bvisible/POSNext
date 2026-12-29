@@ -79,6 +79,7 @@
 			<RefundCard v-if="wide && originalInvoice" :model="refund" headed />
 		</template>
 
+		<!-- //// Neoffice — the button that gives back, and why it cannot be pressed yet -->
 		<template #foot>
 			<div class="flex w-full flex-col gap-1.5">
 				<p v-if="whyNot" class="text-center text-sm text-gray-700" data-test="refund-why-not">{{ whyNot }}</p>
@@ -863,20 +864,23 @@ function takeRows(rows) {
 		saleCurrency.value && refundInCurrency.value ? inTheCurrency(rows, saleCurrency.value) : rows;
 }
 
+//// Neoffice — see takeRows
 function takeTheOtherMoney(wanted) {
 	refundInCurrency.value = wanted;
 	takeRows(inTheCompanysMoney(refundPayments.value, saleCurrency.value));
 }
 
+//// Neoffice — see takeRows: a mode chosen for a refund in another currency
 function chooseMode(index, mode) {
 	refundPayments.value = withMode(refundPayments.value, saleCurrency.value, index, mode);
 	if (saleCurrency.value) refundInCurrency.value = refundPayments.value.some((row) => row.drawer_currency);
 }
 
+//// Neoffice — see takeRows: what a row shows is what leaves the drawer
 const amountOf = (payment) =>
 	Number(payment.drawer_currency ? payment.drawer_amount : payment.amount) || 0;
 
-// A till without coins of that currency goes from note to note
+//// Neoffice — a till without coins of that currency goes from note to note (see takeRows)
 const stepOf = (payment) =>
 	payment.drawer_currency && !saleCurrency.value.with_coins
 		? notesOf(payment.drawer_currency)[0] / 100
@@ -889,6 +893,7 @@ function shownAmount(payment, index) {
 		: amountOf(payment).toFixed(2);
 }
 
+//// Neoffice — see takeRows: an amount typed in the other money
 function setAmount(index, amount) {
 	const payment = refundPayments.value[index];
 	if (!payment.drawer_currency) {
@@ -899,16 +904,19 @@ function setAmount(index, amount) {
 	refundPayments.value = withNotes(refundPayments.value, saleCurrency.value, amount, total);
 }
 
+//// Neoffice — see takeRows: the amount as it is being typed, before it is an amount
 function startTyping(index, field) {
 	typedAmount.value = { index, text: field.value };
 	field.select();
 }
 
+//// Neoffice — see startTyping; a comma is a point
 function typeAmount(index, text) {
 	typedAmount.value = { index, text };
 	setAmount(index, Number.parseFloat(text.replace(",", ".")) || 0);
 }
 
+//// Neoffice — see takeRows: what the button says is given back, in its money
 const refundSaid = computed(() =>
 	sayTheRefund(refundPayments.value, saleCurrency.value, props.currency)
 );
@@ -961,7 +969,7 @@ function typeReturnQuantity(item, typed) {
 		item.return_qty = Math.max(1, Math.floor(item.return_qty));
 		showWarning(__("{0} cannot be given back in part.", [item.item_name]));
 	}
-	normalizeItemQuantity(item);
+	normalizeItemQuantity(item); //// Neoffice — once typed, as upstream does on « change »
 }
 
 function validateSelectedItems() {

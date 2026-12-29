@@ -1195,6 +1195,18 @@ def _within_the_reach_of_the_till(query, si, pos_profile=None):
 RETURNABLE_INVOICES_MAX = 500
 
 
+def _currency_precision(currency):
+	"""Decimal places for money in ``currency`` (from its number format, not System Settings)."""
+	from frappe.utils import get_number_format_info
+
+	number_format = (
+		(currency and frappe.db.get_value("Currency", currency, "number_format", cache=True))
+		or frappe.db.get_default("number_format")
+		or "#,###.##"
+	)
+	return get_number_format_info(number_format)[2]
+
+
 @frappe.whitelist()
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296, #2838).
 def validate_return_items(original_invoice_name: str | None, return_items, doctype="Sales Invoice"):
@@ -1334,36 +1346,16 @@ def _read_committed(query):
 	Used only after the original invoice row is locked, so no other return of it can commit while
 	this runs. The connection takes no locks and holds none of this request's transaction.
 	"""
-	from frappe.database import get_db  # //// Neoffice — the driver of the engine in use, see below
-
 	sql, params = query.walk()  # frappe's query builder: the statement and its bound values
-	# //// Neoffice — through frappe's own class, never the driver by name: Frappe 15 speaks to MariaDB with pymysql, Frappe 16 with
-	# mysqlclient, and the settings of the one are refused by the other (every return at the till failed there).
-	own = frappe.db
-	connection = get_db(
-		host=own.host,
-		port=own.port,
-		socket=own.socket,
-		user=own.user,
-		password=own.password,
-		cur_db_name=own.cur_db_name,
-	)
+	connection = frappe.db.get_connection()
 	try:
-		return connection.sql(sql, params, as_dict=True)  # //// Neoffice — by frappe's class too
+		connection.autocommit(True)
+		with connection.cursor() as cursor:
+			cursor.execute(sql, params)
+			columns = [column[0] for column in cursor.description]
+			return [frappe._dict(zip(columns, row)) for row in cursor.fetchall()]
 	finally:
 		connection.close()
-
-
-def _currency_precision(currency):
-	"""Decimal places for money in ``currency`` (from its number format, not System Settings)."""
-	from frappe.utils import get_number_format_info
-
-	number_format = (
-		(currency and frappe.db.get_value("Currency", currency, "number_format", cache=True))
-		or frappe.db.get_default("number_format")
-		or "#,###.##"
-	)
-	return get_number_format_info(number_format)[2]
 
 
 def _check_return_quantities(

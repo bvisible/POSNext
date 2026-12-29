@@ -1071,6 +1071,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 
 	const restaurantNotes = computed(() => withPendingNote(serverNotes.value, restaurantNote.value, restaurantNoteName.value));
 
+	//// Neoffice — added function of ours (kitchen); upstream keeps its unanswered payments here, see setRestaurantNotes
 	function setKdsStatus(status) {
 		kdsStatus.value = status;
 	}
@@ -2853,6 +2854,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				// Check for cancellation
 				if (activeSignal?.aborted) return false;
 
+				//// Neoffice — upstream's own block, one level deeper: it runs inside the queue
 				// If any offers are invalid, remove them and reapply remaining
 				if (invalidOffers.length > 0) {
 					const validOfferCodes = appliedOffers.value
@@ -3174,6 +3176,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			}
 		}
 		ways.push(asEverybody);
+		//// Neoffice — of the ways to price this cart, the cheapest for the customer
 		const cheapest = ways.reduce((best, way) => (way.total < best.total ? way : best));
 		if (cheapest.lines.size > 0) without(cheapest.lines);
 		leaveTheOffersNoLineHolds(own);
