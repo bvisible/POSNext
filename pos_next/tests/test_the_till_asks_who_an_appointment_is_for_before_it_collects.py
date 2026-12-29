@@ -148,8 +148,12 @@ class TestTheTillAsksWhoAnAppointmentIsFor(FrappeTestCase):
 				}
 			},
 		)
-		SITE["answer"] = {**MADE, "told": "Nothing will be sent."}
-		self.assertEqual(self.say(person={**PERSON, "no_email": 1})["told"], "Nothing will be sent.")
+		# what is explained is read to its end, however long the site's sentence is (they were cut at 140 characters)
+		long = "Without one, quotations and invoices cannot be sent to this customer. " * 5 + "The end."
+		SITE["answer"] = {"address": {**asked, "lines": [{"text": long}]}}
+		self.assertEqual(self.say(person=PERSON)["address"]["lines"], [{"text": long, "strong": False}])
+		SITE["answer"] = {**MADE, "told": long}
+		self.assertEqual(self.say(person={**PERSON, "no_email": 1})["told"], long)
 		self.assertEqual(SITE["calls"][-1][1][3]["no_email"], 1)
 
 	def test_a_customer_of_the_house_is_given_alone(self):

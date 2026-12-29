@@ -284,6 +284,9 @@ watch(
 	() => props.modelValue,
 	async (open) => {
 		if (!open) return
+		//// Neoffice — the phone field takes nothing until the theme's has loaded (PhoneField.vue): asked for now, it is there when the mobile is typed. Loaded at that
+		//// moment only, it dropped a number typed at once, on a call, and the appointment was booked without it (29.12.2026)
+		window.neoffice_phone_site?.ready?.()?.catch?.(() => {})
 		query.value = ""
 		choices.value = []
 		customer.value = null
