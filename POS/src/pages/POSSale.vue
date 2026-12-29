@@ -2970,6 +2970,7 @@ watch(containerRef, (el, oldEl) => {
 });
 const dividerRef = ref(null);
 const pendingPaymentAfterCustomer = ref(false);
+//// Neoffice — upstream settles an unanswered payment before these; not taken: ours asks the server for the sale by its request key (#2296)
 const logoutAfterClose = ref(false);
 const editCustomer = ref(null); // Customer being edited (null for create mode)
 //// Neoffice — the cart pencil now opens the full meta-driven editor, kept separate from
@@ -3154,6 +3155,7 @@ onUnmounted(() => {
 	window.frappe?.realtime?.off("pos_portions_updated", onPortionsUpdated);
 });
 
+//// Neoffice — ours from here: the cards of the menu, in the place of upstream's list of refs, which are above (logoutAfterClose)
 // Card item display helpers (image / color / name fallback)
 function getCardItemBgStyle(item) {
 	if (item.image) return {};
@@ -4371,7 +4373,7 @@ onUnmounted(() => {
 	window.frappe?.realtime?.off?.(SESSION_CLOSED, onSessionClosed);
 	document.removeEventListener("visibilitychange", onScreenAwake);
 });
-// What the opening window is told when it is opened from the end of a session
+//// Neoffice — what the opening window is told when it is opened from the end of a session
 const afterTheEnd = ref({ profile: "", atOnce: false, reopen: "" });
 function openAfterTheEnd(reopen = "") {
 	const { pos_profile = "", without_float = false } = sessionEnd.end.value || {};
@@ -4379,13 +4381,14 @@ function openAfterTheEnd(reopen = "") {
 	sessionEnd.shown.value = false;
 	uiStore.showOpenShiftDialog = true;
 }
+//// Neoffice — see afterTheEnd
 watch(
 	() => uiStore.showOpenShiftDialog,
 	(open) => {
 		if (!open) afterTheEnd.value = { profile: "", atOnce: false, reopen: "" };
 	}
 );
-// Signing out erases the tickets held on this device: where there are some, or a sale that waits for the network, the window that says it asks first
+//// Neoffice — signing out erases the tickets held on this device: where there are some, or a sale that waits for the network, the window that says it asks first
 function signOutFromTheEnd() {
 	const waits = offlineStore.pendingInvoicesCount + ordersToSend.list.value.length + draftsStore.draftsCount;
 	if (waits) uiStore.showLogoutDialog = true;

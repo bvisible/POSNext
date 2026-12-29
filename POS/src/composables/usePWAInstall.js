@@ -34,6 +34,7 @@ const hasActiveDismissal = () => {
 	}
 };
 
+//// Neoffice — at module level too, see below: « Later » says it for every screen of the till
 const snooze = () => {
 	try {
 		localStorage.setItem(DISMISS_KEY, new Date().toISOString());
@@ -120,5 +121,5 @@ export function useInstallEntry() {
 		return { done: await promptInstall() };
 	};
 
-	return { canInstall, install };
+	return { canInstall, install }; //// Neoffice — two answers for every device, where upstream gives its window six
 }

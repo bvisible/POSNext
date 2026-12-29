@@ -5,8 +5,8 @@ This repository is **Neoffice's fork** of `BrainWise-DEV/POSNext` (Frappe app `p
 - **Upstream**: `BrainWise-DEV/POSNext`. Its releases are tags on `develop`; its `version-15` branch
   stopped on 2026-06-17. We merge release tags; the merge of 2026-10-28 took `develop` itself, at a
   frozen commit.
-- **Last upstream merge**: `develop` at **`74d22c81`** (127 commits after `v3.0.0`, no newer tag), merged whole on 2026-12-27 (see
-  *Merged from upstream develop 74d22c81* below). Before it: tag **`v3.0.0`** (`c1d2de05`), 2026-12-12; `develop` at **`f7c55a30`**,
+- **Last upstream merge**: `develop` at **`bd837996`** (133 commits after `v3.0.0`, no newer tag), merged whole on 2026-12-29 (see
+  *Merged from upstream develop bd837996* below). Before it: `develop` at **`74d22c81`**, 2026-12-27; tag **`v3.0.0`** (`c1d2de05`), 2026-12-12; `develop` at **`f7c55a30`**,
   2026-10-28; tag **`v2.0.0`** (`e0a52c54`), 2026-10-04; `97a4e833`, 2026-05-14.
 - **Divergence after the v2.0.0 merge** (2026-10-04): 394 files, ~74 700 inserted lines (committed SPA build and
   catalogues excluded). The v2.0.0 merge also gave 32 files back to upstream as committed, because
@@ -529,6 +529,17 @@ Files this merge adds or changes that cannot carry a comment:
 | The tests of upstream adapted to our two-step checkout and our access rule | `pos_next/api/test_*.py` (each hunk marked) | the behaviour each one follows is removed |
 | `require_till_access` behind upstream's guards | `api/security.py` | upstream's own rule reads the User Permissions and the companies of an account |
 | `is_return`, `return_against` in our `Sales Invoice Reference` | the JSON above | the closing's table takes a name of its own |
+
+## Merged from upstream develop `bd837996` (2026-12-29) — a full merge of six commits, three changes
+
+| Upstream develop `bd837996` | Here | Why |
+|---|---|---|
+| `_read_committed` is back, on a connection of the driver in use (`049f4bc7`), with `tests/test_read_committed.py` | **taken as it is**: ours, written on 12.12.2026 for the same reason (Frappe 16 speaks to MariaDB with another driver), is gone | The same connection, by `frappe.db.get_connection()`. `cash_entry.py` and `coupon_uses.py` call it too. |
+| The nightly task of the expired promotions reads no column that does not exist (`93b05472`) | **taken as it is**: ours of 2026-06-08 is gone, the file is upstream's again | |
+| « Process Return » takes a quantity with decimals (`8c25acea`) | **ours kept**: the window is ours since 28.12.2026 (`ReturnInvoiceDialog.vue`, `RefundLine.vue`) and takes them already, a unit that cannot be cut excepted; the commit that follows opens the quantity on a piece of less than one too | Upstream puts one back where nothing, or zero, is typed; ours puts the line out. Its rounding to six decimals comes after the hold to what is left, and 0.2 is then more than the 0.19999999999999998 that remains. |
+
+Nothing new is kept from this merge. The commit that follows it corrects the comparison of what is left (`QUANTITY_PRECISION`, `api/invoices.py`), which upstream has too:
+it goes when upstream rounds what is left of a line before it compares.
 
 ## Role names — the till manager is `POSNext Manager`, not upstream's `Nexus POS Manager` (09.11.2026)
 

@@ -299,7 +299,7 @@ async function loadRooms(names) {
 		const answer = await call("pos_next.api.room_charge.rooms_of", { invoices: JSON.stringify(names) })
 		rooms.value = { ...rooms.value, ...(answer?.message ?? answer ?? {}) }
 	} catch (error) {
-		// no hotel, or not reachable: no chip, the history works as it always did
+		//// Neoffice — no hotel, or not reachable: no chip, the history works as it always did
 	}
 }
 
@@ -322,6 +322,7 @@ function canCorrectRoom(invoice) {
 	return Boolean(room) && !room.released && invoice.docstatus === 1
 }
 
+//// Neoffice — the window that corrects a meal put on a room (RoomCorrection)
 function openRoomCorrection(invoice, mode) {
 	roomCorrection.value = { mode, invoice: invoice.name, pinRequired: Boolean(rooms.value[invoice.name]?.pin_required) }
 	roomCorrectionOpen.value = true

@@ -820,7 +820,7 @@ import {
 	formatCurrency as formatCurrencyUtil,
 	getCurrencySymbol,
 	roundCurrency,
-	unitRateLineDiscount,
+	unitRateLineDiscount, //// Neoffice — without unitRoundedAmountDiscount: our cart rounds the rate of a unit to the nearest cent (see calculateDiscount)
 } from "@/utils/currency";
 import { call } from "@/utils/apiWrapper";
 import { loadSalesPersonsForProfile } from "@/utils/salesPersonsList";
@@ -1642,7 +1642,7 @@ function updateItem() {
 			);
 			return;
 		}
-	} else if (isTyped) {
+	} else if (isTyped) { //// Neoffice — the limit holds what is typed now, not the discount an offer or the order gave before
 		const discountError = manualDiscountError({
 			//// Neoffice — an article with no price of its own is measured from the price typed for it, as the server does
 			listPrice: originalPriceListRate.value || localRate.value,

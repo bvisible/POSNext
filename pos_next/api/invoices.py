@@ -1195,6 +1195,18 @@ def _within_the_reach_of_the_till(query, si, pos_profile=None):
 RETURNABLE_INVOICES_MAX = 500
 
 
+def _currency_precision(currency):
+	"""Decimal places for money in ``currency`` (from its number format, not System Settings)."""
+	from frappe.utils import get_number_format_info
+
+	number_format = (
+		(currency and frappe.db.get_value("Currency", currency, "number_format", cache=True))
+		or frappe.db.get_default("number_format")
+		or "#,###.##"
+	)
+	return get_number_format_info(number_format)[2]
+
+
 @frappe.whitelist()
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296, #2838).
 def validate_return_items(original_invoice_name: str | None, return_items, doctype="Sales Invoice"):
@@ -1334,36 +1346,20 @@ def _read_committed(query):
 	Used only after the original invoice row is locked, so no other return of it can commit while
 	this runs. The connection takes no locks and holds none of this request's transaction.
 	"""
-	from frappe.database import get_db  # //// Neoffice — the driver of the engine in use, see below
-
 	sql, params = query.walk()  # frappe's query builder: the statement and its bound values
-	# //// Neoffice — through frappe's own class, never the driver by name: Frappe 15 speaks to MariaDB with pymysql, Frappe 16 with
-	# mysqlclient, and the settings of the one are refused by the other (every return at the till failed there).
-	own = frappe.db
-	connection = get_db(
-		host=own.host,
-		port=own.port,
-		socket=own.socket,
-		user=own.user,
-		password=own.password,
-		cur_db_name=own.cur_db_name,
-	)
+	connection = frappe.db.get_connection()
 	try:
-		return connection.sql(sql, params, as_dict=True)  # //// Neoffice — by frappe's class too
+		connection.autocommit(True)
+		with connection.cursor() as cursor:
+			cursor.execute(sql, params)
+			columns = [column[0] for column in cursor.description]
+			return [frappe._dict(zip(columns, row)) for row in cursor.fetchall()]
 	finally:
 		connection.close()
 
 
-def _currency_precision(currency):
-	"""Decimal places for money in ``currency`` (from its number format, not System Settings)."""
-	from frappe.utils import get_number_format_info
-
-	number_format = (
-		(currency and frappe.db.get_value("Currency", currency, "number_format", cache=True))
-		or frappe.db.get_default("number_format")
-		or "#,###.##"
-	)
-	return get_number_format_info(number_format)[2]
+# //// Neoffice — added (no upstream equivalent): what a quantity is rounded to before it is compared, the six decimals upstream's window rounds to
+QUANTITY_PRECISION = 6
 
 
 def _check_return_quantities(
@@ -1403,7 +1399,7 @@ def _check_return_quantities(
 	# Validate new return items
 	for position, item in enumerate(return_items, start=1):
 		item_code = item.get("item_code")
-		return_qty = abs(flt(item.get("qty", 0)))
+		return_qty = abs(flt(item.get("qty", 0), QUANTITY_PRECISION))  # //// Neoffice — see remaining_row
 		row_ref = item.get(link_field)
 		row_no = item.get("idx") or position
 
@@ -1444,7 +1440,9 @@ def _check_return_quantities(
 				).format(row_no, return_rate, item_code, original_rate),
 			}
 
-		remaining_row = original_row_qty.get(row_ref, 0)
+		# //// Neoffice — what is left, as a quantity: 1.02 + 0.43 - 1.02 is 0.4299999999999999, and the whole return of two pieces of one cheese was
+		# //// refused, a time in four. Upstream compares the bare sums (its develop bd837996 too); goes when it rounds what is left (29.12.2026).
+		remaining_row = flt(original_row_qty.get(row_ref, 0), QUANTITY_PRECISION)
 		if return_qty > remaining_row:
 			return {
 				"valid": False,
@@ -1454,7 +1452,7 @@ def _check_return_quantities(
 			}
 		original_row_qty[row_ref] = remaining_row - return_qty
 
-		remaining = original_item_qty.get(item_code, 0)
+		remaining = flt(original_item_qty.get(item_code, 0), QUANTITY_PRECISION)  # //// Neoffice — see remaining_row
 		if return_qty > remaining:
 			return {
 				"valid": False,
@@ -5528,7 +5526,8 @@ def prepare_return_invoice(invoice_name, pos_opening_shift: str | None = None):
 		item_ref = item.get("sales_invoice_item") or item.get("item_code")
 		left_qty = abs(flt(item.get("qty", 0)))  # //// Neoffice — see `sold`
 		original_qty = abs(flt(sold.get(item_ref, left_qty)))
-		remaining_qty = original_qty - returned_qty_map.get(item_ref, 0)
+		# //// Neoffice — as a quantity, see _check_return_quantities: of 2.885 less 2.086 the window was offered 0.7989999999999999
+		remaining_qty = flt(original_qty - returned_qty_map.get(item_ref, 0), QUANTITY_PRECISION)
 
 		if remaining_qty <= 0:
 			return None
