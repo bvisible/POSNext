@@ -35546,3 +35546,19 @@ msgstr ""
 #: POS/src/composables/useSaleToCollect.js
 msgid "This sale can no longer be collected"
 msgstr ""
+
+#: pos_next/coupon_lines.py
+msgid "This coupon is for some articles only. Reload the till, then enter the code again."
+msgstr ""
+
+#: pos_next/coupon_lines.py
+msgid "This coupon is for {0}: nothing in this sale takes it."
+msgstr ""
+
+#: pos_next/coupon_lines.py
+msgid "This coupon starts at {0} of the articles it is for."
+msgstr ""
+
+#: pos_next/coupon_lines.py
+msgid "This sale does not have what this coupon asks for."
+msgstr ""

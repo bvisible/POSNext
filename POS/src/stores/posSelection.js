@@ -138,15 +138,19 @@ export const usePOSSelectionStore = defineStore("posSelection", () => {
 		const rows = [...cart.invoiceItems]
 		if (!hasASelection(rows, pickedOf)) return false
 		const stays = whatStaysOnTheTicket(rows, pickedOf)
-		stash.value = { stays, customer: cart.customer || null }
+		// A coupon made for some articles comes back with the rest of the ticket: the care paid apart used up the coupon of the haircut, which came back without it (maintenance#4038)
+		const paidNow = whatIsPaidNow(rows, pickedOf)
+		const coupon = cart.couponToPutBack?.(rows, paidNow.filter(({ quantity }) => quantity > 0).map(({ row }) => row)) || null
+		stash.value = { stays, customer: cart.customer || null, coupon }
 		// The customer is written whole (a name alone gave the rest back to the default customer after a reload), with what was being paid
 		remember({
 			stays,
 			customer: cart.customer ? JSON.parse(JSON.stringify(cart.customer)) : null,
 			part: selectionFigures(rows, pickedOf).picked,
+			coupon,
 			at: Date.now(),
 		})
-		for (const { row, quantity } of whatIsPaidNow(rows, pickedOf)) {
+		for (const { row, quantity } of paidNow) {
 			if (quantity <= 0) cart.removeItem(row)
 			else if (quantity < (Number.parseFloat(row.quantity) || 0)) cart.updateItemQuantity(row.item_code, quantity, row.uom || null, row)
 		}
@@ -180,6 +184,7 @@ export const usePOSSelectionStore = defineStore("posSelection", () => {
 		}
 		// A paid sale leaves the till on its default customer: the rest belongs to the customer of the ticket
 		if (paid && saved.customer) await cart.setCustomer(saved.customer)
+		if (saved.coupon) cart.restoreLineCoupon?.(saved.coupon)
 		cart.rebuildIncrementalCache?.()
 		cart.forceRefreshOffers?.()
 		if (paid) notice.value = { paid: paid.paid ?? 0, rest: Math.round(restAmount * 100) / 100, invoice: paid.invoice || "" }
@@ -242,7 +247,7 @@ export const usePOSSelectionStore = defineStore("posSelection", () => {
 			remember(null)
 			return false
 		}
-		stash.value = { stays: saved.stays, customer: saved.customer || null }
+		stash.value = { stays: saved.stays, customer: saved.customer || null, coupon: saved.coupon || null }
 		await putBack(cart, { paid: 0 })
 		notice.value = null
 		return true

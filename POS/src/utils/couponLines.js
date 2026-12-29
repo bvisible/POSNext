@@ -30,6 +30,9 @@ export function isCouponLine(item) {
 	return item?.discount_source === COUPON_DISCOUNT_SOURCE && Boolean(item.coupon_code);
 }
 
+/** //// Neoffice — whether the line has its coupon instead of its offers: the stronger of the two counts, never both (24.12.2026). Upstream's « Add on top » coupons are the ones that say `stacked`. */
+export const takesThePlaceOfTheOffers = (item) => isCouponLine(item) && !item.coupon_stacked;
+
 /** Discount fields of the line as if the coupon were not applied. */
 export function preCouponDiscount(item) {
 	if (isCouponLine(item)) return item.pre_coupon_discount || NO_DISCOUNT;

@@ -4,6 +4,7 @@
 // //// same choice.
 
 import { discountBeforeTheAnnouncedPrice, isHeldAtTheAnnouncedPrice } from "@/utils/announcedPrice"
+import { takesThePlaceOfTheOffers } from "@/utils/couponLines"
 import { fixedPriceOf, lessTheAmount } from "@/utils/fixedOfferPrice"
 import { getProductStrategyForOffer, getStrategyForOffer } from "@/utils/offerStrategies"
 
@@ -52,7 +53,7 @@ export const waitsForTheOffer = (offer, item) =>
 	!hasADiscount(discountBeforeTheAnnouncedPrice(item))
 
 /** What a line costs with an offer, as the cart applies it without the network: an amount is taken off each piece, a fixed price is the price of each unit. */
-function costWith(offer, item) {
+export function costWith(offer, item) {
 	const quantity = number(item.quantity ?? item.qty) || 1
 	const price = quantity * (number(item.price_list_rate) || number(item.rate))
 	const type = offer.discount_type || offer.rate_or_discount
@@ -140,13 +141,13 @@ export function isCheaperWithTheHouses(offers, sale, item) {
 const rulesOf = (item) => [].concat(item.pricing_rules || []).flatMap((rules) => String(rules).split(","))
 
 /**
- * The offers of a cart that count for something, among those it earns: one that only lowers the price of lines sold at the price announced at booking leaves them dearer, and takes nothing off
- * the sale. It stays with the cart, which weighs it again at each change.
+ * The offers of a cart that count for something, among those it earns: one that only lowers the price of lines sold at the price announced at booking, or with a coupon that spares more, takes
+ * nothing off the sale. It stays with the cart, which weighs it again at each change.
  */
 export function offersThatCount(applied, items) {
 	return (applied || []).filter((entry) => {
 		if (!entry.offer || !lowersThePrice(entry.offer)) return true
 		const covered = (items || []).filter((item) => rulesOf(item).some((rule) => rule === entry.code || (entry.rules || []).includes(rule)))
-		return !covered.length || covered.some((item) => !isHeldAtTheAnnouncedPrice(item))
+		return !covered.length || covered.some((item) => !isHeldAtTheAnnouncedPrice(item) && !takesThePlaceOfTheOffers(item))
 	})
 }

@@ -37129,3 +37129,19 @@ msgstr "Ce rendez-vous ne peut plus être encaissé"
 #: POS/src/composables/useSaleToCollect.js
 msgid "This sale can no longer be collected"
 msgstr "Cette vente ne peut plus être encaissée"
+
+#: pos_next/coupon_lines.py
+msgid "This coupon is for some articles only. Reload the till, then enter the code again."
+msgstr "Ce coupon ne vaut que pour certains articles. Rechargez la page de la caisse dans le navigateur, puis saisissez à nouveau le code."
+
+#: pos_next/coupon_lines.py
+msgid "This coupon is for {0}: nothing in this sale takes it."
+msgstr "Ce coupon est réservé à {0} : aucun article de cette vente ne peut en profiter."
+
+#: pos_next/coupon_lines.py
+msgid "This coupon starts at {0} of the articles it is for."
+msgstr "Ce coupon demande au moins {0} articles concernés dans la vente."
+
+#: pos_next/coupon_lines.py
+msgid "This sale does not have what this coupon asks for."
+msgstr "Cette vente ne remplit pas les conditions de ce coupon."

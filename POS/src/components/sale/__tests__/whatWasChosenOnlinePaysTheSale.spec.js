@@ -26,7 +26,7 @@ vi.mock("@/utils/promoApi", () => ({
 	isPromotionsAppInstalled: () => false,
 	promoApi: { getActiveCoupons: () => "x", validateCoupon: () => "validate" },
 }))
-vi.mock("@/stores/posCart", () => ({ usePOSCartStore: () => ({}) }))
+vi.mock("@/stores/posCart", () => ({ usePOSCartStore: () => ({ buildCouponItemsPayload: () => [] }) }))
 vi.mock("@/composables/useToast", () => ({
 	useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn(), showWarning: vi.fn() }),
 }))

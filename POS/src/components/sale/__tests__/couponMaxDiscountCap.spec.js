@@ -38,7 +38,8 @@ vi.mock("@/utils/promoApi", () => ({
 	isPromotionsAppInstalled: () => false,
 	promoApi: { getActiveCoupons: () => "x", validateCoupon: () => "x" },
 }));
-vi.mock("@/stores/posCart", () => ({ usePOSCartStore: () => ({}) }));
+//// Neoffice — the window sends the lines of the cart with every code (maintenance#4038)
+vi.mock("@/stores/posCart", () => ({ usePOSCartStore: () => ({ buildCouponItemsPayload: () => [] }) }));
 vi.mock("@/composables/useToast", () => ({
 	useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn(), showWarning: vi.fn() }),
 }));

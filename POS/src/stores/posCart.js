@@ -5,7 +5,9 @@ import {
 	offerStrategyOrder,
 } from "@/utils/offerStrategies";
 //// Neoffice — without the network, a line takes the offer that leaves it cheaper (leaveTheWeakerOffers below).
-import { isCheaperWithTheHouses, isOffTheWholeSale, strongerOfferOf, theOneOffTheSale, waitsForTheOffer } from "@/utils/offerOfTheLine";
+import { coversTheLine, isCheaperWithTheHouses, isOffTheWholeSale, strongerOfferOf, theOneOffTheSale, waitsForTheOffer } from "@/utils/offerOfTheLine";
+//// Neoffice — a coupon made for some articles, on its lines alone (maintenance#4038)
+import { foundAgain, heldByTheCoupon, isARuleOfSomeArticles, linesOfTheCoupon, unitLess, unitWithoutTheCoupon, unitWithTheRule } from "@/utils/couponOnSomeArticles";
 import { waitBeforeAskingAgain } from "@/utils/askAgain"; //// Neoffice — see that file
 //// Neoffice — and an offer at a fixed price is taken at its price, never above what the line costs without it (applyOfflinePriceDiscount below).
 import { fixedPriceOf, isAtAFixedPrice, putAtTheFixedPrice, takeOffEachPiece, unitAtTheFixedPrice } from "@/utils/fixedOfferPrice";
@@ -1259,6 +1261,12 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		return useCustomerSearchStore().allCustomers.find((one) => one.name === customerName) || {};
 	}
 
+	/** //// Neoffice — whether the till can tell the group of the customer of the sale; nobody named is a passer-by. */
+	function theTillKnowsWhoPays() {
+		const name = currentCustomerName();
+		return !name || Boolean(whatTheTillKnowsOf(name).customer_group);
+	}
+
 	function currentCustomerName() {
 		return customer.value?.name || customer.value || null;
 	}
@@ -1616,14 +1624,104 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				is_already_discounted: pre.is_already_discounted || 0,
 				discount_source: pre.discount_source || "",
 				coupon_code: "",
+				//// Neoffice — what the site needs to weigh the coupon on the line (pos_next/coupon_lines.py): its unit, what a unit is sold at without the coupon, and what keeps the line
+				conversion_factor: item.conversion_factor || 1,
+				warehouse: item.warehouse,
+				is_rate_manually_edited: item.is_rate_manually_edited || 0,
+				sold_at: unitWithoutTheCoupon(item),
+				is_fixed: isFixedRow(item) ? 1 : 0,
+				shop_discount: shopLineOf(item),
+				earns_a_gift: earnsAGift(item) ? 1 : 0,
 				//// Neoffice — not taken: what upstream's « Friends & Family » keeps under a coupon needs the answers of its recomputed prices
 			};
 		});
 	}
 
+	/** //// Neoffice — whether a line has an article given for it by an offer: it keeps the gift, never the coupon beside it. */
+	const earnsAGift = (item) =>
+		appliedOffers.value.some(({ offer }) => offer?.offer === "Give Product" && offer.apply_on !== "Transaction" && coversTheLine(offer, item) && earnsIt(offer, item));
+
+	/** //// Neoffice — a coupon of ours made for some articles: its rule is a Pricing Rule, which the till can weigh by itself. */
+	const isOnItsArticles = (coupon) => isLineLevelCoupon(coupon) && Boolean(coupon.coupon?.pricing_rule);
+	const ruleOfTheCoupon = (coupon) =>
+		(coupon?.coupon?.pricing_rule && offersStore.everyOffer.find((offer) => offer.name === coupon.coupon.pricing_rule && isARuleOfSomeArticles(offer))) || null;
+	/** //// Neoffice — whether the rule of the coupon is kept for other customers than the one of the sale; one whose group the till does not know is left to the site. */
+	const isKeptForAnother = (rule) => Boolean(rule) && offersStore.isReservedForAnother(theTillKnowsWhoPays() ? rule : { customer: rule.customer });
+
+	/** //// Neoffice — before the till prices the cart by itself: the coupon leaves its lines, which take the offers they earn. Answers what each line held, null when there is nothing to put back. */
+	function takeTheCouponOffItsLines() {
+		if (!isOnItsArticles(appliedCoupon.value)) return null;
+		const held = new Map(toRaw(invoiceItems.value).map((item) => [toRaw(item), heldByTheCoupon(item)]));
+		clearCouponLines();
+		return held;
+	}
+
+	/** //// Neoffice — then it takes those it leaves cheaper than their offer. A rule the till does not know stays on the lines that held it; one that the site alone can judge too, while the cart has
+	 * //// what it asks for. */
+	function putTheCouponOnItsLines(held) {
+		if (!held) return;
+		const coupon = appliedCoupon.value;
+		const rule = ruleOfTheCoupon(coupon);
+		const isKnown = Boolean(rule) && !rule.only_online;
+		const isForAnother = isKeptForAnother(rule);
+		const isEarned = !isForAnother && (!rule || (isKnown && !rule.mixed_conditions) || offersStore.isStillEarned(rule));
+		const unitWithTheCoupon = (item) => {
+			if (!isEarned) return null;
+			if (isKnown) return coversTheLine(rule, item) && earnsIt(rule, item) ? unitWithTheRule(rule, item) : null;
+			const percentage = held.get(toRaw(item)) ?? null;
+			return percentage === null ? null : unitLess(percentage, item);
+		};
+		const { covered, updates } = linesOfTheCoupon(invoiceItems.value, unitWithTheCoupon, (item) => shopLineOf(item) > 0 || earnsAGift(item));
+		if (updates.length > 0) {
+			const amount = applyCouponLineUpdates(coupon.code, updates, coupon.coupon);
+			appliedCoupon.value = { ...coupon, amount, line_updates: updates };
+			nameTheCouponOfItsLines();
+			return;
+		}
+		couponCode.value = null;
+		appliedCoupon.value = null;
+		showWarning(
+			__("Coupon {0} removed: {1}", [
+				coupon.code,
+				isForAnother
+					? __("Reserved for other customers")
+					: covered > 0
+						? __("A better discount already applies — the coupon was not applied.")
+						: __("Cart no longer meets requirements"),
+			])
+		);
+	}
+
+	/** //// Neoffice — the sale names a coupon made for some articles while one of its lines has it, and no longer: it was used up by a sale it took nothing off. */
+	function nameTheCouponOfItsLines() {
+		if (isOnItsArticles(appliedCoupon.value)) couponCode.value = invoiceItems.value.some(isCouponLine) ? appliedCoupon.value.code : null;
+	}
+
+	/**
+	 * //// Neoffice — a part of the ticket is about to be paid (stores/posSelection.js): the coupon made for some articles, to put back with the rest of the ticket (restoreLineCoupon), null when
+	 * //// there is none. It leaves the cart when no line of the part has it.
+	 */
+	function couponToPutBack(lines, part) {
+		const coupon = appliedCoupon.value;
+		if (!isOnItsArticles(coupon)) return null;
+		if (!part.some(isCouponLine)) {
+			appliedCoupon.value = null;
+			couponCode.value = null;
+		}
+		return { ...coupon, line_updates: lines.filter(isCouponLine).map((item) => ({ line_key: -1, item_code: item.item_code, discount_percentage: item.discount_percentage })) };
+	}
+
+	/** //// Neoffice — the shop takes its share off this line, priced again by the site when the sale is saved: the line keeps it, never the coupon beside it. */
+	function leaveTheLineToTheShop(item, serverItem) {
+		if (!isCouponLine(item) || !(Number(serverItem?.shop_discount) > 0)) return;
+		dropCouponFromLine(item);
+		scheduleCouponRevalidation();
+	}
+
 	function dropCouponFromLine(item) {
 		restorePreCouponDiscount(item);
 		item.coupon_code = null;
+		item.coupon_stacked = null; //// Neoffice — see takesThePlaceOfTheOffers (utils/couponLines.js)
 		item.coupon_fixed_discount = null;
 		item.coupon_percentage_cap = null;
 		//// Neoffice — not taken: what upstream's « Friends & Family » keeps under a coupon needs the answers of its recomputed prices
@@ -1660,6 +1758,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				percentage > 0 ? 0 : Number.parseFloat(update.discount_amount) || 0;
 			// A stacked line's discount includes what it already had, so the coupon % is no cap for it.
 			const stacked = Boolean(update.stacked);
+			item.coupon_stacked = stacked; //// Neoffice — see takesThePlaceOfTheOffers (utils/couponLines.js)
 			//// Neoffice — not taken: what upstream's « Friends & Family » keeps under a coupon needs the answers of its recomputed prices
 			stashPreCouponDiscount(item);
 			item.discount_percentage = percentage;
@@ -1705,10 +1804,21 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	function restoreLineCoupon(coupon) {
 		//// Neoffice — a coupon or gift card on the whole cart is saved with the held ticket too (stores/posDrafts): it is
 		//// applied again here, and the watcher below prices it on what is then owed (maintenance#3236, #4038).
+		//// Neoffice — a ticket put on hold when every coupon was taken off the whole cart: one made for some articles goes on its lines (maintenance#4038)
+		if (isWholeCartCoupon(coupon) && ruleOfTheCoupon(coupon)) coupon = { ...coupon, line_level: true, percentage: 0, line_updates: [] };
 		if (isWholeCartCoupon(coupon)) {
 			clearCouponLines();
 			applyDiscount(coupon);
 			appliedCoupon.value = coupon;
+			return;
+		}
+		//// Neoffice — the lines of a ticket come back at their price, without their coupon (heldLineTerms): it is put back on those the ticket says, then weighed again like any change of the cart
+		if (isOnItsArticles(coupon)) {
+			const updates = foundAgain(coupon.line_updates, invoiceItems.value);
+			const amount = applyCouponLineUpdates(coupon.code, updates, coupon.coupon);
+			appliedCoupon.value = { ...coupon, amount, line_updates: updates };
+			nameTheCouponOfItsLines();
+			scheduleCouponRevalidation();
 			return;
 		}
 		const code = coupon?.code;
@@ -1787,6 +1897,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				amount,
 				line_updates: result.line_updates,
 			};
+			nameTheCouponOfItsLines(); //// Neoffice
 		} catch (error) {
 			console.error("Error re-validating coupon:", error);
 			showWarning(
@@ -2090,6 +2201,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			const serverDiscounted =
 				hasPricingRules(serverItem.pricing_rules) || discountPct > 0 || discountAmt > 0;
 
+			leaveTheLineToTheShop(item, serverItem); //// Neoffice
 			if (isCouponLine(item)) {
 				if (serverDiscounted) {
 					updatePreCouponDiscount(item, {
@@ -3101,8 +3213,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	function takeBackTheOffersItLost() {
 		//// Neoffice — a line that no longer earns an offer loses it while the line beside it keeps it
 		for (const { code, offer } of appliedOffers.value) if (offer) takeOffTheLines(new Set([code]), (item) => !keepsIt(offer, item));
-		const name = currentCustomerName();
-		const knowsWhoPays = !name || Boolean(whatTheTillKnowsOf(name).customer_group);
+		const knowsWhoPays = theTillKnowsWhoPays(); //// Neoffice — see there
 		takeBackTheOffers(
 			appliedOffers.value.filter(
 				({ offer }) =>
@@ -3920,6 +4031,14 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			//// 18.11: a cashier's 50 % and a rule's 10 % left it at CHF 63.00 under « Settled by the package »). The way out is « Give the session back »,
 			//// which is the package's own change (customer_package given above).
 			const packageKeeps = isPackageRow(cartItem) && updates.customer_package === undefined;
+			//// Neoffice — another discount typed on a line that has a coupon: the line has it, and the coupon takes the line back if it spares more. Upstream wrote the typed figure under the name
+			//// of the coupon, beyond the limit of the till (maintenance#4038).
+			if (isOnItsArticles(appliedCoupon.value) && isCouponLine(cartItem) && !packageKeeps && updates.discount_source === "manual_discount") {
+				if (Math.abs((Number(updates.discount_percentage) || 0) - (Number(cartItem.discount_percentage) || 0)) > 0.005) {
+					dropCouponFromLine(cartItem);
+					scheduleCouponRevalidation();
+				}
+			}
 			if (updates.discount_percentage !== undefined && !packageKeeps && !isFnf)
 				cartItem.discount_percentage = updates.discount_percentage;
 			//// Neoffice — the amount and the price the same way (G11, the audit of 18.11).
@@ -4111,8 +4230,9 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		invoiceItems.value
 			.filter((item) => !isFixedRow(item))
 			.forEach((item, index) => {
-				if (isCouponLine(item)) return;
 				const serverItem = serverItems?.[index] || {};
+				leaveTheLineToTheShop(item, serverItem); //// Neoffice
+				if (isCouponLine(item)) return;
 				const had = shopLineOf(item) > 0;
 				stripShopDiscount(item);
 				if (had) recalculateItem(item);
@@ -4430,6 +4550,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			}
 			//// Neoffice — see `askedAbout`: a sale changed while the shop or Friends & Family answered is not priced yet
 			if (offerCartSignature() !== askedAbout) return;
+			if (pricedAlone) scheduleCouponRevalidation(); //// Neoffice — and the coupon the till weighed alone is asked about too
 			pricedAlone = false; //// Neoffice
 			// Update last processed hash on success
 			offerProcessingState.value.lastCartHash = generateCartHash();
@@ -4455,7 +4576,9 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	/** //// Neoffice — the cart at the price the till knows by itself. The shop's discounts are priced by the server alone: a sale made without it has none (nothing is computed here, no second engine). */
 	function priceWithoutTheServer(options) {
 		dropShopDiscounts();
+		const held = takeTheCouponOffItsLines(); //// Neoffice — the coupon is weighed last, on what the offers left (maintenance#4038)
 		applyOffersOffline(options);
+		putTheCouponOnItsLines(held); //// Neoffice
 		pricedAlone = invoiceItems.value.length > 0;
 		offerProcessingState.value.lastCartHash = generateCartHash(); // the cart as the till left it: its own change is no reason to ask at once (triggerOfferProcessing)
 	}
@@ -4649,6 +4772,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		(key, oldKey) => {
 			if (!key || !oldKey || key === oldKey) return;
 			capFixedCouponLines();
+			nameTheCouponOfItsLines(); //// Neoffice
 			scheduleCouponRevalidation();
 		}
 	);
@@ -4684,8 +4808,16 @@ export const usePOSCartStore = defineStore("posCart", () => {
 						coupon_code: coupon.code,
 						customer: name,
 						company: usePOSShiftStore().currentProfile?.company,
+						//// Neoffice — with the lines, for a coupon made for some articles (maintenance#4038)
+						pos_profile: posProfile.value || undefined,
+						items: JSON.stringify(buildCouponItemsPayload()),
 				  }).catch(() => ({ valid: true }))
 				: { valid: false, message: __("No customer selected") };
+			//// Neoffice — a ticket put on hold when every coupon was taken off the whole cart: this one is for some articles, and goes on its lines (maintenance#4038)
+			if (result?.valid && result.line_updates && appliedCoupon.value === coupon) {
+				applyDiscountToCart({ ...coupon, line_level: true, percentage: 0, line_updates: result.line_updates });
+				return;
+			}
 			if (result?.valid || appliedCoupon.value !== coupon) return;
 			removeDiscount();
 			appliedCoupon.value = null;
@@ -4818,6 +4950,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		resumableGrandTotal,
 		buildCouponItemsPayload,
 		restoreLineCoupon,
+		couponToPutBack, //// Neoffice — see stores/posSelection.js
 		applyOffer,
 		removeOffer,
 		reapplyOffer,

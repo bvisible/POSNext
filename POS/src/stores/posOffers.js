@@ -714,6 +714,7 @@ export const usePOSOffersStore = defineStore("posOffers", () => {
 	return {
 		// State
 		availableOffers,
+		everyOffer, //// Neoffice — those of the other customers too: the rule of a coupon is weighed whoever the customer has become (posCart.js, ruleOfTheCoupon)
 		cartSnapshot,
 		hasFetched,
 		offersFromCache,

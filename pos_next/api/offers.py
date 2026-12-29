@@ -508,7 +508,10 @@ def _say_whom_it_is_for(offer: Offer, rule: dict, profile) -> None:
 	if territory:
 		offer.territories = _it_and_those_under_it("Territory", territory)
 
-	left_to_the_server = ("condition", "sales_partner", "campaign", "supplier", "supplier_group")
+	# //// Neoffice — `apply_rule_on_other`: « A bought, B at a reduced price ». The list names A alone, and the till without the network lowered A (maintenance#4038)
+	left_to_the_server = (
+		"condition", "sales_partner", "campaign", "supplier", "supplier_group", "apply_rule_on_other",
+	)  # fmt: skip
 	of_the_lines = offer.apply_on != ApplyOn.TRANSACTION  # ERPNext reads these two on a line, never on a whole sale
 	price_list = rule.get("for_price_list")
 	offer.only_online = int(
@@ -536,7 +539,7 @@ def _get_promotional_scheme_offers(profile, date: str) -> list[Offer]:
 			promotional_scheme_id, coupon_code_based, one_time_per_customer,
 			price_or_product_discount, priority, valid_from, valid_upto,
 			# //// Neoffice — whom the rule is for (see `_say_whom_it_is_for`)
-			customer, customer_group, territory, warehouse, for_price_list, sales_partner, campaign, supplier, supplier_group, `condition`,
+			customer, customer_group, territory, warehouse, for_price_list, sales_partner, campaign, supplier, supplier_group, `condition`, apply_rule_on_other,
 			# //// Neoffice — what earns it (see `Offer.mixed_conditions`)
 			mixed_conditions, is_cumulative
 		FROM `tabPricing Rule`
@@ -621,7 +624,7 @@ def _get_standalone_pricing_rule_offers(profile, date: str) -> list[Offer]:
 			min_qty, max_qty, min_amt, max_amt,
 			priority, valid_from, valid_upto,
 			# //// Neoffice — whom the rule is for (see `_say_whom_it_is_for`)
-			customer, customer_group, territory, warehouse, for_price_list, sales_partner, campaign, supplier, supplier_group, `condition`,
+			customer, customer_group, territory, warehouse, for_price_list, sales_partner, campaign, supplier, supplier_group, `condition`, apply_rule_on_other,
 			# //// Neoffice — what earns it (see `Offer.mixed_conditions`)
 			mixed_conditions, is_cumulative
 		FROM `tabPricing Rule`
@@ -794,18 +797,24 @@ def get_active_coupons(customer: str = None, company: str = None) -> List[Dict]:
 # //// One marker for the whole function; every hunk in it shares this cause.
 # //// Neoffice — a code of the shop (Commera) is answered by the shop, with the same refusals as the web cart and the desk; every other code is the ERP's coupon, read below.
 @frappe.whitelist()
-def validate_coupon(coupon_code: str, customer: str = None, company: str = None) -> Dict:
+def validate_coupon(
+	coupon_code: str, customer: str = None, company: str = None, items: str = None, pos_profile: str = None
+) -> Dict:  # //// Neoffice — `items`, `pos_profile`: the lines of the cart, and the till they are on, for a coupon made for some articles (coupon_lines.py)
 	ensure_desk_user()
 	if customer:
 		frappe.has_permission("Customer", "read", customer, throw=True)
 	# //// Neoffice — ours: our gift cards, and the shop's codes, are read here; ours: who works at a till is said once, by cash_entry
-	from pos_next import shop_discounts
+	from pos_next import coupon_lines, shop_discounts
 	from pos_next.api.cash_entry import require_till_user
 
 	require_till_user()
-	return shop_discounts.answer_for_a_code(coupon_code, customer) or _validate_erp_coupon(
-		coupon_code, customer, company
-	)
+	of_the_shop = shop_discounts.answer_for_a_code(coupon_code, customer)
+	if of_the_shop:
+		return of_the_shop
+	answer = _validate_erp_coupon(coupon_code, customer, company)
+	# //// Neoffice — « 10 % on the haircut » took 10 % of the whole cart: a coupon for some articles is priced on its lines (maintenance#4038)
+	rule = coupon_lines.rule_of_some_articles(answer["coupon"]) if answer.get("valid") and answer.get("coupon") else None
+	return coupon_lines.price_the_lines(answer, rule, items, customer, company, pos_profile) if rule else answer
 
 # //// Neoffice — ours: our gift cards, and the shop's codes, are read here; ours: who works at a till is said once, by cash_entry
 
