@@ -7,6 +7,7 @@
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ref } from "vue";
 import pageSource from "../POSSale.vue?raw";
 
 vi.hoisted(() => {
@@ -87,7 +88,7 @@ function thePage() {
 		return pageSource.slice(at, to);
 	};
 	const code = [
-		from("async function collectAppointment(appointment) {", "//// Neoffice — what the customer chose to pay with when she booked"),
+		from("const whoComes = ref(null);", "//// Neoffice — what the customer chose to pay with when she booked"),
 		from("async function handleSaveDraft() {", "function handleReturnCreated("),
 	].join("\n");
 	const payAsChosenOnline = vi.fn();
@@ -108,10 +109,13 @@ function thePage() {
 		heldLineTerms,
 		payAsChosenOnline,
 		waitsForTheSite,
+		ref,
+		offlineStore: network,
+		showWarning: toast.showWarning,
 	};
 	const made = new Function(
 		...Object.keys(needs),
-		`let previousCartHash = ""\n${code}\nreturn { collectAppointment, handleSaveDraft, handleLoadDraft }`,
+		`let previousCartHash = ""\n${code}\nreturn { collectAppointment, handleSaveDraft, handleLoadDraft, whoComes, showWhoComes, onWhoComes }`,
 	)(...Object.values(needs));
 	return { ...made, payAsChosenOnline, waitsForTheSite };
 }
@@ -160,6 +164,33 @@ describe("an appointment put on hold at the till", () => {
 		expect(cart.appointment).toBeNull();
 		return device.tickets[0];
 	};
+
+	it("asks who it is before it collects the appointment of somebody noted on the phone, once (29.12.2026)", async () => {
+		const noted = { ...row, customer: null, noted: { name: "Mme Dupont", phone: "+41790416207", email: "" } };
+		await page.collectAppointment(noted);
+		expect([page.showWhoComes.value, page.whoComes.value.booking]).toEqual([true, "BKG-1"]);
+		expect(asked("take_appointment")).toEqual([]);
+
+		await page.onWhoComes({ customer: "CUST-7", customer_name: "Mme Dupont", told: "Nothing will be sent." });
+		expect(asked("take_appointment")).toHaveLength(1);
+		expect(cart.appointment.booking).toBe("BKG-1");
+		// the last word: a message takes the place of the one before it
+		expect(toast.showWarning.mock.lastCall[0]).toBe("Nothing will be sent.");
+	});
+
+	it("collects it for the walk-in customer when nobody is said, and without the network asks nothing", async () => {
+		const noted = { ...row, customer: null, noted: { name: "Mme Dupont", phone: "", email: "" } };
+		await page.collectAppointment(noted);
+		await page.onWhoComes(null);
+		expect(asked("take_appointment")).toHaveLength(1);
+		expect(toast.showWarning).not.toHaveBeenCalled();
+
+		cart.clearCart();
+		page.showWhoComes.value = false;
+		network.isOffline = true;
+		await page.collectAppointment(noted);
+		expect(page.showWhoComes.value).toBe(false);
+	});
 
 	it("is the same appointment when its ticket is opened again: the sale the site prepared, what she paid online, and what was added", async () => {
 		const ticket = await held();

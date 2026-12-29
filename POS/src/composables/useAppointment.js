@@ -506,15 +506,40 @@ export function useAppointment() {
 		)
 	}
 
+	//// Neoffice — an appointment taken on the phone by a name and a number has no customer: who they are is said when they come (29.12.2026)
+	/**
+	 * Give an appointment its customer: `customer`, one the site has, or `person`, `{ first_name, last_name, mobile_no, email_id, confirmed }`, for whom one is made.
+	 * @returns {Promise<object|null>} `{ customer, customer_name, mobile_no, email_id }`, `{ duplicates }` when the number is a customer's already, or null: refused (`refusal` says why)
+	 */
+	async function setCustomer(booking, { customer = null, person = null } = {}) {
+		refusal.value = ""
+		return ask(
+			"set_appointment_customer",
+			{ booking, customer, person: person ? JSON.stringify(person) : null },
+			{ quiet: true, remember: true, timeout: 20000 },
+		)
+	}
+
+	/** The customers who have this number already, `[{ name, customer_name, mobile_no }]`; [] when nobody has, or when the site cannot say. */
+	async function customersOfNumber(phone) {
+		try {
+			return answerOf(await call("neoffice_theme.booking.noted.customers_of_number", { pos_profile: profile(), phone })) || []
+		} catch {
+			return []
+		}
+	}
+
 	/** Book a new appointment. @returns {Promise<object|null>} `{ booking, starts_at }` */
 	async function book(
 		customer,
 		items,
 		startsAt,
-		{ salesPerson = null, notify = true } = {},
+		{ salesPerson = null, notify = true, person = null } = {},
 	) {
 		const done = await ask("book_appointment", {
 			customer,
+			//// Neoffice — somebody on the phone who is no customer yet, `{ name, phone }` (29.12.2026)
+			...(person ? { person: JSON.stringify(person) } : {}),
 			items: JSON.stringify(items),
 			starts_at: startsAt,
 			sales_person: salesPerson,
@@ -560,6 +585,8 @@ export function useAppointment() {
 		loadDay,
 		loadWeek,
 		takeAppointment,
+		setCustomer,
+		customersOfNumber,
 		takeBack,
 		checkMove,
 		move,

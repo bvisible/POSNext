@@ -37202,3 +37202,59 @@ msgstr "La carte aura alors un solde de {0}"
 #: POS/src/components/sale/RefundCard.vue
 msgid "What goes back on the gift card could not be read."
 msgstr "Le montant à remettre sur la carte cadeau n'a pas pu être lu."
+
+#: POS/src/components/sale/AppointmentCustomerDialog.vue
+msgid "Who is this customer?"
+msgstr "Qui est ce client ?"
+
+#: POS/src/components/sale/AppointmentCustomerDialog.vue
+msgid "{0} booked by phone and is not in your customers yet."
+msgstr "{0} a pris rendez-vous par téléphone et ne figure pas encore parmi vos clients."
+
+#: POS/src/components/sale/AppointmentCustomerDialog.vue
+msgid "This person"
+msgstr "Cette personne"
+
+#: POS/src/components/sale/AppointmentCustomerDialog.vue
+msgid "No customer found."
+msgstr "Aucun client trouvé."
+
+#: POS/src/components/sale/AppointmentCustomerDialog.vue
+msgid "This number is already in your customers:"
+msgstr "Ce numéro figure déjà parmi vos clients :"
+
+#: POS/src/components/sale/AppointmentCustomerDialog.vue
+msgid "It is {0}"
+msgstr "C'est {0}"
+
+#: POS/src/components/sale/AppointmentCustomerDialog.vue
+msgid "It is somebody else: create the customer"
+msgstr "C'est une autre personne : créer le client"
+
+#: POS/src/components/sale/AppointmentCustomerDialog.vue
+msgid "Create the customer and collect"
+msgstr "Créer le client et encaisser"
+
+#: POS/src/components/sale/AppointmentCustomerDialog.vue
+msgid "Create a customer"
+msgstr "Créer un client"
+
+#: POS/src/components/sale/AppointmentCustomerDialog.vue
+msgid "Already a customer"
+msgstr "Déjà client"
+
+#: POS/src/components/sale/NewAppointmentDialog.vue
+msgid "No customer file is opened: the till asks for it when they come."
+msgstr "Aucune fiche client n'est ouverte : la caisse la demandera à son arrivée."
+
+#: POS/src/components/sale/NewAppointmentDialog.vue
+msgid "Choose a customer instead"
+msgstr "Choisir un client à la place"
+
+#: POS/src/components/sale/NewAppointmentDialog.vue
+msgid "Note a name and a mobile"
+msgstr "Noter un nom et un mobile"
+
+#: POS/src/components/sale/AppointmentSheet.vue
+msgid "Not a customer yet"
+msgstr "Pas encore client"
