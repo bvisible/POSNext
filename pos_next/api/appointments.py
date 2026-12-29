@@ -79,6 +79,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, get_datetime, getdate, nowdate
 
+from pos_next import collected_elsewhere  # //// Neoffice — 29.12.2026
 from pos_next.db_errors import reraise_if_lock_error
 from pos_next.stock_of_lines import with_their_stock  # //// Neoffice — 28.12.2026
 
@@ -1066,7 +1067,8 @@ def after_a_sale(booking, invoice: str, pos_profile, offline: bool, date=None) -
 	"""Tell the site that the sale of an appointment is booked.
 
 	A sale replayed from a till that was offline REPLACES the appointment's draft (`pos_next_appointment_sold`: the reservation deletes the draft,
-	points at the sale and does what a validation does). The time of the appointment is closed with the sale, every step of it (`_close_the_time`):
+	points at the sale and does what a validation does). When it answers another invoice, a colleague had collected the appointment meanwhile: the customer has
+	paid twice, and the sale says so (`collected_elsewhere.note_a_second_sale`, 29.12.2026). The time of the appointment is closed with the sale, every step of it (`_close_the_time`):
 	one nobody started is closed as « unmeasured » by the time lane (so that its margin is known to be unknown), one still running or in pause is finished. Never raises: the sale
 	is submitted, and a site that fails to hear of it must not turn it into an error. An appointment the cashier may not work (a colleague's, for a cashier
 	who may only read her own; `date` is its day, today by default) is left alone, and said in the error log.
@@ -1086,7 +1088,10 @@ def after_a_sale(booking, invoice: str, pos_profile, offline: bool, date=None) -
 		return
 	try:
 		if offline:
-			_first_answer(SOLD_HOOK, booking, invoice, pos_profile)
+			told = _first_answer(SOLD_HOOK, booking, invoice, pos_profile)
+			paid_on = told.get("invoice") if isinstance(told, dict) else None
+			if paid_on and paid_on != invoice:
+				collected_elsewhere.note_a_second_sale(invoice, paid_on)
 	except Exception as exc:
 		# //// Neoffice — a lock error (deadlock, wait timeout) is never swallowed here: InnoDB has rolled the whole sale back (see db_errors.py).
 		reraise_if_lock_error(exc)

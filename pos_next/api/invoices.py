@@ -3026,6 +3026,7 @@ def _resolve_existing_sync(existing_sync, offline_id, retry_offline_id=None):
 					"duplicate_prevented": True,
 					"offline_id": offline_id,
 					**said_of(invoice.name),  # //// Neoffice — what the card or TWINT provider gave back of a return
+					**collected_elsewhere.second_sale(invoice.name),  # //// Neoffice — an appointment paid twice (29.12.2026)
 				},
 			}
 
@@ -3391,7 +3392,7 @@ def _the_sale_as_submitted(invoice_doc, offline_id=None, client_request_id=None)
 	elif client_request_id:
 		answer["client_request_id"] = client_request_id
 	# //// Neoffice — a press sent again is told what became of the money, as the first one was
-	return {**answer, **said_of(invoice_doc.name)}
+	return {**answer, **said_of(invoice_doc.name), **collected_elsewhere.second_sale(invoice_doc.name)}
 
 
 # //// Neoffice — ours (#2296): an online payment and a draft have a key of their own; upstream keeps both as reserved rows of the sync table
@@ -3523,6 +3524,7 @@ def check_offline_invoice_synced(offline_id):
 				"paid_amount": invoice_row.paid_amount,
 				"change_amount": invoice_row.change_amount,
 				"client_request_id": offline_id,
+				**collected_elsewhere.second_sale(result["sales_invoice"]),  # //// Neoffice — paid twice, told again to a till that never had the answer
 			}
 			return result
 
@@ -4160,6 +4162,9 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 		# //// Neoffice — what the card or TWINT provider gave back of this return, and what is left to give back by hand (26.12.2026)
 		if invoice_doc.flags.get("card_refunds"):
 			result["card_refunds"] = invoice_doc.flags.card_refunds
+		# //// Neoffice — an appointment a colleague had collected while this till had no network: paid twice (pos_next/collected_elsewhere.py, 29.12.2026)
+		if appointment and offline_id:
+			result.update(collected_elsewhere.second_sale(invoice_doc.name))
 
 		# Include offline_id in response for client-side tracking
 		if offline_id:

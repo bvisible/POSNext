@@ -18,7 +18,7 @@ import { formatTime } from "../../utils/currency"
 import { currentUser } from "../../utils/draftOwner"
 import { getAllDrafts } from "../../utils/draftManager"
 import { logger } from "../../utils/logger"
-import { toGiveBack, whyToGiveBack } from "../../utils/offline/moneyToGiveBack"
+import { paidFromAPhone, toGiveBack, whyToGiveBack } from "../../utils/offline/moneyToGiveBack"
 import { nameOfTheSale } from "../../utils/offline/saleOfAnOrder"
 import { offlineWorker } from "../../utils/offline/workerClient"
 import { canBeSettled } from "../../utils/settleOrder"
@@ -180,12 +180,13 @@ const visible = computed(
 		<div v-if="toGiveBack.length" class="mt-0.5" data-test="still-open-to-give-back">
 			<p class="text-xs md:text-sm text-amber-900">
 				<span class="font-semibold">{{ __("To give back to the guests") }}</span>
-				{{ " " }}{{ whyToGiveBack() }}
+				{{ " " }}{{ paidFromAPhone() ? whyToGiveBack() : "" }}
 			</p>
 			<ul class="mt-1 max-h-32 overflow-y-auto space-y-1">
-				<li v-for="{ sale, place, amount } in toGiveBack" :key="sale" class="flex items-center justify-between gap-3 text-sm font-semibold text-gray-900" data-test="paid-twice">
+				<li v-for="{ sale, place, amount, why } in toGiveBack" :key="sale" class="flex flex-wrap items-center justify-between gap-x-3 text-sm font-semibold text-gray-900" data-test="paid-twice">
 					<span class="min-w-0 truncate">{{ place }}</span>
 					<span class="flex-shrink-0">{{ formatCurrency(amount) }}</span>
+					<span v-if="why" class="w-full text-xs font-normal text-amber-900">{{ why }}</span>
 				</li>
 			</ul>
 		</div>

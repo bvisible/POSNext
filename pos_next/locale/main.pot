@@ -2098,13 +2098,13 @@ msgstr ""
 
 #: POS/src/components/sale/AppointmentBanner.vue:34
 #: pos_next/public/pos/assets/POSSale-CPIklKdN.js:18
-msgid "Appointment collected"
+msgid "Appointment to collect"
 msgstr ""
 
 #: POS/src/components/sale/AppointmentBanner.vue:34
 #: pos_next/public/pos/assets/POSSale-CPIklKdN.js:18
 #, python-brace-format
-msgid "Appointment of {0} collected"
+msgid "Appointment of {0} to collect"
 msgstr ""
 
 #: POS/src/composables/useAppointment.js:206
@@ -35527,4 +35527,22 @@ msgstr ""
 
 #: POS/src/composables/useSaleToCollect.js
 msgid "This sale no longer exists."
+msgstr ""
+
+#: pos_next/collected_elsewhere.py
+#, python-brace-format
+msgid "This appointment had already been collected: invoice {0}. To give the money back, make a return of invoice {1}."
+msgstr ""
+
+#: POS/src/utils/offline/moneyToGiveBack.js
+#, python-brace-format
+msgid "{0}: {1} to give back."
+msgstr ""
+
+#: POS/src/composables/useSaleToCollect.js
+msgid "This appointment can no longer be collected"
+msgstr ""
+
+#: POS/src/composables/useSaleToCollect.js
+msgid "This sale can no longer be collected"
 msgstr ""

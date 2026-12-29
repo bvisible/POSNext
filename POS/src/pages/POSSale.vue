@@ -5405,9 +5405,9 @@ async function openThePaymentWindow() {
 		// The ticks were on the lines as they were: a part is chosen again on the lines as they are
 		if (bill === "changed" && selectionStore.active) return;
 		//// Neoffice — nor is money asked for an appointment, or a phone's cart, that another till has collected since (composables/useSaleToCollect, 28.12.2026)
-		const { why, paidSince } = await saleToCollect.check();
+		const { why, paidSince, gone } = await saleToCollect.check();
 		if (why) {
-			const said = alreadyCollected(cartStore, why);
+			const said = alreadyCollected(cartStore, why, gone);
 			return uiStore.showError(said.title, said.message);
 		}
 		if (paidSince) return showWarning(__("The customer has just paid on the phone. Check the cart, then collect what is left."));
