@@ -194,6 +194,24 @@ class TestTheXTicketSaysTheShiftSoFarAndClosesNothing(FrappeTestCase):
 				self.assertNotIn(_("Items Sold"), html)
 				self.assertIn(_("Final Summary"), html)
 
+	def test_the_papers_name_the_person_and_not_the_address_of_her_account(self):
+		# Seen on a printed X and Z on 29.12.2026: « Caissier » and « Imprimé par » were followed by an e-mail address, where her receipts say her name
+		frappe.db.set_value(
+			"User", TILL, {"first_name": "Ana", "last_name": "Tablette", "full_name": "Ana Tablette"}
+		)
+		frappe.local.fullnames = {}
+		self.addCleanup(setattr, frappe.local, "fullnames", {})
+		doc = self._x_doc()
+		doc.flags.is_x_report = True
+
+		report = _as(TILL, eod_report.build_ticket_report, doc)
+		said = {row.get("label"): row.get("value") for row in report["sections"][0]["rows"]}
+		self.assertEqual(said[_("Cashier")], "Ana Tablette")
+		self.assertIn(f"{_('Printed by')} Ana Tablette", report["footer"])
+		html = _as(TILL, frappe.render_template, self._layout(), {"doc": doc, "no_letterhead": 1})
+		self.assertIn("Ana Tablette", html)
+		self.assertNotIn(TILL, json.dumps(report, default=str) + html)
+
 	def test_the_ticket_for_the_receipt_printer_lists_no_item(self):
 		report = eod_report.build_ticket_report(self._x_doc())
 

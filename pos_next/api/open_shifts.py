@@ -1038,7 +1038,7 @@ def build_recap_report(docs, is_x, pos_profile):
 		"footer": [
 			*([_("The sessions are still open: nothing was closed.")] if is_x else []),
 			f"{_('Printed at')} {format_datetime(now_datetime())}",
-			f"{_('Printed by')} {frappe.session.user}",
+			f"{_('Printed by')} {_full_name(frappe.session.user)}",
 			"Neopos",
 		],
 	}
