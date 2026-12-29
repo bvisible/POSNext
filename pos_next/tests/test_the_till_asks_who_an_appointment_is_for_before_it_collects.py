@@ -55,8 +55,9 @@ def customer_of(*args, **kwargs):
 	return SITE.get("answer")
 
 
-def book(*args, **kwargs):
-	SITE.setdefault("calls", []).append(("book", args, kwargs))
+def book(*args, person=None):
+	"""`person` is named: what was added to the contract since is given to a function that takes it only (`_first_answer`)."""
+	SITE.setdefault("calls", []).append(("book", args, {"person": person} if person else {}))
 	return {"booking": "BKG-7", "starts_at": "2026-11-10 15:30:00"}
 
 
@@ -124,12 +125,32 @@ class TestTheTillAsksWhoAnAppointmentIsFor(FrappeTestCase):
 		said = self.say(person=frappe.as_json({**PERSON, "confirmed": 1, "customer_group": "VIP"}))
 
 		self.assertEqual(
-			said, {key: value for key, value in MADE.items() if key != "secret"} | {"email_id": None}
+			said,
+			{key: value for key, value in MADE.items() if key != "secret"} | {"email_id": None, "told": None},
 		)
+		typed = {**PERSON, "confirmed": 1, "no_email": 0, "email_kept": 0}
+		self.assertEqual(SITE["calls"], [("customer_of", ("BKG-1", self.fx.profile, None, typed), {})])
+
+	def test_the_question_of_a_missing_address_is_the_sites_and_its_answer_goes_back(self):
+		asked = {"title": "No address", "lines": [{"text": "Ask for it.", "strong": 1}, "?"], "back": "Enter it"}
+		SITE["answer"] = {"address": {**asked, "none": "They have none", "secret": 1}}
 		self.assertEqual(
-			SITE["calls"],
-			[("customer_of", ("BKG-1", self.fx.profile, None, {**PERSON, "confirmed": 1}), {})],
+			self.say(person=PERSON),
+			{
+				"address": {
+					"title": "No address",
+					"lines": [{"text": "Ask for it.", "strong": True}],
+					"suggestion": "",
+					"back": "Enter it",
+					"none": "They have none",
+					"use": "",
+					"keep": "",
+				}
+			},
 		)
+		SITE["answer"] = {**MADE, "told": "Nothing will be sent."}
+		self.assertEqual(self.say(person={**PERSON, "no_email": 1})["told"], "Nothing will be sent.")
+		self.assertEqual(SITE["calls"][-1][1][3]["no_email"], 1)
 
 	def test_a_customer_of_the_house_is_given_alone(self):
 		SITE["answer"] = MADE

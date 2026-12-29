@@ -225,9 +225,7 @@ class TestTheTillTakesTheAppointmentsOfAReservationApp(FrappeTestCase):
 		"""The notice is the customer's (27.12.2026): the cashier reads it in the window and goes past it, nothing is refused here."""
 		from pos_next.api import appointments as lane
 
-		self.assertEqual(
-			lane._listed(self.an_appointment(late="Up to 24 hours before."))["late"], "Up to 24 hours before."
-		)
+		self.assertEqual(lane._listed(self.an_appointment(late="Up to 24 hours before."))["late"], "Up to 24 hours before.")
 		self.assertIsNone(lane._listed(self.an_appointment())["late"])
 
 	def test_the_tick_is_off_by_default(self):
@@ -294,6 +292,7 @@ class TestTheTillTakesTheAppointmentsOfAReservationApp(FrappeTestCase):
 				"ends_at",
 				"customer",
 				"customer_name",
+				"noted",
 				"steps",
 				"amount",
 				"paid_amount",

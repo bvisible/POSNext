@@ -54,6 +54,19 @@ const open = (noted = { name: "Daniela Rey", phone: "+41790416207", email: "" })
 	});
 const at = (wrapper, name) => wrapper.get(`[data-test='who-${name}']`);
 const answers = (wrapper) => wrapper.emitted("answered");
+const MISSING = {
+	title: "You did not enter an email address",
+	lines: [{ text: "Ask for it.", strong: true }],
+	suggestion: "",
+	back: "Enter it",
+	none: "They have none",
+	use: "",
+	keep: "",
+};
+const offered = (wrapper) =>
+	wrapper
+		.findAll("[data-test='address-question'] button")
+		.map((button) => button.attributes("data-test"));
 
 beforeEach(() => {
 	lane.valid = true;
@@ -65,14 +78,64 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("who is this customer?", () => {
-	it("opens on what was noted on the phone, ready to make the customer without an address", () => {
+	it("opens on what was noted on the phone, and wants an address", () => {
 		const wrapper = open();
 		expect(
 			["first-name", "last-name", "mobile", "email"].map(
 				(field) => at(wrapper, field).element.value
 			)
 		).toEqual(["Daniela", "Rey", "+41790416207", ""]);
+		expect(at(wrapper, "email").element.closest("label").textContent).toContain("Email *");
 		expect(at(wrapper, "create").element.disabled).toBe(false);
+	});
+
+	it("makes nobody without an address until the cashier says that they have none", async () => {
+		const wrapper = open();
+		lane.setCustomer.mockResolvedValueOnce({ address: MISSING });
+		await at(wrapper, "create").trigger("click");
+		await flushPromises();
+		expect(wrapper.get("[data-test='address-question']").text()).toContain("Ask for it.");
+		expect(offered(wrapper)).toEqual(["address-back", "address-none"]);
+		expect(answers(wrapper)).toBeUndefined();
+
+		// back to the field: nothing is asked of the site, and the question comes again
+		await wrapper.get("[data-test='address-back']").trigger("click");
+		await flushPromises();
+		expect(wrapper.find("[data-test='address-question']").exists()).toBe(false);
+		expect(lane.setCustomer).toHaveBeenCalledTimes(1);
+		lane.setCustomer.mockResolvedValueOnce({ address: MISSING });
+		await at(wrapper, "create").trigger("click");
+		await flushPromises();
+		expect(lane.setCustomer.mock.lastCall[1].person.no_email).toBeUndefined();
+
+		lane.setCustomer.mockResolvedValueOnce({ ...MADE, told: "Nothing will be sent." });
+		await wrapper.get("[data-test='address-none']").trigger("click");
+		await flushPromises();
+		expect(lane.setCustomer.mock.lastCall[1].person).toMatchObject({ no_email: 1, email_id: "" });
+		expect(answers(wrapper)).toEqual([[{ ...MADE, told: "Nothing will be sent." }]]);
+		expect(lane.addToCache).toHaveBeenCalledWith({ ...MADE, name: "CUST-9" });
+	});
+
+	it("takes the address that was meant, or the one typed, and forgets the answer when another is typed", async () => {
+		const LOOKS = { ...MISSING, back: "", none: "", use: "Use it", keep: "Keep it", suggestion: "lea@gmail.com" };
+		const wrapper = open();
+		await at(wrapper, "email").setValue("lea@gmial.com");
+		for (const [answer, person] of [
+			["use", { email_id: "lea@gmail.com" }],
+			["keep", { email_id: "lea@gmail.com", email_kept: 1 }],
+		]) {
+			lane.setCustomer.mockResolvedValueOnce({ address: LOOKS });
+			await at(wrapper, "create").trigger("click");
+			await flushPromises();
+			expect(offered(wrapper)).toEqual(["address-use", "address-keep"]);
+			lane.setCustomer.mockResolvedValueOnce(null);
+			await wrapper.get(`[data-test='address-${answer}']`).trigger("click");
+			await flushPromises();
+			expect(lane.setCustomer.mock.lastCall[1].person).toMatchObject(person);
+		}
+		await at(wrapper, "email").setValue("lea@bluewin.ch");
+		await at(wrapper, "create").trigger("click");
+		expect(lane.setCustomer.mock.lastCall[1].person.email_kept).toBeUndefined();
 	});
 
 	it("makes the customer once, keeps it for the search, and says who it is", async () => {

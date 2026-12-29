@@ -3409,7 +3409,10 @@ const whoComes = ref(null);
 const showWhoComes = ref(false);
 async function onWhoComes(customer) {
 	const appointment = whoComes.value;
-	await collectAppointment(customer ? { ...appointment, ...customer, noted: null } : appointment, true);
+	const { told, ...known } = customer || {};
+	const taken = await collectAppointment(customer ? { ...appointment, ...known, noted: null } : appointment, true);
+	// after what collecting says, which would take its place: this customer has no e-mail address. A refusal stays on the screen instead.
+	if (taken && told) showWarning(told, 8000);
 }
 
 /** Collect an appointment: it goes into the cart (at today's prices) and the cashier is taken to it. */
@@ -3422,7 +3425,7 @@ async function collectAppointment(appointment, asked = false) {
 	if (!asked && !held && appointment.noted && cartStore.isEmpty && !offlineStore.isOffline) {
 		whoComes.value = appointment;
 		showWhoComes.value = true;
-		return;
+		return false;
 	}
 	const taken = held
 		? await handleLoadDraft({
@@ -3431,13 +3434,15 @@ async function collectAppointment(appointment, asked = false) {
 				appointment: { ...held.appointment, starts_at: appointment.starts_at, ends_at: appointment.ends_at },
 		  })
 		: await appointmentGestures.takeAppointment(appointment);
-	if (!taken) return;
+	//// Neoffice — says whether it was collected (onWhoComes)
+	if (!taken) return false;
 	appointmentsStore.select(null);
 	showAppointments.value = false;
 	appointmentsStore.refresh();
 	handleTabSwitch("cart");
 	//// Neoffice — the ticket on hold has it already
 	if (!held) await payAsChosenOnline(cartStore.appointment?.pay_with);
+	return true;
 }
 
 //// Neoffice — what a ticket put on hold keeps of the appointment in the cart, null for any other sale; `choice_waits`: what she chose to pay with still waits for the network (28.12.2026)

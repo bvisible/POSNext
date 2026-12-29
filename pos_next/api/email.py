@@ -111,14 +111,16 @@ def get_invoice_email_context(invoice_name: str | None):
 		frappe.utils.fmt_money(inv.grand_total, currency=inv.currency),
 	)
 
+	missing = bool(_missing_address(inv.pos_profile, inv.customer))
 	return {
-		"recipient": customer_email,
+		# //// Neoffice — an address the site says is none (the one written for a customer without e-mail) is not proposed (29.12.2026)
+		"recipient": "" if missing else customer_email,
 		"subject": subject,
 		"message": message,
 		"print_format": print_format,
 		"customer_name": inv.customer_name or inv.customer,
 		# //// Neoffice — the address typed here is then written on the file: the window says so before it is sent (29.12.2026)
-		"keeps_address": bool(_missing_address(inv.pos_profile, inv.customer)),
+		"keeps_address": missing,
 	}
 
 

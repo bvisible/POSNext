@@ -37216,10 +37216,6 @@ msgid "This person"
 msgstr "Cette personne"
 
 #: POS/src/components/sale/AppointmentCustomerDialog.vue
-msgid "(optional)"
-msgstr "(facultatif)"
-
-#: POS/src/components/sale/AppointmentCustomerDialog.vue
 msgid "No customer found."
 msgstr "Aucun client trouvé."
 

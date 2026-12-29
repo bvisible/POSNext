@@ -2315,7 +2315,7 @@ def _somebody(value, fields) -> dict | None:
 	value = frappe.parse_json(value) if isinstance(value, str) and value.strip() else value
 	if not isinstance(value, dict):
 		return None
-	typed = {field: _text(value.get(field)) or "" for field in fields}
+	typed = {field: (_text(value.get(field)) or "").strip() for field in fields}
 	return typed if any(typed.values()) else None
 
 
@@ -2324,14 +2324,16 @@ def set_appointment_customer(
 	booking: str, pos_profile: str, customer: str | None = None, person=None, date: str | None = None
 ) -> dict:
 	"""Whose appointment this is, said when they come: `customer`, one the house has, or `person`, `{"first_name", "last_name", "mobile_no",
-	"email_id", "confirmed"}`, for whom one is made. Answers `{"customer", "customer_name", "mobile_no", "email_id"}`, or `{"duplicates":
-	[{"name", "customer_name", "mobile_no"}]}` while that number is somebody's already and the cashier has not said it is another person."""
+	"email_id", "confirmed", "no_email", "email_kept"}`, for whom one is made. Answers `{"customer", "customer_name", "mobile_no", "email_id",
+	"told"}`; or a question, and nothing is made: `{"duplicates": [{"name", "customer_name", "mobile_no"}]}` while that number is somebody's
+	already and the cashier has not said it is another person, `{"address": {...}}` while the site wants an e-mail address (`_question`)."""
 	booking = _gate(pos_profile, booking, date)
 	typed = _somebody(person, ("first_name", "last_name", "mobile_no", "email_id"))
 	if not customer and not typed:
 		frappe.throw(_("This customer is not known."))
 	if typed:
-		typed["confirmed"] = cint(frappe.parse_json(person).get("confirmed"))
+		said = frappe.parse_json(person)
+		typed.update({key: cint(said.get(key)) for key in ("confirmed", "no_email", "email_kept")})
 	answer = _first_answer(CUSTOMER_HOOK, booking, pos_profile, _text(customer), None if customer else typed)
 	if not isinstance(answer, dict):
 		frappe.throw(_("This till does not take appointments."))
@@ -2339,4 +2341,20 @@ def set_appointment_customer(
 	if answer.get("duplicates"):
 		rows = [row for row in answer["duplicates"][:MOST_GROUPS] if isinstance(row, dict)]
 		return {"duplicates": [{key: _text(row.get(key)) for key in fields} for row in rows]}
-	return {key: _text(answer.get(key)) for key in ("customer", "customer_name", "mobile_no", "email_id")}
+	if question := _question(answer.get("address")):
+		return {"address": question}
+	fields = ("customer", "customer_name", "mobile_no", "email_id", "told")
+	return {key: _text(answer.get(key)) for key in fields}
+
+
+def _question(said) -> dict | None:
+	"""What the site asks before it makes a customer whose e-mail address is missing or reaches nobody, in its own words: `title`, `lines`,
+	`[{"text", "strong"}]`, the `suggestion` of an address, and the label of each answer it takes, "" for one it does not: `back` (to the
+	field), `none` (they have no address), `use` (the suggestion), `keep` (what was typed). None when it asks nothing."""
+	if not isinstance(said, dict) or not said.get("title"):
+		return None
+	lines = [line for line in (said.get("lines") or [])[:MOST_GROUPS] if isinstance(line, dict)]
+	return {
+		**{key: _text(said.get(key)) or "" for key in ("title", "suggestion", "back", "none", "use", "keep")},
+		"lines": [{"text": _text(line.get("text")) or "", "strong": bool(line.get("strong"))} for line in lines],
+	}

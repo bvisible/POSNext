@@ -46,13 +46,11 @@
 							data-test="who-mobile"
 						/>
 					</div>
+					<!-- the star of the till's customer form: a customer without an address is made only once the cashier has said that they have none -->
 					<label class="flex flex-col gap-1.5" :class="LABEL"
-						><span
-							>{{ __("Email") }}
-							<span class="font-normal text-gray-500 dark:text-gray-400">{{
-								__("(optional)")
-							}}</span></span
-						><input
+						>{{ __("Email") + " *"
+						}}<input
+							ref="emailField"
 							v-model="person.email_id"
 							type="email"
 							autocomplete="off"
@@ -175,6 +173,14 @@
 						</button>
 					</div>
 				</div>
+				<AddressQuestion
+					v-if="question"
+					:question="question"
+					@back="backToTheAddress"
+					@none="answerTheAddress({ no_email: 1 })"
+					@use="answerTheAddress({ email_id: question.suggestion })"
+					@keep="answerTheAddress({ email_kept: 1 })"
+				/>
 			</div>
 		</template>
 	</Dialog>
@@ -183,11 +189,12 @@
 <script setup>
 /**
  * Give an appointment its customer before it is collected. `appointment` carries `noted`, `{ name, phone, email }`. emits `update:modelValue`, and `answered` with the customer,
- * `{ customer, customer_name, mobile_no, email_id }`, or null: collected as the walk-in customer's. Closed otherwise, nothing is collected.
+ * `{ customer, customer_name, mobile_no, email_id, told }` (`told`: what the cashier is warned of), or null: collected as the walk-in customer's. Closed otherwise, nothing is collected.
  */
 import { Dialog } from "frappe-ui";
 import { computed, nextTick, reactive, ref, watch } from "vue";
 import PhoneField from "@/components/common/PhoneField.vue";
+import AddressQuestion from "@/components/sale/AddressQuestion.vue";
 import { useAppointment } from "@/composables/useAppointment";
 import { useCustomerSearchStore } from "@/stores/customerSearch";
 import { usePOSShiftStore } from "@/stores/posShift";
@@ -216,12 +223,16 @@ const show = computed({
 });
 const person = reactive(customerOfThePerson(null));
 const phoneField = ref(null);
+const emailField = ref(null);
 const searchField = ref(null);
 const searching = ref(false);
 const query = ref("");
 const found = ref([]);
 const asked = ref(false);
 const known = ref([]);
+// what the site asks about the address before it makes the customer, and what was answered about the address typed
+const question = ref(null);
+let answered = {};
 const why = ref("");
 const working = ref(false);
 // the reservation asks a name and a way to reach them; it says so itself, and the button waits for it
@@ -242,10 +253,19 @@ watch(
 		found.value = [];
 		asked.value = false;
 		known.value = [];
+		question.value = null;
+		answered = {};
 		why.value = "";
 		working.value = false;
 	},
 	{ immediate: true }
+);
+// another address is another question
+watch(
+	() => person.email_id,
+	() => {
+		answered = {};
+	}
 );
 // another number is another question
 watch(
@@ -294,7 +314,7 @@ async function turn() {
 	searchField.value?.focus();
 }
 
-/** What the reservation answered: the customer, a number that is somebody's already, or why not. */
+/** What the reservation answered: the customer, a number that is somebody's already, an address that is missing, or why not. */
 async function give(asking) {
 	if (working.value) return;
 	working.value = true;
@@ -305,19 +325,38 @@ async function give(asking) {
 		known.value = answer.duplicates;
 		return;
 	}
+	if (answer?.address) {
+		question.value = answer.address;
+		return;
+	}
 	if (!answer?.customer) {
 		why.value = refusal.value || __("The till did not get an answer in time.");
 		return;
 	}
-	await customerSearchStore.addCustomerToCache({ ...answer, name: answer.customer });
+	const { told, ...customer } = answer;
+	await customerSearchStore.addCustomerToCache({ ...customer, name: customer.customer });
 	show.value = false;
 	emit("answered", answer);
 }
 
 const create = () => {
 	if (!ready.value || phoneField.value?.check() === false) return;
-	return give({ person: { ...person, confirmed: known.value.length ? 1 : 0 } });
+	return give({ person: { ...person, confirmed: known.value.length ? 1 : 0, ...answered } });
 };
+async function backToTheAddress() {
+	question.value = null;
+	await nextTick();
+	emailField.value?.focus();
+	emailField.value?.select();
+}
+async function answerTheAddress(answer) {
+	question.value = null;
+	if (answer.email_id) person.email_id = answer.email_id;
+	// the watch of the address has forgotten what was answered of the former one
+	await nextTick();
+	answered = { ...answered, ...answer };
+	return create();
+}
 const choose = (row) => give({ customer: row.name });
 function walkIn() {
 	show.value = false;
