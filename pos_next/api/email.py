@@ -170,7 +170,7 @@ def get_missing_address(invoice_name: str) -> dict | None:
 def note_customer_address(
 	email: str, invoice_name: str | None = None, pos_profile: str | None = None, customer: str | None = None
 ) -> dict:
-	"""Write the address the customer just gave on their file: the customer of a sale, or the one of a card at this till. `{"email"}`, empty when the file had one."""
+	"""Write the address the customer just gave on their file: the customer of a sale, or the one of a card at this till. `{"email"}`: the address the file has now, its own when it had one."""
 	from pos_next.api.cash_entry import require_document_till, require_till_access
 
 	if invoice_name:
