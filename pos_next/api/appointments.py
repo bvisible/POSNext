@@ -290,8 +290,8 @@ CHARGES = ("Paid", "Refused", "Waiting")
 
 
 def _kept_card(value) -> dict | None:
-	"""The card that vouches for an appointment, `{label, percent, accepted_on, absent, cancel}`; None when none does. Only its brand and its last
-	four digits ever reach the till."""
+	"""The card that vouches for an appointment, `{label, percent, accepted_on, absent, cancel, begun}`; None when none does. Only its brand and its
+	last four digits ever reach the till. `begun`: False before the hour, when nobody can be absent yet; a reservation that does not say leaves the choice."""
 	if not isinstance(value, dict) or not _text(value.get("label")):
 		return None
 	return {
@@ -300,6 +300,7 @@ def _kept_card(value) -> dict | None:
 		"accepted_on": _text(value.get("accepted_on"), 40),
 		"absent": max(_number(value.get("absent")), 0.0),
 		"cancel": max(_number(value.get("cancel")), 0.0),
+		"begun": value.get("begun") is not False,
 	}
 
 
