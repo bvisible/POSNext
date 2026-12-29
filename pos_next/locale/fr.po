@@ -37178,3 +37178,27 @@ msgstr "Le retour {0} a rendu {1} à la carte cadeau {2}, qui contient maintenan
 #: POS/src/components/sale/EmailInvoiceDialog.vue
 msgid "This address will be kept on the customer's file."
 msgstr "Cette adresse sera conservée dans la fiche du client."
+
+#: POS/src/composables/useRefundCard.js
+msgid "Back on the gift card"
+msgstr "Remis sur la carte cadeau"
+
+#: POS/src/composables/useRefundCard.js
+msgid "Nothing to give back in money"
+msgstr "Rien à rendre en argent"
+
+#: POS/src/composables/useRefundCard.js
+msgid "Put {0} back on the gift card"
+msgstr "Remettre {0} sur la carte cadeau"
+
+#: POS/src/composables/useRefundCard.js
+msgid "Take the articles back"
+msgstr "Reprendre les articles sans rien rendre"
+
+#: POS/src/components/sale/RefundCard.vue
+msgid "It will then hold {0}"
+msgstr "La carte aura alors un solde de {0}"
+
+#: POS/src/components/sale/RefundCard.vue
+msgid "What goes back on the gift card could not be read."
+msgstr "Le montant à remettre sur la carte cadeau n'a pas pu être lu."

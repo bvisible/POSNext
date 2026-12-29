@@ -315,6 +315,21 @@ const {
 	follow: followPoints,
 	forget: forgetPoints,
 } = usePointsGivenBack((params) => pointsResource.fetch(params));
+//// Neoffice — a gift card that paid the sale has its part back, and the cashier reads it before she accepts (neoffice-maintenance#4340, 29.12.2026). The card pays as a discount: a ticket it
+//// paid whole has a total of 0.00 and no payment, which upstream takes for a ticket on account. `paidWithCard`: { amount, given_back } of the sale; `paidNothing`: such a ticket, or a free one.
+const paidWithCard = ref(null);
+const paidNothing = ref(false);
+const cardResource = createResource({
+	url: "pos_next.api.return_card.get_what_goes_back_on_the_card",
+	auto: false,
+});
+const {
+	amount: cardAmount,
+	holds: cardHolds,
+	state: cardState,
+	follow: followCard,
+	forget: forgetCard,
+} = usePointsGivenBack((params) => cardResource.fetch(params));
 
 // UI state
 const errorDialog = reactive({
@@ -460,9 +475,13 @@ const fetchInvoiceResource = createResource({
 			const isFullyUnpaid =
 				Math.abs(origInvoice.outstanding_amount - origInvoice.grand_total) < 0.01;
 			//// Neoffice — a sale paid whole with points has no payment either, and owes nothing: it was taken for a sale on account (25.12.2026)
+			//// Neoffice — nor is one that costs nothing, whatever paid it (see `paidNothing`)
+			paidWithCard.value = origInvoice.paid_with_card || null;
+			paidNothing.value =
+				!paidWithPoints.value && Math.abs(origInvoice.grand_total || 0) < 0.01 && originalPaidAmount.value < 0.01 && originalOutstandingAmount.value < 0.01;
 			isOriginalCreditSale.value = paidWithPoints.value
 				? originalPaidAmount.value < 0.01 && originalOutstandingAmount.value >= 0.01
-				: hasNoPayments || (totalPaidFromPayments < 0.01 && isFullyUnpaid);
+				: !paidNothing.value && (hasNoPayments || (totalPaidFromPayments < 0.01 && isFullyUnpaid)); //// Neoffice — see `paidNothing`
 
 			// Detect partial payment: some amount paid but still has outstanding balance.
 			// Partial payments require proportional refund calculation.
@@ -537,9 +556,9 @@ const createReturnResource = createResource({
 			// A refund is sent as the positive amount handed back; the invoice controller stores it with the return's sign
 			// If addToCustomerCredit is true, send empty payments array so outstanding stays negative
 			// This negative outstanding becomes customer credit balance
-			//// Neoffice — nor any when everything goes back as points
+			//// Neoffice — nor any when everything goes back as points, or when no money was paid
 			payments:
-				addToCustomerCredit.value || allInPoints.value
+				addToCustomerCredit.value || allInPoints.value || paidNothing.value
 					? []
 					: refundPayments.value.map((payment) => ({
 							mode_of_payment: payment.mode_of_payment,
@@ -755,6 +774,7 @@ const creditsTheAccount = computed(
 	() => addToCustomerCredit.value && !isOriginalCreditSale.value && !allInPoints.value
 );
 const summaryRefundAmount = computed(() => {
+	if (paidNothing.value) return cardAmount.value; //// Neoffice — see `paidWithCard`
 	if (isOriginalCreditSale.value) return returnTotal.value; //// Neoffice — what comes off the account (28.12.2026)
 	if (creditsTheAccount.value) return creditedAmount.value;
 	return showPartialBreakdown.value ? maxRefundableAmount.value : moneyTotal.value; //// Neoffice — see moneyTotal
@@ -763,19 +783,19 @@ const summaryRefundAmount = computed(() => {
 //// Neoffice — see moneyTotal
 const allInPoints = computed(() => pointsAmount.value > 0 && moneyTotal.value < 0.01);
 const moneyIsChosen = computed(
-	() => !isOriginalCreditSale.value && !addToCustomerCredit.value && !allInPoints.value
+	() => !isOriginalCreditSale.value && !addToCustomerCredit.value && !allInPoints.value && !paidNothing.value
 );
 //// Neoffice — while the server has not said the points, no amount of money is shown: the whole price would be handed over (25.12.2026)
-const moneyIsUnknown = computed(() => Boolean(pointsState.value));
-const pointsAreSaid = computed(() => pointsAmount.value > 0 || moneyIsUnknown.value);
+const moneyIsUnknown = computed(() => Boolean(pointsState.value || cardState.value)); //// Neoffice — nor while it has not said what the card has back
+const pointsAreSaid = computed(() => pointsAmount.value > 0 || Boolean(pointsState.value));
 
 const canCreateReturn = computed(() => {
 	const hasSelectedItems = selectedItems.value.length > 0;
 	if (!hasSelectedItems || !hasOpenShift.value) return false;
 	//// Neoffice — the money to give back is not known yet (25.12.2026)
-	if (pointsState.value) return false;
+	if (moneyIsUnknown.value) return false;
 	// Credit sale returns and "add to customer credit" returns don't need payment validation
-	if (isOriginalCreditSale.value || addToCustomerCredit.value) return true;
+	if (isOriginalCreditSale.value || addToCustomerCredit.value || paidNothing.value) return true; //// Neoffice — see `paidNothing`
 
 	const payments = refundPayments.value;
 	if (isPartiallyPaid.value) {
@@ -800,7 +820,7 @@ const canCreateReturn = computed(() => {
 
 //// Neoffice — the part of the points follows what is chosen (25.12.2026)
 const chosenLines = computed(() =>
-	paidWithPoints.value
+	paidWithPoints.value || paidWithCard.value
 		? selectedItems.value.map((item) => ({
 				sales_invoice_item: item.name,
 				qty: item.return_qty,
@@ -808,8 +828,14 @@ const chosenLines = computed(() =>
 		: []
 );
 const askForThePoints = (again = false) =>
-	followPoints(originalInvoice.value?.name, chosenLines.value, again);
-watch(chosenLines, () => askForThePoints());
+	followPoints(originalInvoice.value?.name, paidWithPoints.value ? chosenLines.value : [], again);
+//// Neoffice — and the part of the card
+const askForTheCard = (again = false) =>
+	followCard(originalInvoice.value?.name, paidWithCard.value ? chosenLines.value : [], again);
+watch(chosenLines, () => {
+	askForThePoints();
+	askForTheCard();
+});
 
 // Auto-populate payment amounts when return total changes: a single row takes it
 // all, rows from the original invoice share it as the customer paid
@@ -982,7 +1008,7 @@ function removePaymentRow(paymentIndex) {
  * value, so this remap also ensures the dropdown works correctly.
  */
 function initializePaymentsFromInvoice() {
-	if (isOriginalCreditSale.value) {
+	if (isOriginalCreditSale.value || paidNothing.value) { //// Neoffice — see `paidNothing`
 		refundPayments.value = [];
 		return;
 	}
@@ -1298,6 +1324,10 @@ function resetForm() {
 	//// Neoffice — see `paidWithPoints`
 	paidWithPoints.value = 0;
 	forgetPoints();
+	//// Neoffice — see `paidWithCard`
+	paidWithCard.value = null;
+	paidNothing.value = false;
+	forgetCard();
 
 	// Reset customer credit option
 	addToCustomerCredit.value = false;
@@ -1317,6 +1347,7 @@ const { refund, caption, eyebrow, everythingComesBack, whyNot, createLabel, reme
 		originalInvoice, returnItems, selectedItems, returnTotal, returnDiscount, moneyTotal, maxRefundableAmount, creditAdjustmentAmount, summaryRefundAmount, totalPaymentAmount,
 		isPartiallyPaid, isOriginalCreditSale, creditsTheAccount, allInPoints, moneyIsChosen, moneyIsUnknown, canCreateReturn, hasOpenShift, isSubmitting,
 		refundPayments, paymentMethods, saleCurrency, refundInCurrency, addToCustomerCredit, refundSaid, pointsAreSaid, pointsSaid, pointsAmount, pointsState,
+		paidWithCard, paidNothing, cardAmount, cardHolds, cardState, askForTheCard, //// Neoffice — see `paidWithCard`
 		amountOf, stepOf, setAmount, takeRows, initializePaymentsFromInvoice, shareOut, askForThePoints, chooseMode, addPaymentRow, removePaymentRow,
 		shownAmount, typeAmount, startTyping, stopTyping: () => (typedAmount.value = null), takeTheOtherMoney,
 	},

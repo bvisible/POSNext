@@ -35595,3 +35595,27 @@ msgstr ""
 #: POS/src/components/sale/EmailInvoiceDialog.vue
 msgid "This address will be kept on the customer's file."
 msgstr ""
+
+#: POS/src/composables/useRefundCard.js
+msgid "Back on the gift card"
+msgstr ""
+
+#: POS/src/composables/useRefundCard.js
+msgid "Nothing to give back in money"
+msgstr ""
+
+#: POS/src/composables/useRefundCard.js
+msgid "Put {0} back on the gift card"
+msgstr ""
+
+#: POS/src/composables/useRefundCard.js
+msgid "Take the articles back"
+msgstr ""
+
+#: POS/src/components/sale/RefundCard.vue
+msgid "It will then hold {0}"
+msgstr ""
+
+#: POS/src/components/sale/RefundCard.vue
+msgid "What goes back on the gift card could not be read."
+msgstr ""

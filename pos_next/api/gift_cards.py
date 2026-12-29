@@ -826,13 +826,13 @@ def _what_the_card_gave(invoice):
 # //// had paid whole has a total of nothing, and one article taken back gave the card everything. A return that was cancelled left its money on the card: the credit note names no card. The
 # //// card paid in the form of a discount, which a return takes back with its lines (pos_next/return_discount.py): the card has the same part of what it gave. What it had is written on the
 # //// credit note, below zero, in the field that says on a sale what the card paid.
-def _card_that_paid(sale):
-	"""The gift card a sale was paid with, under its row's lock; None when no card paid it."""
+def _card_that_paid(sale, for_update=True):
+	"""The gift card a sale was paid with, under its row's lock unless it is only read; None when no card paid it."""
 	code = (getattr(sale, "posa_coupon_code", None) or getattr(sale, "coupon_code", None) or "").strip()
 	card = _get_gift_card_coupon(
 		code,
 		["name", "coupon_type", "pos_next_gift_card", "gift_card_amount", "original_gift_card_amount", "pricing_rule"],
-		for_update=True,
+		for_update=for_update,
 	)
 	return card if card and is_gift_card(card) else None
 
@@ -846,6 +846,13 @@ def _to_give_back(credit_note, sale):
 	so_far = back + sum(abs(flt(other.discount_amount)) for other in others)
 	share = flt(_what_the_card_gave(sale) * min(so_far / taken_off, 1.0), 2)
 	return max(flt(share - sum(_given_by(other, sale) for other in others), 2), 0.0)
+
+
+def _what_the_card_then_holds(card, credit_note, sale):
+	"""The balance of the card once a credit note is booked: never more than it was sold for. The till says it beforehand (pos_next/api/return_card.py)."""
+	held, most = flt(card.gift_card_amount), flt(card.original_gift_card_amount)
+	balance = held + _to_give_back(credit_note, sale)
+	return min(balance, max(most, held)) if most else balance
 
 
 def _given_by(credit_note, sale):
@@ -868,7 +875,7 @@ def _given_back(credit_note, sale):
 
 
 def _other_returns(credit_note):
-	"""The other credit notes of the sale, those booked at another till while this one waited for the card included."""
+	"""The other credit notes of the sale, those booked at another till while this one waited for the card included. One that has no name yet waits for nothing: the till only asks."""
 	from pos_next.api.invoices import _read_committed
 
 	note = frappe.qb.DocType(credit_note.doctype)
@@ -880,10 +887,10 @@ def _other_returns(credit_note):
 			(note.return_against == credit_note.return_against)
 			& (note.is_return == 1)
 			& (note.docstatus == 1)
-			& (note.name != credit_note.name)
+			& (note.name != (credit_note.name or ""))
 		)
 	)
-	rows = {row.name: row for row in (_read_committed(query) if frappe.db.db_type == "mariadb" else [])}
+	rows = {row.name: row for row in (_read_committed(query) if credit_note.name and frappe.db.db_type == "mariadb" else [])}
 	return list({**rows, **{row.name: row for row in query.run(as_dict=True)}}.values())
 
 
@@ -908,10 +915,7 @@ def _process_gift_card_return(return_invoice):
 		card = _card_that_paid(sale)
 		if not card:
 			return
-		held, most = flt(card.gift_card_amount), flt(card.original_gift_card_amount)
-		balance = held + _to_give_back(return_invoice, sale)
-		if most:  # never more than it was sold for
-			balance = min(balance, max(most, held))
+		held, balance = flt(card.gift_card_amount), _what_the_card_then_holds(card, return_invoice, sale)
 		if balance <= held:
 			return
 		_the_card_now_holds(card, balance)
