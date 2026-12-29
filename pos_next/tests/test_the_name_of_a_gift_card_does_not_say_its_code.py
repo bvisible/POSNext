@@ -19,10 +19,13 @@ from pos_next.patches.gift_cards import the_name_of_a_gift_card_no_longer_says_i
 class TestTheNameOfAGiftCardDoesNotSayItsCode(unittest.TestCase):
 	def setUp(self):
 		self.company = frappe.get_all("Company", limit=1)[0].name
-		self.customer = frappe.get_all("Customer", limit=1)[0].name
 		self.key = frappe.generate_hash(length=8).upper()
 		self.created = []
 		self.addCleanup(self.clean)
+		# Of this test alone: a new site, as the CI's, has no customer until another suite makes one
+		customer = {"doctype": "Customer", "customer_name": f"ZZ Name {self.key}", "customer_type": "Individual"}
+		self.customer = frappe.get_doc(customer).insert(ignore_permissions=True).name
+		self.created.append(("Customer", self.customer))
 
 	def clean(self):
 		mine = ["like", f"ZZ-NAME-{self.key}-%"]
