@@ -1153,6 +1153,9 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		setRestaurantTable(table);
 		for (const [name, held] of Object.entries(ofTheOrder)) if (order.cart[name] !== undefined) held.value = order.cart[name];
 		invoiceItems.value = order.cart.lines.map((line) => ({ ...line }));
+		//// Neoffice — the sale names its coupon by its code, which clearCart took off with the rest (29.12.2026)
+		couponCode.value = appliedCoupon.value?.code || null;
+		nameTheCouponOfItsLines();
 		rebuildIncrementalCache();
 		syncOfferSnapshot();
 		// Validated already: what he adds, changes or takes off from here on is said against that, as it is of an order the kitchen has
@@ -1795,6 +1798,23 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			changed = true;
 		}
 		if (changed) rebuildIncrementalCache();
+	}
+
+	//// Neoffice — added function (no upstream equivalent). What a sale kept on this device says of its coupon (29.12.2026). `applied_coupon` stays here, for a correction: an amount the cashier
+	//// typed over the one of the coupon is kept as hers. The site is told no code when the coupon took nothing off, an offer on the whole sale in its place or the amount typed down to 0:
+	//// it would count a use, and take from a gift card what the customer never had.
+	function couponOfTheSale() {
+		const coupon = appliedCoupon.value ? JSON.parse(JSON.stringify(appliedCoupon.value)) : null;
+		const taken = additionalDiscount.value || 0;
+		let code = couponCode.value || null;
+		if (isWholeCartCoupon(coupon)) {
+			if (!taken || (ruleHeaderDiscount.value > 0 && !bypassRuleDiscount.value)) code = null;
+			if (Math.abs(taken - (coupon.amount || 0)) >= 0.01) {
+				Object.assign(coupon, { amount: taken, percentage: 0, type: "Amount" });
+				if (coupon.isGiftCard) coupon.remainingBalance = roundCurrency((coupon.availableBalance || 0) - taken);
+			}
+		}
+		return { coupon_code: code, posa_coupon_code: code?.toUpperCase() ?? null, applied_coupon: coupon };
 	}
 
 	/**
@@ -4893,6 +4913,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		pendingItemQty,
 		appliedOffers,
 		appliedCoupon,
+		couponCode, //// Neoffice — its code: a sale kept without the network names it, and left without (29.12.2026)
 		selectionMode,
 		currentDraftId,
 		//// Neoffice — scanning in the shop: the phone's draft the sale submits (useInvoice)
@@ -4950,6 +4971,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		resumableGrandTotal,
 		buildCouponItemsPayload,
 		restoreLineCoupon,
+		couponOfTheSale, //// Neoffice — 29.12.2026
 		couponToPutBack, //// Neoffice — see stores/posSelection.js
 		applyOffer,
 		removeOffer,

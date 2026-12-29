@@ -116,7 +116,7 @@ function receiptDocFromQueuedInvoice(offlineId, raw) {
 		sales_team: raw.sales_team,
 		//// Neoffice — its total in the other currencies the till took at that moment (asked on 2026-12-25)
 		in_currencies: raw.in_currencies || [],
-		coupon_code: raw.coupon_code,
+		coupon_code: raw.applied_coupon?.isGiftCard ? null : raw.coupon_code, //// Neoffice — the code of a gift card is money: never on a paper (29.12.2026)
 		items: items.map((item) => ({
 			...item,
 			quantity: item.quantity ?? item.qty,

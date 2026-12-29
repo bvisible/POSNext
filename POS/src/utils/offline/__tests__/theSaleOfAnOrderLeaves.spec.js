@@ -302,3 +302,38 @@ it("says which invoice each sale has become, for the window still open on it", a
 	await syncOfflineInvoices()
 	expect(booked).toEqual([{ sale: "pos_offline_3", invoice: "SINV-3" }])
 })
+
+describe("a sale made with a coupon while the till was cut off (29.12.2026)", () => {
+	const WHY = "The coupon Welcome had already served elsewhere, on invoice SINV-0."
+	const SOLD = { customer: "Lea", coupon_code: "ONCE", applied_coupon: { code: "ONCE", coupon: { used: 0 } }, items: [line] }
+
+	it("leaves with its code; what the device keeps of the coupon for a correction stays here", async () => {
+		queue.push(kept(1, SOLD))
+
+		await syncOfflineInvoices()
+
+		expect(server.posted).toMatchObject([{ coupon_code: "ONCE" }])
+		expect(server.posted[0]).not.toHaveProperty("applied_coupon")
+		expect(told).toEqual([])
+	})
+
+	it("is told when the coupon had served elsewhere meanwhile: the sale is booked", async () => {
+		server.answer = () => ({ name: "SINV-1", about_its_coupon: WHY })
+		queue.push(kept(1, SOLD))
+
+		expect(await syncOfflineInvoices()).toMatchObject({ success: 1, failed: 0 })
+
+		expect(told).toEqual([{ sale: "pos_offline_1", customer: "Lea", about_its_coupon: WHY }])
+		expect(queue[0].synced).toBe(true)
+	})
+
+	it("and when the site had booked it already, without this till hearing of it", async () => {
+		server.booked = { synced: true, sales_invoice: "SINV-1", invoice: { name: "SINV-1", about_its_coupon: WHY } }
+		queue.push(kept(1, SOLD))
+
+		await syncOfflineInvoices()
+
+		expect(server.posted).toEqual([])
+		expect(told).toEqual([{ sale: "pos_offline_1", customer: "Lea", about_its_coupon: WHY }])
+	})
+})

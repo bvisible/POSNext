@@ -35562,3 +35562,27 @@ msgstr ""
 #: pos_next/coupon_lines.py
 msgid "This sale does not have what this coupon asks for."
 msgstr ""
+
+#: pos_next/coupon_uses.py
+msgid "The coupon of this sale no longer exists. The sale keeps the price the customer paid."
+msgstr ""
+
+#: pos_next/coupon_uses.py
+msgid "The coupon {0} had already served elsewhere, on invoice {1}. This sale keeps the price the customer paid."
+msgstr ""
+
+#: pos_next/coupon_uses.py
+msgid "The coupon {0} had already served elsewhere. This sale keeps the price the customer paid."
+msgstr ""
+
+#: pos_next/coupon_uses.py
+msgid "The coupon {0} is kept for another customer. This sale keeps the price the customer paid."
+msgstr ""
+
+#: pos_next/coupon_uses.py
+msgid "The gift card of this sale held {0} instead of {1}: {2} could not be taken from it."
+msgstr ""
+
+#: POS/src/components/sale/CouponDialog.vue
+msgid "This code is on a sale kept on this device, which the site does not have yet."
+msgstr ""

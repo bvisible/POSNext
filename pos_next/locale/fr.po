@@ -37145,3 +37145,27 @@ msgstr "Ce coupon demande au moins {0} articles concernés dans la vente."
 #: pos_next/coupon_lines.py
 msgid "This sale does not have what this coupon asks for."
 msgstr "Cette vente ne remplit pas les conditions de ce coupon."
+
+#: pos_next/coupon_uses.py
+msgid "The coupon of this sale no longer exists. The sale keeps the price the customer paid."
+msgstr "Le coupon de cette vente n'existe plus. La vente garde le prix payé par le client."
+
+#: pos_next/coupon_uses.py
+msgid "The coupon {0} had already served elsewhere, on invoice {1}. This sale keeps the price the customer paid."
+msgstr "Le coupon {0} a déjà servi ailleurs, sur la facture {1}. La vente garde le prix payé par le client."
+
+#: pos_next/coupon_uses.py
+msgid "The coupon {0} had already served elsewhere. This sale keeps the price the customer paid."
+msgstr "Le coupon {0} a déjà servi ailleurs. La vente garde le prix payé par le client."
+
+#: pos_next/coupon_uses.py
+msgid "The coupon {0} is kept for another customer. This sale keeps the price the customer paid."
+msgstr "Le coupon {0} est réservé à un autre client. La vente garde le prix payé par le client."
+
+#: pos_next/coupon_uses.py
+msgid "The gift card of this sale held {0} instead of {1}: {2} could not be taken from it."
+msgstr "La carte cadeau de cette vente contenait {0} au lieu de {1} : {2} n'a pas pu être prélevé."
+
+#: POS/src/components/sale/CouponDialog.vue
+msgid "This code is on a sale kept on this device, which the site does not have yet."
+msgstr "Ce code figure sur une vente conservée sur cet appareil, que le site n'a pas encore reçue."

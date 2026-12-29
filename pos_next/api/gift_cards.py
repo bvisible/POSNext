@@ -24,6 +24,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt, fmt_money, nowdate, add_months, getdate
 
+from pos_next import coupon_uses  # //// Neoffice — see the file (29.12.2026)
 from pos_next.db_errors import reraise_if_lock_error
 
 import random
@@ -718,10 +719,12 @@ def process_gift_card_on_submit(doc, method=None):
 	# //// and another till may have spent it since: the invoice kept its whole discount and the card went to
 	# //// zero (maintenance#2296). The sale is refused and the cashier takes the card off. A sale made
 	# //// offline has already happened, its money taken: it goes through, and the card ends empty.
-	if flt(getattr(invoice, "posa_gift_card_amount_used", 0)) > gift_card_balance + 0.01 and not getattr(
-		getattr(invoice, "flags", None), "pos_offline_sync", False
-	):
-		frappe.throw(_("This gift card no longer holds {0}.").format(used_amount))
+	# //// What the card lacked is said (pos_next/coupon_uses.py, 29.12.2026).
+	if flt(getattr(invoice, "posa_gift_card_amount_used", 0)) > gift_card_balance + 0.01:
+		if not getattr(getattr(invoice, "flags", None), "pos_offline_sync", False):
+			frappe.throw(_("This gift card no longer holds {0}.").format(used_amount))
+		coupon_uses.say_what_the_card_lacked(invoice, gift_card_balance, used_amount)
+		invoice.db_set("posa_gift_card_amount_used", max(gift_card_balance, 0), update_modified=False)
 
 	if gift_card_balance <= 0:
 		return
@@ -806,6 +809,13 @@ def _update_gift_card_balance(coupon_name, new_balance, pricing_rule=None):
 # Gift Card Return/Cancel Handling
 # ==========================================
 
+# //// Neoffice — added (29.12.2026). An invoice that says nothing of its card is an old one, whose discount was the card's. A sale made without the network whose card
+# //// held less than it took says so (pos_next/coupon_uses.py), and holds what the card gave: given back its whole discount, the card would have made money.
+def _what_the_card_gave(invoice):
+	gave = flt(getattr(invoice, "posa_gift_card_amount_used", 0))
+	return gave if gave or coupon_uses.said_of(invoice.name) else flt(invoice.discount_amount)
+
+
 def _process_gift_card_return(return_invoice):
 	"""
 	Process gift card balance restoration when a return (Credit Note) is submitted.
@@ -848,9 +858,7 @@ def _process_gift_card_return(return_invoice):
 		# Calculate the refund amount from the return invoice
 		# Use absolute value since return invoices have negative amounts
 		# Get the gift card amount used from the original invoice
-		refund_amount = flt(getattr(original_invoice, 'posa_gift_card_amount_used', 0))
-		if not refund_amount:
-			refund_amount = flt(original_invoice.discount_amount)
+		refund_amount = _what_the_card_gave(original_invoice)  # //// Neoffice — see the function
 
 		# For partial returns, calculate proportionally
 		# Compare return net total vs original net total (both are after discount)
@@ -987,9 +995,7 @@ def process_gift_card_on_cancel(doc, method=None):
 	try:
 		# Calculate restored balance
 		# Use posa_gift_card_amount_used if available (persisted field that ERPNext doesn't clear)
-		refund_amount = flt(getattr(invoice, 'posa_gift_card_amount_used', 0))
-		if not refund_amount:
-			refund_amount = flt(invoice.discount_amount)
+		refund_amount = _what_the_card_gave(invoice)  # //// Neoffice — see the function
 
 		current_balance = flt(coupon.gift_card_amount)
 		original_amount = flt(coupon.original_gift_card_amount)

@@ -21,7 +21,7 @@ from frappe import _
 from frappe.utils import cint, cstr, flt, get_datetime, nowdate, nowtime
 
 # //// Neoffice — the till's door to the shop's discounts (see the file)
-from pos_next import collected_elsewhere, her_discount_or_the_houses, line_discount_limit, shop_discounts, total_in_currency
+from pos_next import collected_elsewhere, coupon_uses, her_discount_or_the_houses, line_discount_limit, shop_discounts, total_in_currency
 
 # //// Neoffice — the price announced at booking is the most a line costs (see the file)
 from pos_next.announced_price import at_most
@@ -2367,7 +2367,10 @@ def _save_draft(data: dict, with_its_booking=False):
 		# //// counter ERPNext maintains from the invoice's native coupon_code link, and gift-card balances are moved by the gift_cards hooks
 		# //// (5091779d, 2026-01-13 "refactor: complete Phase 8 cleanup - remove POS Coupon dependency").
 		coupon_code = data.get("coupon_code")
-		if coupon_code:
+		# //// Neoffice — a sale made without the network has happened: its coupon is named on it, never weighed again (pos_next/coupon_uses.py, 29.12.2026)
+		if coupon_code and data.get("offline_id"):
+			coupon_uses.name_it_on(invoice_doc, coupon_code)
+		elif coupon_code:
 			# Validate coupon exists using ERPNext Coupon Code
 			# //// Neoffice — the ERP's coupon only: a code of the shop is priced by the shop's functions (shop_codes of the payload), never put in `coupon_code`
 			from pos_next.api.offers import _validate_erp_coupon as validate_coupon
@@ -3027,6 +3030,7 @@ def _resolve_existing_sync(existing_sync, offline_id, retry_offline_id=None):
 					"offline_id": offline_id,
 					**said_of(invoice.name),  # //// Neoffice — what the card or TWINT provider gave back of a return
 					**collected_elsewhere.second_sale(invoice.name),  # //// Neoffice — an appointment paid twice (29.12.2026)
+					**coupon_uses.said_of(invoice.name),  # //// Neoffice — what became of its coupon meanwhile (29.12.2026)
 				},
 			}
 
@@ -3392,7 +3396,12 @@ def _the_sale_as_submitted(invoice_doc, offline_id=None, client_request_id=None)
 	elif client_request_id:
 		answer["client_request_id"] = client_request_id
 	# //// Neoffice — a press sent again is told what became of the money, as the first one was
-	return {**answer, **said_of(invoice_doc.name), **collected_elsewhere.second_sale(invoice_doc.name)}
+	return {
+		**answer,
+		**said_of(invoice_doc.name),
+		**collected_elsewhere.second_sale(invoice_doc.name),
+		**coupon_uses.said_of(invoice_doc.name),
+	}
 
 
 # //// Neoffice — ours (#2296): an online payment and a draft have a key of their own; upstream keeps both as reserved rows of the sync table
@@ -3525,6 +3534,7 @@ def check_offline_invoice_synced(offline_id):
 				"change_amount": invoice_row.change_amount,
 				"client_request_id": offline_id,
 				**collected_elsewhere.second_sale(result["sales_invoice"]),  # //// Neoffice — paid twice, told again to a till that never had the answer
+				**coupon_uses.said_of(result["sales_invoice"]),  # //// Neoffice — idem, of its coupon
 			}
 			return result
 
@@ -4165,6 +4175,10 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 		# //// Neoffice — an appointment a colleague had collected while this till had no network: paid twice (pos_next/collected_elsewhere.py, 29.12.2026)
 		if appointment and offline_id:
 			result.update(collected_elsewhere.second_sale(invoice_doc.name))
+		# //// Neoffice — the coupon of a sale made without the network had a life of its own meanwhile (pos_next/coupon_uses.py, 29.12.2026)
+		if offline_id and invoice.get("coupon_code"):
+			coupon_uses.say_it_is_gone(invoice_doc, invoice["coupon_code"])
+			result.update(coupon_uses.said_of(invoice_doc.name))
 
 		# Include offline_id in response for client-side tracking
 		if offline_id:

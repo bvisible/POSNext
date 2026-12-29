@@ -107,6 +107,19 @@ describe("an order given back", () => {
 		expect(cart.keptOrder).toBeNull()
 	})
 
+	it("has the coupon it was validated with, and the sale names it (29.12.2026)", async () => {
+		cart.setRestaurantTable(TABLE)
+		cart.addItem({ ...SOUP }, 1)
+		cart.applyDiscountToCart({ name: "Ten", code: "TEN", amount: 1.2, percentage: 0, base_amount: 12, coupon: { coupon_code: "TEN" } })
+		const order = { key: "t4:1", at: 5, payload: {}, cart: cart.copyOfTheOrder() }
+		await cart.clearCart()
+		expect(cart.couponCode).toBeNull()
+
+		await cart.giveTheOrderBack(structuredClone(order), TABLE)
+
+		expect(cart).toMatchObject({ couponCode: "TEN", additionalDiscount: 1.2 })
+	})
+
 	it("a takeaway comes back as a takeaway", async () => {
 		cart.$patch({ isTakeaway: true, takeawayNumber: "T-12" })
 		cart.addItem({ ...COLA, kds_status: "Pending" }, 1)

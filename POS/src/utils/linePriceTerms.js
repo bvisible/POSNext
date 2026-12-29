@@ -99,6 +99,19 @@ export function storedRowTerms(row) {
 }
 
 /**
+ * A row of a stored (queued) invoice as it was before a coupon came off it: the coupon is put back on the cart, and takes its share again (29.12.2026).
+ *
+ * @param {Object} row - A row of a stored invoice
+ * @returns {Object} The row at its list price, or at the price typed by hand; the very same row when no coupon was on it
+ */
+export function storedRowWithoutItsCoupon(row) {
+	if (row?.discount_source !== "coupon") return row
+	const left = 1 - (Number(row.discount_percentage) || 0) / 100
+	const typed = row.is_rate_manually_edited === 1 && left > 0 ? Math.round((Number(row.rate) / left) * 100) / 100 : 0
+	return { ...row, rate: typed || Number(row.price_list_rate) || Number(row.rate) || 0, discount_percentage: 0, discount_amount: 0, discount_source: "" }
+}
+
+/**
  * What the cart takes of the price of a line it held aside itself (a ticket on hold, the rest of a ticket paid in part, the lines not sent when a table is read again): the price and the
  * discount the cashier gave it. Taken back without them, a line held at 54.05 was billed 108.10 (27.12.2026). What an offer gave is left out: the cart works the offers out again.
  *

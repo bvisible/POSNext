@@ -343,7 +343,7 @@ class TestCouponInvoiceIntegration(unittest.TestCase):
 
 	# //// Neoffice — added, see above: what is given back for a sale does not carry its coupon.
 	def test_the_return_of_a_sale_does_not_take_its_coupon(self):
-		"""The return of a sale has no coupon, and uses none."""
+		"""The return of a sale has no coupon and uses none: whole, it gives back the one of the sale (pos_next/coupon_uses.py, 29.12.2026)."""
 		from erpnext.accounts.doctype.sales_invoice.sales_invoice import make_sales_return
 
 		invoice = self._create_invoice_with_coupon(self.test_coupon_name, submit=True)
@@ -354,7 +354,7 @@ class TestCouponInvoiceIntegration(unittest.TestCase):
 			back.insert()
 			self.created_invoices.insert(0, back.name)
 			back.submit()
-		self.assertEqual(frappe.db.get_value("Coupon Code", self.test_coupon_name, "used"), used)
+		self.assertEqual(frappe.db.get_value("Coupon Code", self.test_coupon_name, "used"), used - 1)
 
 	def test_no_increment_without_coupon(self):
 		"""Test that usage doesn't change for invoices without coupon"""

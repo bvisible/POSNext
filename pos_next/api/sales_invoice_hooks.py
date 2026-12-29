@@ -10,6 +10,8 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 
+from pos_next import coupon_uses  # //// Neoffice — see the file (29.12.2026)
+
 # //// Neoffice — upstream #449: a deadlock or a wait timeout is never swallowed (manifest, "Taken from upstream develop, 2026-12-11")
 from pos_next.db_errors import reraise_if_lock_error
 
@@ -371,6 +373,9 @@ def validate_coupon_on_invoice(doc, method=None):
 	# //// Neoffice — see uses_the_coupon_up: the return of a sale whose coupon is spent is not refused for it
 	if not doc.coupon_code or not uses_the_coupon_up(doc):
 		return
+	# //// Neoffice — a sale made without the network has happened, whatever became of its coupon since (pos_next/coupon_uses.py, 29.12.2026)
+	if doc.flags.pos_offline_sync:
+		return
 
 	try:
 		from erpnext.accounts.doctype.pricing_rule.utils import validate_coupon_code
@@ -392,6 +397,9 @@ def update_coupon_usage_on_submit(doc, method=None):
 		doc: Sales Invoice document
 		method: Hook method name (unused)
 	"""
+	# //// Neoffice — the return of a whole sale gives its coupon back (pos_next/coupon_uses.py, 29.12.2026)
+	if doc.get("is_return"):
+		return coupon_uses.settle_a_return(doc)
 	# //// Neoffice — see uses_the_coupon_up
 	if not doc.coupon_code or not uses_the_coupon_up(doc):
 		return
@@ -399,23 +407,26 @@ def update_coupon_usage_on_submit(doc, method=None):
 	# //// Neoffice — the cap holds under the row's lock (maintenance#2296). Two tills passed ERPNext's check
 	# //// at the same moment, and the second one's refusal was swallowed below: a single-use coupon served
 	# //// twice. A coupon with no maximum (0) was refused there on every use, which is what the swallow hid:
-	# //// it is counted here instead. A sale made offline has already happened, so it is never refused. Gift
+	# //// it is counted here instead. A sale made offline has already happened, so it is never refused: it is
+	# //// counted beyond the maximum, and says so (pos_next/coupon_uses.py, 29.12.2026). Gift
 	# //// cards follow their balance (gift_cards.process_gift_card_on_submit), not this count.
 	from pos_next.api.gift_cards import is_gift_card
 
 	coupon = frappe.db.get_value(
 		"Coupon Code",
 		doc.coupon_code,
-		["coupon_type", "pos_next_gift_card", "maximum_use", "used"],
+		["name", "coupon_type", "pos_next_gift_card", "maximum_use", "used", "customer"],  # //// Neoffice — what is said of an offline sale
 		as_dict=True,
 		for_update=True,
 	)
 	if coupon and not is_gift_card(coupon):
-		spent = cint(coupon.maximum_use) and cint(coupon.used) >= cint(coupon.maximum_use)
-		if spent and not doc.flags.pos_offline_sync:
+		# //// Neoffice — booked at the price the customer paid, counted beyond the maximum, and told (29.12.2026)
+		if doc.flags.pos_offline_sync:
+			coupon_uses.say_what_is_wrong(doc, coupon)
+		elif cint(coupon.maximum_use) and cint(coupon.used) >= cint(coupon.maximum_use):
 			frappe.throw(_("Sorry, this coupon code is no longer valid"))
-		if not spent:
-			frappe.db.set_value("Coupon Code", doc.coupon_code, "used", cint(coupon.used) + 1)
+		# //// Neoffice — an offline sale too: what serves beyond the maximum is counted (29.12.2026)
+		frappe.db.set_value("Coupon Code", doc.coupon_code, "used", cint(coupon.used) + 1)
 		return
 
 	# //// Neoffice — a gift card with no maximum has no use to count: ERPNext refused it ("allowed quantity is
@@ -446,6 +457,9 @@ def update_coupon_usage_on_cancel(doc, method=None):
 		doc: Sales Invoice document
 		method: Hook method name (unused)
 	"""
+	# //// Neoffice — see update_coupon_usage_on_submit
+	if doc.get("is_return"):
+		return coupon_uses.settle_a_return(doc, cancelled=True)
 	# //// Neoffice — see uses_the_coupon_up
 	if not doc.coupon_code or not uses_the_coupon_up(doc):
 		return

@@ -1263,8 +1263,13 @@ class TestAGiftCardSpends(TillCase):
 
 	def test_a_sale_made_offline_goes_through_and_empties_the_card(self):
 		card = self.a_card()
-		gift_cards.process_gift_card_on_submit(self.a_sale(card, 180, offline=True))
-		self.assertEqual(self.balance_of(card), 0)
+		sale = self.a_sale(card, 180, offline=True)
+		sale.db_set = lambda field, value, **_: sale.update({field: value})
+		# //// Neoffice — it says what the card lacked, and keeps what it gave (pos_next/coupon_uses.py, 29.12.2026)
+		with patch("pos_next.coupon_uses._say") as said:
+			gift_cards.process_gift_card_on_submit(sale)
+		self.assertEqual((self.balance_of(card), sale.posa_gift_card_amount_used), (0, 100))
+		self.assertIn("80.00", said.call_args.args[1])
 
 
 class TestACouponsCap(TillCase):
@@ -1330,8 +1335,11 @@ class TestACouponsCap(TillCase):
 
 	def test_a_sale_made_offline_is_never_refused(self):
 		coupon = self.a_coupon(1, used=1)
-		sales_invoice_hooks.update_coupon_usage_on_submit(self.a_sale(coupon, offline=True))
-		self.assertEqual(self.used(coupon), 1)
+		# //// Neoffice — it is counted beyond the maximum, and says so (tests/test_a_coupon_used_without_the_network_is_counted.py, 29.12.2026)
+		with patch("pos_next.coupon_uses._say") as said:
+			sales_invoice_hooks.update_coupon_usage_on_submit(self.a_sale(coupon, offline=True))
+		self.assertEqual(self.used(coupon), 2)
+		self.assertIn("already served elsewhere", said.call_args.args[1])
 
 	def test_a_gift_card_keeps_its_own_rule(self):
 		coupon = self.a_coupon(1, used=1, pos_next_gift_card=1)

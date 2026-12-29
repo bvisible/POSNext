@@ -354,7 +354,8 @@ const stringifyPricingRules = (value) => {
  * Items should already be formatted by formatItemsForSubmission() when saved.
  * This provides a safety net for legacy data.
  */
-const normalizeInvoiceForSync = (invoiceData, offlineId) => ({
+//// Neoffice — `applied_coupon` stays here: it is what the device keeps of the coupon, for a correction of the sale (29.12.2026)
+const normalizeInvoiceForSync = ({ applied_coupon: _applied_coupon, ...invoiceData }, offlineId) => ({
 	...invoiceData,
 	offline_id: offlineId || invoiceData.offline_id,
 	items: invoiceData.items?.map((item) => ({
@@ -387,8 +388,8 @@ const syncInvoiceToServer = async (invoice, retryCount = 0) => {
 				offline_id: offlineId,
 				sales_invoice: syncStatus.sales_invoice,
 			});
-			//// Neoffice — see itIsBooked
-			return { status: "skipped", toGiveBack };
+			//// Neoffice — see itIsBooked, and what the site says of its coupon (29.12.2026)
+			return { status: "skipped", toGiveBack, aboutItsCoupon: syncStatus.invoice?.about_its_coupon };
 		}
 	}
 
@@ -427,7 +428,8 @@ const syncInvoiceToServer = async (invoice, retryCount = 0) => {
 				sales_invoice: serverName,
 			});
 			//// Neoffice — with what other devices had ordered on the table since this till read it: that is still to be paid (24.12.2026). And what guests paid twice, see itIsBooked
-			return { status: "success", changedElsewhere: response.changed_elsewhere, toGiveBack };
+			//// And what became of its coupon meanwhile (pos_next/coupon_uses.py, 29.12.2026)
+			return { status: "success", changedElsewhere: response.changed_elsewhere, toGiveBack, aboutItsCoupon: response.about_its_coupon };
 		}
 
 		throw new Error("Invalid server response");
@@ -477,6 +479,8 @@ export const syncOfflineInvoices = async ({ exceptRefused = false } = {}) => { /
 		const toTell = [];
 		const ofTheSale = (invoice) => ({ sale: invoice.offline_id, customer: invoice.data?.customer });
 		const tellOfTheMoney = (invoice, toGiveBack) => toGiveBack && toTell.push({ ...ofTheSale(invoice), to_give_back: toGiveBack });
+		//// Neoffice — what the site says became of its coupon meanwhile (pos_next/coupon_uses.py, 29.12.2026)
+		const tellOfTheCoupon = (invoice, why) => why && toTell.push({ ...ofTheSale(invoice), about_its_coupon: why });
 
 		//// Neoffice — `listed`, where upstream has the sale itself: see just below
 		for (const listed of pendingInvoices) {
@@ -491,6 +495,7 @@ export const syncOfflineInvoices = async ({ exceptRefused = false } = {}) => { /
 			try {
 				const syncResult = await syncInvoiceToServer(invoice);
 				tellOfTheMoney(invoice, syncResult.toGiveBack); //// Neoffice — see itIsBooked
+				tellOfTheCoupon(invoice, syncResult.aboutItsCoupon); //// Neoffice — 29.12.2026
 
 				if (syncResult.status === "success") {
 					result.success++;
@@ -508,6 +513,7 @@ export const syncOfflineInvoices = async ({ exceptRefused = false } = {}) => { /
 					//// Neoffice — the site is asked what it had booked, see itIsBooked
 					const { invoice: booked } = await checkOfflineIdSynced(invoice.offline_id || invoice.data?.offline_id);
 					tellOfTheMoney(invoice, await itIsBooked(invoice, invoiceName, booked));
+					tellOfTheCoupon(invoice, booked?.about_its_coupon); //// Neoffice — 29.12.2026
 					log.debug("Invoice is duplicate, marked as synced", { id: invoice.id });
 					result.skipped++;
 					continue;
