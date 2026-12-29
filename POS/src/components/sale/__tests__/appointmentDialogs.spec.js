@@ -1324,6 +1324,17 @@ describe("the new appointment dialog", () => {
 	})
 
 	describe("somebody on the phone who is no customer yet (29.12.2026)", () => {
+		it("asks for the phone field as the window opens, not when the mobile is typed", async () => {
+			const ready = vi.fn(() => Promise.reject(new Error("no library")))
+			window.neoffice_phone_site = { ready }
+			try {
+				open()
+				expect(ready).toHaveBeenCalledTimes(1)
+			} finally {
+				delete window.neoffice_phone_site
+			}
+		})
+
 		const noting = async (typed) => {
 			store.capabilities = { ...store.capabilities, noted: true }
 			lane.validNumber = true

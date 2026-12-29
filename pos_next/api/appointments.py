@@ -153,6 +153,8 @@ MOST_WEEKS = 52
 MOST_FIGURES = 12
 MOST_BEFORE = 30
 MOST_LINES_OF_A_VISIT = 20
+# //// Neoffice — what the site explains to the cashier in full sentences (`set_appointment_customer`, 29.12.2026)
+LETTERS_OF_A_SENTENCE = 1000
 SENTENCE_LENGTH = 400
 OPTIONS_LENGTH = 5000
 
@@ -2343,8 +2345,11 @@ def set_appointment_customer(
 		return {"duplicates": [{key: _text(row.get(key)) for key in fields} for row in rows]}
 	if question := _question(answer.get("address")):
 		return {"address": question}
-	fields = ("customer", "customer_name", "mobile_no", "email_id", "told")
-	return {key: _text(answer.get(key)) for key in fields}
+	fields = ("customer", "customer_name", "mobile_no", "email_id")
+	return {
+		**{key: _text(answer.get(key)) for key in fields},
+		"told": _text(answer.get("told"), LETTERS_OF_A_SENTENCE),
+	}
 
 
 def _question(said) -> dict | None:
@@ -2356,5 +2361,9 @@ def _question(said) -> dict | None:
 	lines = [line for line in (said.get("lines") or [])[:MOST_GROUPS] if isinstance(line, dict)]
 	return {
 		**{key: _text(said.get(key)) or "" for key in ("title", "suggestion", "back", "none", "use", "keep")},
-		"lines": [{"text": _text(line.get("text")) or "", "strong": bool(line.get("strong"))} for line in lines],
+		# whole sentences to read, never cut: at the 140 characters of a name, the two that explain lost their end (seen on the screen on 29.12.2026)
+		"lines": [
+			{"text": _text(line.get("text"), LETTERS_OF_A_SENTENCE) or "", "strong": bool(line.get("strong"))}
+			for line in lines
+		],
 	}
