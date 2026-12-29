@@ -154,6 +154,7 @@ export function useInvoice() {
 		shopStatus.value = { codes: [], error: null, allocations: [] };
 	}
 	const couponCode = ref(null);
+	const couponTakesMoney = ref(true); //// Neoffice — false for one that gives something else than money: the site is told of it, though it takes nothing off (codeOfTheSale, 29.12.2026)
 	const taxRules = ref([]); // Tax rules from POS Profile
 	// The server did not answer the last load: the rules are the offline cache's (or none),
 	// and are loaded again when the POS is back online (D-R4-02)
@@ -365,6 +366,17 @@ export function useInvoice() {
 			})();
 		if (!invoiceItems.value.length) return wanted;
 		return Math.min(wanted, Math.max(amountDueBeforeAnyHeaderDiscount.value, 0));
+	});
+	//// Neoffice — added (neoffice-maintenance#4340, 29.12.2026). What the coupon or the gift card of the whole cart took off, and the code the site is told: nothing, and no code, when an offer on the
+	//// whole ticket is in its place. The payment said the amount kept underneath: 140.00 paid for 150.00, and the card lost its 40.00. A coupon made for some articles is on its lines, whatever the total holds.
+	const takenByTheCoupon = computed(() => {
+		if (!bypassRuleDiscount.value && ruleHeaderDiscount.value > 0) return 0;
+		const left = effectiveHeaderDiscount.value - (shopOrderDiscount.value || 0);
+		return roundCurrency(Math.max(Math.min(additionalDiscount.value || 0, left), 0));
+	});
+	const codeOfTheSale = computed(() => {
+		const onItsLines = () => invoiceItems.value.some((item) => item.discount_source === "coupon" && item.coupon_code === couponCode.value);
+		return couponCode.value && (takenByTheCoupon.value > 0 || !couponTakesMoney.value || onItsLines()) ? couponCode.value : null;
 	});
 	//// Neoffice — totalDiscount now nets the EFFECTIVE header discount (transaction-rule amount,
 	//// else coupon/manual) instead of additionalDiscount alone (44ea4e9a, 2026-07-09), and the
@@ -965,6 +977,7 @@ export function useInvoice() {
 		// Apply discount as Additional Discount on grand total
 		// This preserves item-level pricing rules while applying coupon discount
 		additionalDiscount.value = discountAmount;
+		couponTakesMoney.value = discountAmount > 0; //// Neoffice — see it above
 
 		// Rebuild cache after applying additional discount
 		rebuildIncrementalCache();
@@ -1620,14 +1633,14 @@ export function useInvoice() {
 			//// use discount_amount instead of additional_discount_amount for gift ca… — b657e65
 			// Document-level discount for coupons and gift cards
 			discount_amount: effectiveHeaderDiscount.value || 0,
-			coupon_code: couponCode.value,
+			coupon_code: codeOfTheSale.value,
 			//// Neoffice — ERPNext clears discount_amount on a saved invoice, so a gift card looked
 			//// fully spent whatever the ticket was worth and its balance was never restored on
 			//// cancel. The amount actually used is persisted in its own field, and the coupon is
 			//// upper-cased to match the native Coupon Code we migrated to (56877dce, 2026-01-14
 			//// "persist gift card amount used for reliable balance tracking").
-			posa_coupon_code: couponCode.value ? couponCode.value.toUpperCase() : null,
-			posa_gift_card_amount_used: additionalDiscount.value || 0,
+			posa_coupon_code: codeOfTheSale.value?.toUpperCase() ?? null,
+			posa_gift_card_amount_used: takenByTheCoupon.value,
 			//// Neoffice — what the discount applies to, the basis the till computed the totals on (Ruling 70).
 			apply_discount_on: applyDiscountOn.value,
 			is_pos: 1,
@@ -1789,11 +1802,11 @@ export function useInvoice() {
 						//// discount_amount, not additional_discount_amount (b657e65f, 2026-01-30; 44ea4e9a).
 						// Document-level discount for coupons and gift cards
 						discount_amount: effectiveHeaderDiscount.value || 0,
-						coupon_code: couponCode.value,
+						coupon_code: codeOfTheSale.value,
 						//// Neoffice — same persisted gift-card amount and upper-cased native Coupon Code as the
 						//// draft payload above (56877dce, 2026-01-14).
-						posa_coupon_code: couponCode.value ? couponCode.value.toUpperCase() : null,
-						posa_gift_card_amount_used: additionalDiscount.value || 0,
+						posa_coupon_code: codeOfTheSale.value?.toUpperCase() ?? null,
+						posa_gift_card_amount_used: takenByTheCoupon.value,
 						//// Neoffice — what the discount applies to, the basis the till computed the totals on (Ruling 70).
 						apply_discount_on: applyDiscountOn.value,
 						is_pos: 1,
@@ -2234,6 +2247,7 @@ export function useInvoice() {
 		bypassRuleDiscount.value = false;
 		resetShopDiscounts(); // //// Neoffice — the codes and the order discount of the shop die with the ticket
 		couponCode.value = null;
+		couponTakesMoney.value = true;
 
 		// Reset incremental cache
 		_cachedSubtotal.value = 0;
@@ -2275,6 +2289,7 @@ export function useInvoice() {
 		bypassRuleDiscount.value = false;
 		resetShopDiscounts(); // //// Neoffice — the codes and the order discount of the shop die with the ticket
 		couponCode.value = null;
+		couponTakesMoney.value = true;
 
 		// Reset incremental cache
 		_cachedSubtotal.value = 0;
@@ -2476,6 +2491,9 @@ export function useInvoice() {
 		shopStatus,
 		resetShopDiscounts,
 		couponCode,
+		couponTakesMoney, //// Neoffice — see the three above
+		takenByTheCoupon,
+		codeOfTheSale,
 		taxRules,
 		taxRulesNeedReload,
 		taxInclusive,

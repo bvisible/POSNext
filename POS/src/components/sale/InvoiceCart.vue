@@ -999,9 +999,10 @@
 							name="tag"
 							class="w-3.5 h-3.5 text-emerald-700 flex-shrink-0"
 						/>
+						<!-- //// Neoffice — what it takes off, not the amount it was entered with (neoffice-maintenance#4340) -->
 						<span class="text-xs font-bold text-emerald-800 truncate" dir="ltr">
 							{{ cartStore.appliedCoupon.code }} −{{
-								formatCurrency(cartStore.appliedCoupon.amount)
+								formatCurrency(cartStore.appliedCouponTakesOff)
 							}}
 						</span>
 					</button>
@@ -4035,7 +4036,7 @@ const discountBreakdownRows = computed(() => {
 	push(LINE_SOURCE.MANUAL, __("Manual discount"), totals[LINE_SOURCE.MANUAL], "text-gray-600");
 	//// Neoffice — what the price announced at booking takes off, by its own name (28.12.2026)
 	push(LINE_SOURCE.ANNOUNCED, lineSourceLabel(LINE_SOURCE.ANNOUNCED), totals[LINE_SOURCE.ANNOUNCED], "text-gray-600");
-	const header = Number.parseFloat(cartStore.additionalDiscount) || 0;
+	const header = cartStore.takenByTheCoupon || 0; //// Neoffice — 0 while an offer on the whole ticket is in its place (neoffice-maintenance#4340)
 	const coupon = cartStore.appliedCoupon;
 	push(
 		"header",
