@@ -269,6 +269,8 @@ class TestACouponUsedWithoutTheNetworkIsCounted(TakeawayTill, FrappeTestCase):
 			for row in back.items if rate != 1 else []:
 				row.discount_percentage = row.discount_amount = 0
 				row.price_list_rate = row.rate = flt(row.rate * rate, 2)
+			if rate != 1:  # and the customer is given that much, not the whole price
+				back.payments[0].amount = sum(flt(row.rate * row.qty) for row in back.items)
 			back.insert()
 			back.submit()
 		return back
