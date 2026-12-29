@@ -54,6 +54,18 @@ class TestACouponKeepsItsBase(FrappeTestCase):
 		self.made.append(made["name"])
 		return frappe.db.get_value("Coupon Code", made["name"], ["name", "coupon_code"], as_dict=True)
 
+	def _own(self, doctype, **values):
+		"""A record of this test alone: a new site, as the CI's, has no article and no customer until another suite makes them."""
+		made = frappe.get_doc({"doctype": doctype, **values}).insert(ignore_permissions=True)
+
+		def forget():
+			# After tearDown, which commits
+			frappe.delete_doc(doctype, made.name, force=True, ignore_permissions=True)
+			frappe.db.commit()
+
+		self.addCleanup(forget)
+		return made
+
 	def test_the_till_is_told_the_base_of_the_coupon(self):
 		for apply_on in ("Grand Total", "Net Total"):
 			coupon = self._coupon(apply_on)
@@ -66,15 +78,28 @@ class TestACouponKeepsItsBase(FrappeTestCase):
 
 	def test_the_offers_do_not_price_the_coupon_of_the_cart(self):
 		coupon = self._coupon("Grand Total")
-		item = frappe.get_all(
-			"Item", filters={"is_sales_item": 1, "disabled": 0, "has_variants": 0}, fields=["*"], limit=1
-		)[0]
+		label = f"_Test base {frappe.generate_hash(length=8)}"
+		leaf = {"is_group": 0}
+		item = self._own(
+			"Item",
+			item_code=label,
+			item_group=frappe.db.get_value("Item Group", leaf, "name"),
+			stock_uom="Nos" if frappe.db.exists("UOM", "Nos") else frappe.db.get_value("UOM", {}, "name"),
+			is_stock_item=0,
+			is_sales_item=1,
+		)
 		row = frappe._dict(
 			item_code=item.name, item_name=item.item_name, item_group=item.item_group, brand=item.brand, qty=1,
 			stock_qty=1, conversion_factor=1, uom=item.stock_uom, stock_uom=item.stock_uom, rate=100,
 			price_list_rate=100, base_rate=100, base_price_list_rate=100, warehouse=None,
 		)  # fmt: skip
-		customer = frappe.get_all("Customer", filters={"disabled": 0}, pluck="name", limit=1)[0]
+		customer = self._own(
+			"Customer",
+			customer_name=label,
+			customer_type="Individual",
+			customer_group=frappe.db.get_value("Customer Group", leaf, "name"),
+			territory=frappe.db.get_value("Territory", leaf, "name"),
+		).name
 		result = _evaluate_transaction_offers(
 			{"coupon_code": coupon.name},
 			frappe._dict(company=self.company),
