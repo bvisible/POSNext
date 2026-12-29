@@ -1421,6 +1421,8 @@ export const usePOSCartStore = defineStore("posCart", () => {
 
 	//// Neoffice — added: what the cart says the coupon takes off, 0 under an offer on the whole ticket. It said « −60.00 » of a gift card on a ticket 10.00 cheaper (neoffice-maintenance#4340, 29.12.2026)
 	const appliedCouponTakesOff = computed(() => (isLineLevelCoupon(appliedCoupon.value) ? appliedCoupon.value.amount : takenByTheCoupon.value));
+	//// and whether that offer is in its place: the cart, the row of what the customer saves and the window of the coupons all ask it here
+	const couponSetAside = computed(() => isWholeCartCoupon(appliedCoupon.value) && couponTakesMoney.value && !takenByTheCoupon.value);
 
 	function isWholeCartCoupon(coupon) {
 		return Boolean(coupon) && !isLineLevelCoupon(coupon);
@@ -1466,7 +1468,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		applyDiscount(discount);
 		appliedCoupon.value = discount;
 		//// Neoffice — an offer on the whole ticket is in its place (neoffice-maintenance#4340, 29.12.2026): it was « applied successfully », took nothing off, and nobody said so
-		if (couponTakesMoney.value && !takenByTheCoupon.value) {
+		if (couponSetAside.value) {
 			showWarning(__("{0} can't be combined with the order discount already applied", [discount.name]));
 			return;
 		}
@@ -4912,6 +4914,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		effectiveHeaderDiscount,
 		takenByTheCoupon, //// Neoffice — both for what the cart says of its coupon
 		appliedCouponTakesOff,
+		couponSetAside,
 		//// Neoffice — the shop's discounts: the codes typed, what the server said of them, and the calls that add or remove one
 		shopCodes,
 		shopOrderDiscount,

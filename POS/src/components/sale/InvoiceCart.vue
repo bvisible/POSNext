@@ -2166,8 +2166,9 @@
 						<span class="text-xs font-bold text-emerald-800">{{
 							__("Customer saves")
 						}}</span>
+						<!-- //// Neoffice — not while an offer is in its place: the amount read « 10.00, by the card » (neoffice-maintenance#4340) -->
 						<span
-							v-if="cartStore.appliedCoupon"
+							v-if="cartStore.appliedCoupon && !cartStore.couponSetAside"
 							class="inline-flex items-center rounded-full border border-emerald-300 bg-white ps-2 text-[11px] font-bold text-emerald-800 min-w-0"
 						>
 							<span class="truncate" dir="ltr">{{

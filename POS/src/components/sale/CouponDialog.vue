@@ -746,7 +746,8 @@ async function applyCoupon() {
 
 		emit("discount-applied", appliedDiscount.value);
 
-		showSuccess(__("{0} applied successfully", [couponCode.value.toUpperCase()]));
+		//// Neoffice — unless an offer on the whole ticket is in its place: the cart has just said so, and one message shows at a time (neoffice-maintenance#4340, 29.12.2026)
+		if (!cartStore.couponSetAside) showSuccess(__("{0} applied successfully", [couponCode.value.toUpperCase()]));
 
 		errorMessage.value = "";
 	} catch (error) {
@@ -842,7 +843,7 @@ async function applyCouponAgainstFriendsAndFamily(coupon) {
 	};
 
 	emit("discount-applied", appliedDiscount.value);
-	showSuccess(__("{0} applied successfully", [code]));
+	if (!cartStore.couponSetAside) showSuccess(__("{0} applied successfully", [code])); //// Neoffice — see applyCoupon
 	errorMessage.value = "";
 }
 
