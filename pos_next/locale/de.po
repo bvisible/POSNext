@@ -1293,3 +1293,8 @@ msgstr "Die zurückzugebenden Treuepunkte konnten nicht gelesen werden."
 #: POS/src/components/guest/GuestCheckout.vue
 msgid "Discount"
 msgstr "Rabatt"
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue:936
+#, python-brace-format
+msgid "{0} cannot be given back in part."
+msgstr "Es kann nicht nur ein Teil von {0} zurückgegeben werden."

@@ -159,6 +159,21 @@ describe("the lines of the ticket", () => {
 		expect(await type("0")).toBeNull();
 	});
 
+	it("keeps to whole ones for a unit that cannot be cut, and cuts the others", async () => {
+		await open({ items: [line("Menu", 54.05, 3, { comes_back_whole: true }), line("Fromage", 20, 3)], total: 222.15, payments: [{ mode_of_payment: "Cash", amount: 222.15 }] });
+		await tap("Menu");
+		await tap("Fromage");
+		const type = async (name, text) => {
+			await in_(name, "refund-quantity").setValue(text);
+			await flushPromises();
+			return in_(name, "refund-quantity").element.value;
+		};
+		expect(await type("Menu", "0,5")).toBe("1");
+		expect(await type("Menu", "2.7")).toBe("2");
+		expect(await type("Fromage", "0,5")).toBe("0.5");
+		expect((await create()).items).toEqual([["Menu", -2], ["Fromage", -0.5]]);
+	});
+
 	it("brings an article sold by weight back whole", async () => {
 		await open({ items: [line("Saumon", 40, 0.35, { uom: "Kg", stock_uom: "Nos" })], total: 14, payments: [{ mode_of_payment: "Cash", amount: 14 }] });
 		await tap("Saumon");

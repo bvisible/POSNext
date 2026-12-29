@@ -1278,3 +1278,8 @@ msgstr "Impossibile leggere i punti fedeltà da restituire."
 #: POS/src/components/guest/GuestCheckout.vue
 msgid "Discount"
 msgstr "Sconto"
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue:936
+#, python-brace-format
+msgid "{0} cannot be given back in part."
+msgstr "Non è possibile restituire {0} in parte."

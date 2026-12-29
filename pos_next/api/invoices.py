@@ -5559,6 +5559,7 @@ def prepare_return_invoice(invoice_name, pos_opening_shift: str | None = None):
 			"tax_on_net": tax_on_net,  # //// Neoffice — for the share of the sale's discount, just below
 			"rate_with_tax": rate_with_tax,
 			"tax_included_in_rate": tax_inclusive,
+			"comes_back_whole": _comes_back_whole(item),  # //// Neoffice — see the function
 		}
 
 	return_dict["items"] = [
@@ -5577,6 +5578,16 @@ def prepare_return_invoice(invoice_name, pos_opening_shift: str | None = None):
 
 	# //// Neoffice — ours kept: return_discount.py and the dialog share out a refund; upstream's server-side cap and rounding of a refund are not taken
 	return return_dict
+
+
+# //// Neoffice — added function (no upstream equivalent). ERPNext refuses a part of a unit that « must be a whole number », and says it in the words of its settings: the till's
+# //// window offered 27.00 for half a dish, and the refund failed once asked for (seen on Frappe 16, 29.12.2026). The window is told, and keeps to whole ones.
+def _comes_back_whole(item) -> bool:
+	"""Whether the unit of a sold line cannot be cut."""
+	units = {item.get("uom")}
+	if flt(item.get("conversion_factor") or 1) == 1:
+		units.add(item.get("stock_uom"))
+	return any(cint(frappe.get_cached_value("UOM", unit, "must_be_whole_number")) for unit in units if unit)
 
 
 # //// Neoffice — ours kept: return_discount.py and the dialog share out a refund; upstream's server-side cap and rounding of a refund are not taken
