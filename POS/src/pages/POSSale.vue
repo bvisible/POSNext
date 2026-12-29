@@ -3509,12 +3509,14 @@ const missingAddress = ref(null);
 watch(
 	() => (uiStore.showSuccessDialog && paidWindow.value.canBeMailed && !showEmailInvoiceDialog.value ? uiStore.lastInvoiceName : ""),
 	async (invoice) => {
+		//// Neoffice — see the block marker above: missing-address re-check guard
 		if (!invoice && showEmailInvoiceDialog.value) return;
 		if (missingAddress.value?.invoice !== invoice) missingAddress.value = null;
 		if (!invoice || offlineStore.isOffline) return;
 		try {
 			const answer = await call("pos_next.api.email.get_missing_address", { invoice_name: invoice });
 			const words = answer?.message ?? answer;
+			//// Neoffice — see the block marker above: stale-answer guard before write
 			if (uiStore.showSuccessDialog && uiStore.lastInvoiceName === invoice)
 				missingAddress.value = words?.title ? { invoice, words } : null;
 		} catch (error) {
