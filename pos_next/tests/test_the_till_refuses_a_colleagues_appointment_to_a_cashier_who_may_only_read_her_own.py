@@ -256,6 +256,20 @@ class TestTheTillRefusesAColleaguesAppointmentToACashierWhoMayOnlyReadHerOwn(Fra
 
 		self.assertNotIn("calls", SITE)
 
+	def test_an_appointment_gone_from_the_agenda_says_what_may_have_happened(self):
+		"""Cancelled from another screen while the till had it open. The same words whether it is a colleague's or there is none: the refusal tells
+		nobody which."""
+		self.the_whole_site("own")
+
+		for booking in (HERS, UNKNOWN):
+			for name, gesture in self.every_gesture(booking):
+				with (
+					self.subTest(booking=booking, gesture=name),
+					patch.object(appointments, "_draft", return_value={}),
+					self.assertRaisesRegex(frappe.PermissionError, "it may have been cancelled or moved"),
+				):
+					gesture()
+
 	def test_a_cashier_who_reads_only_her_own_works_her_own(self):
 		self.the_whole_site("own")
 

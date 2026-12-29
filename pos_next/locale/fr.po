@@ -37267,3 +37267,15 @@ msgstr "Cette caisse est réglée sur quelque chose qui n'existe plus : {0} « {
 #: pos_next/api/appointments.py
 msgid "An unexpected error came up with this appointment. It has been noted: if it comes back, tell a manager."
 msgstr "Une erreur inattendue s'est produite avec ce rendez-vous. Elle a été notée : si elle se reproduit, prévenez un responsable."
+
+#: pos_next/api/appointments.py
+msgid "This appointment is not on your agenda of that day: it may have been cancelled or moved."
+msgstr "Ce rendez-vous n'est plus à votre agenda de ce jour-là : il a peut-être été annulé ou déplacé."
+
+#: POS/src/components/sale/AppointmentCustomerDialog.vue
+msgid "Enter a mobile number or an email address to create the customer."
+msgstr "Saisissez un numéro de mobile ou un e-mail pour créer le client."
+
+#: POS/src/components/sale/MoveAppointmentDialog.vue
+msgid "The new time is sent by SMS. Untick if the customer has already been told."
+msgstr "La nouvelle heure est envoyée par SMS. Décochez si le client a déjà été prévenu."

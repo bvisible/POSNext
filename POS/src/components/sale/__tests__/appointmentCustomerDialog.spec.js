@@ -111,13 +111,23 @@ describe("who is this customer?", () => {
 		lane.setCustomer.mockResolvedValueOnce({ ...MADE, told: "Nothing will be sent." });
 		await wrapper.get("[data-test='address-none']").trigger("click");
 		await flushPromises();
-		expect(lane.setCustomer.mock.lastCall[1].person).toMatchObject({ no_email: 1, email_id: "" });
+		expect(lane.setCustomer.mock.lastCall[1].person).toMatchObject({
+			no_email: 1,
+			email_id: "",
+		});
 		expect(answers(wrapper)).toEqual([[{ ...MADE, told: "Nothing will be sent." }]]);
 		expect(lane.addToCache).toHaveBeenCalledWith({ ...MADE, name: "CUST-9" });
 	});
 
 	it("takes the address that was meant, or the one typed, and forgets the answer when another is typed", async () => {
-		const LOOKS = { ...MISSING, back: "", none: "", use: "Use it", keep: "Keep it", suggestion: "lea@gmail.com" };
+		const LOOKS = {
+			...MISSING,
+			back: "",
+			none: "",
+			use: "Use it",
+			keep: "Keep it",
+			suggestion: "lea@gmail.com",
+		};
 		const wrapper = open();
 		await at(wrapper, "email").setValue("lea@gmial.com");
 		for (const [answer, person] of [
@@ -221,6 +231,32 @@ describe("who is this customer?", () => {
 		await at(wrapper, "walk-in").trigger("click");
 		expect(lane.setCustomer).not.toHaveBeenCalled();
 		expect(answers(wrapper)).toEqual([[null]]);
+	});
+
+	it("answers once, however often it is pressed while the window goes away", async () => {
+		const alone = open();
+		await at(alone, "walk-in").trigger("click");
+		await at(alone, "walk-in").trigger("click");
+		expect(answers(alone)).toEqual([[null]]);
+
+		const made = open();
+		await at(made, "create").trigger("click");
+		await flushPromises();
+		await at(made, "create").trigger("click");
+		await flushPromises();
+		expect(lane.setCustomer).toHaveBeenCalledTimes(1);
+		expect(answers(made)).toHaveLength(1);
+	});
+
+	it("says what is missing to make a customer of somebody noted without a number", async () => {
+		const wrapper = open({ name: "Daniela Rey", phone: "", email: "" });
+		expect(at(wrapper, "create").element.disabled).toBe(true);
+		expect(at(wrapper, "unreachable").text()).toBe(
+			"Enter a mobile number or an email address to create the customer."
+		);
+		await at(wrapper, "mobile").setValue("+41790416207");
+		expect(at(wrapper, "create").element.disabled).toBe(false);
+		expect(wrapper.find("[data-test='who-unreachable']").exists()).toBe(false);
 	});
 
 	it("says why the site refuses, and stays open", async () => {

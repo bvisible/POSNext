@@ -115,6 +115,14 @@ describe("the move dialog", () => {
 		expect(wrapper.get("[data-test='move-notify']").element.checked).toBe(true)
 	})
 
+	it("promises no e-mail to somebody noted on the phone by a number", () => {
+		const said = (noted) =>
+			mountWith(MoveAppointmentDialog, { modelValue: true, appointment: appointment({ noted }) }).text()
+
+		expect(said({ name: "Daniela Rey", phone: "+41790416207", email: "" })).toContain("The new time is sent by SMS. Untick")
+		expect(said(null)).toContain("The new time is sent by SMS and e-mail. Untick")
+	})
+
 	// NeoSalon B', 16.11: an appointment dropped on another person or hour in the agenda opens this window on what the drop proposes
 	it("opens on the person and the hour a drop in the agenda proposes, and asks whether it fits", async () => {
 		vi.useFakeTimers()

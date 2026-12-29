@@ -128,6 +128,9 @@ function saleOfTheAppointment(draft, shown) {
 	}
 }
 
+//// Neoffice — an appointment on its way into the cart; one for the whole till, whichever window asks
+let taking = false
+
 export function useAppointment() {
 	const { showSuccess, showWarning, showError } = useToast()
 	//// Neoffice — the reason the site gave to the last question that asked for it (`reason`), for the window that is open to say it where the cashier is looking, instead of a toast that goes (the audit of 18.11, voie 4).
@@ -247,6 +250,17 @@ export function useAppointment() {
 	 * @returns {Promise<boolean>} whether the appointment is in the cart; false when it was refused (the message is said) or the cart is not empty
 	 */
 	async function takeAppointment(appointment) {
+		//// Neoffice — « Collect » pressed twice: the first press is still reading the draft, the second would fill the cart on top of it (30.12.2026)
+		if (taking) return false
+		taking = true
+		try {
+			return await takeIntoTheCart(appointment)
+		} finally {
+			taking = false
+		}
+	}
+
+	async function takeIntoTheCart(appointment) {
 		if (!cartIsEmpty()) return false
 		const cartStore = usePOSCartStore()
 		if (offlineState.isOffline) return takeOffline(appointment)

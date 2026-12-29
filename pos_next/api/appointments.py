@@ -1095,7 +1095,10 @@ def _may_work(pos_profile: str, booking: str, date=None, person: str | None = No
 
 def _gate(pos_profile: str, booking: str | None = None, date=None, person: str | None = None) -> str | None:
 	"""The door of every gesture: a cashier of this till, on a till in salon mode; the booking, when one is asked, cleaned, and one the cashier may
-	not work refused (as a visitor is: `Not permitted`, before any lane hears of it)."""
+	not work refused (as a visitor is, before any lane hears of it).
+
+	What the cashier reads says why without telling whether the appointment exists nor whose it is: cancelled from another screen while the till had it
+	open, it was « Not permitted » and nothing more (30.12.2026)."""
 	from pos_next.api.cash_entry import require_till_access
 
 	require_till_access(pos_profile)
@@ -1106,7 +1109,10 @@ def _gate(pos_profile: str, booking: str | None = None, date=None, person: str |
 	if not appointments_enabled(pos_profile):
 		frappe.throw(_("This till does not take appointments."))
 	if booking is not None and not _may_work(pos_profile, booking, date, person):
-		frappe.throw(_("Not permitted"), frappe.PermissionError)
+		frappe.throw(
+			_("This appointment is not on your agenda of that day: it may have been cancelled or moved."),
+			frappe.PermissionError,
+		)
 	return booking
 
 

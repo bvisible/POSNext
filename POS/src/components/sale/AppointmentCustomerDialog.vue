@@ -101,6 +101,15 @@
 					</p>
 				</div>
 
+				<!-- noted without a number: the button waits, and says for what -->
+				<p
+					v-if="!searching && !reachable"
+					class="text-sm text-gray-600 dark:text-gray-300"
+					data-test="who-unreachable"
+				>
+					{{ __("Enter a mobile number or an email address to create the customer.") }}
+				</p>
+
 				<!-- the number is somebody's already: said before a second file is made, and it may well be another person (a household shares a number) -->
 				<div
 					v-if="known.length"
@@ -236,11 +245,9 @@ let answered = {};
 const why = ref("");
 const working = ref(false);
 // the reservation asks a name and a way to reach them; it says so itself, and the button waits for it
+const reachable = computed(() => Boolean(person.mobile_no || person.email_id.trim()));
 const ready = computed(() =>
-	Boolean(
-		(person.first_name.trim() || person.last_name.trim()) &&
-			(person.mobile_no || person.email_id.trim())
-	)
+	Boolean((person.first_name.trim() || person.last_name.trim()) && reachable.value)
 );
 
 watch(
@@ -320,7 +327,8 @@ async function give(asking) {
 	working.value = true;
 	why.value = "";
 	const answer = await setCustomer(props.appointment.booking, asking);
-	working.value = false;
+	// answered, the window stays closed to a second press while it goes away
+	if (!answer?.customer) working.value = false;
 	if (answer?.duplicates?.length) {
 		known.value = answer.duplicates;
 		return;
@@ -359,6 +367,9 @@ async function answerTheAddress(answer) {
 }
 const choose = (row) => give({ customer: row.name });
 function walkIn() {
+	// two presses made two drafts of the appointment: the window takes a moment to go
+	if (working.value) return;
+	working.value = true;
 	show.value = false;
 	emit("answered", null);
 }

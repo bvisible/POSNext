@@ -185,6 +185,26 @@ describe("the till works an appointment", () => {
 	})
 	const lines = () => cart.invoiceItems.filter((item) => !item.is_free_item)
 
+	it("fills the cart once when « Collect » is pressed twice", async () => {
+		answerTheTill()
+
+		const both = await Promise.all([
+			useAppointment().takeAppointment(row),
+			useAppointment().takeAppointment(row),
+		])
+
+		expect(both).toEqual([true, false])
+		expect(asked("take_appointment")).toHaveLength(1)
+		expect(lines()).toHaveLength(3)
+	})
+
+	it("takes the next one after a refusal", async () => {
+		call.mockRejectedValueOnce(new Error("The site is away"))
+		expect(await useAppointment().takeAppointment(row)).toBe(false)
+		answerTheTill()
+		expect(await useAppointment().takeAppointment(row)).toBe(true)
+	})
+
 	it("takes a draft over: the lines at the day's prices, each with its person, the acquired amount, the draft to pay and whose appointment it is", async () => {
 		answerTheTill()
 

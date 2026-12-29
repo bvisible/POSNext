@@ -59,7 +59,7 @@
 
 				<label class="flex items-start gap-3 text-[15px] text-gray-900 dark:text-gray-100">
 					<input v-model="notify" type="checkbox" data-test="move-notify" class="mt-1 h-5 w-5 rounded border-gray-400" />
-					<span><b>{{ __("Warn the customer") }}</b><span class="block text-sm text-gray-500 dark:text-gray-400">{{ __("The new time is sent by SMS and e-mail. Untick if the customer has already been told.") }}</span></span>
+					<span><b>{{ __("Warn the customer") }}</b><span class="block text-sm text-gray-500 dark:text-gray-400">{{ told }}</span></span>
 				</label>
 
 				<div class="flex items-center justify-end gap-3 pt-1">
@@ -99,6 +99,12 @@ const person = ref(null)
 const day = ref("")
 const time = ref("")
 const notify = ref(true)
+//// Neoffice — somebody noted on the phone left a number and no address: no e-mail is promised (30.12.2026)
+const told = computed(() =>
+	props.appointment.noted && !props.appointment.noted.email
+		? __("The new time is sent by SMS. Untick if the customer has already been told.")
+		: __("The new time is sent by SMS and e-mail. Untick if the customer has already been told."),
+)
 const verdict = ref(null)
 const working = ref(false)
 let asking = null
