@@ -131,6 +131,15 @@ describe("the money to give back to guests", () => {
 		expect(rows).toEqual(["T4 12:38 20.00 It is settled", "T7 12:41 5.50 It is settled"])
 	})
 
+	it("says of an appointment collected twice its own reason, and nothing of a phone (29.12.2026)", async () => {
+		const why = "This appointment had already been collected: invoice SINV-1. To give the money back, make a return of invoice SINV-2."
+		await keepToGiveBack({ sale: "c", invoice: "SINV-2", place: "Lea", amount: 50, at: today(12, 40), why })
+		header()
+		await pill().trigger("click")
+		expect(words().text()).toContain(why)
+		expect(words().text()).not.toContain("already paid")
+	})
+
 	// //// Neoffice — money nobody settled the same evening is still there the next morning
 	it("says the day of what was not paid today", async () => {
 		await keepToGiveBack({ ...T4, at: new Date(2026, 11, 24, 12, 38).getTime() })

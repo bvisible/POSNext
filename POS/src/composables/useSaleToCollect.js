@@ -16,10 +16,14 @@ export function isAlreadyCollectedError(error) {
 	return error?.exc_type === "SaleAlreadyCollectedError"
 }
 
-/** What the window says when it is: whose sale it was, and what to do of the cart. */
-export function alreadyCollected(cartStore, why) {
+/** What the window says when it is: whose sale it was, and what to do of the cart. `gone`: nobody collected it, it was cancelled meanwhile. */
+export function alreadyCollected(cartStore, why, gone = false) {
+	const title = () => {
+		if (gone) return cartStore.appointment ? __("This appointment can no longer be collected") : __("This sale can no longer be collected")
+		return cartStore.appointment ? __("Appointment already collected") : __("Sale already collected")
+	}
 	return {
-		title: cartStore.appointment ? __("Appointment already collected") : __("Sale already collected"),
+		title: title(),
 		message: [
 			why,
 			cartStore.collectedUnbookedTotal > 0 ? "" : __("Nothing was collected here."),
@@ -35,8 +39,8 @@ export function useSaleToCollect({ waitAtMost = WAIT_AT_MOST_MS } = {}) {
 
 	/**
 	 * May the money of the cart be taken?
-	 * @returns {Promise<{ why: string, paidSince: boolean }>} `why`: it was collected or is no more, said by the site ("" when it may be collected); `paidSince`: the customer has paid
-	 *   on her phone since the cart was taken over, and the cart knows it now
+	 * @returns {Promise<{ why: string, paidSince: boolean, gone?: boolean }>} `why`: it was collected or is no more, said by the site ("" when it may be collected); `gone`: it was cancelled,
+	 *   nobody collected it; `paidSince`: the customer has paid on her phone since the cart was taken over, and the cart knows it now
 	 */
 	async function check() {
 		const cartStore = usePOSCartStore()
@@ -52,7 +56,7 @@ export function useSaleToCollect({ waitAtMost = WAIT_AT_MOST_MS } = {}) {
 			}),
 		]).finally(() => clearTimeout(timer))
 		if (now === NO_ANSWER || !now) return go
-		if (now.state !== "open") return { why: now.why || __("This sale no longer exists."), paidSince: false }
+		if (now.state !== "open") return { why: now.why || __("This sale no longer exists."), paidSince: false, gone: now.state !== "collected" }
 		if (!cartStore.shopCart || !(Number(now.paid_amount) > (cartStore.guestPaidAmount || 0) + 0.004)) return go
 		const sale = await takeBack({ ...cartStore.shopCart, paid_amount: cartStore.guestPaidAmount, check: cartStore.shopCartCheck })
 		if (sale) cartStore.$patch(sale)

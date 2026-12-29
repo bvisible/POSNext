@@ -7,12 +7,13 @@
 		{{ " " }}<span :class="COUNT">{{ formatCurrency(total) }}</span>
 		<template #words>
 			<p class="text-[15px] font-semibold text-gray-900">{{ __("To give back to the guests") }}</p>
-			<p class="mt-1 text-[13px] leading-5 text-gray-600">{{ whyToGiveBack() }}</p>
+			<p v-if="paidFromAPhone()" class="mt-1 text-[13px] leading-5 text-gray-600">{{ whyToGiveBack() }}</p>
 			<ul class="mt-2 max-h-[50vh] divide-y divide-gray-200 overflow-y-auto">
-				<li v-for="{ sale, place, amount, at } in toGiveBack" :key="sale" data-test="paid-twice" class="flex flex-wrap items-baseline gap-x-2 gap-y-2 py-3">
+				<li v-for="{ sale, place, amount, at, why } in toGiveBack" :key="sale" data-test="paid-twice" class="flex flex-wrap items-baseline gap-x-2 gap-y-2 py-3">
 					<span class="min-w-0 truncate text-[16px] font-bold text-gray-900">{{ place }}</span>
 					{{ " " }}<span class="text-[13px] tabular-nums text-gray-600">{{ since(at) }}</span>
 					{{ " " }}<span class="ms-auto text-[16px] font-bold tabular-nums text-gray-900">{{ formatCurrency(amount) }}</span>
+					<p v-if="why" class="w-full text-[13px] leading-5 text-gray-600" data-test="why-to-give-back">{{ why }}</p>
 					{{ " " }}<button
 						type="button"
 						data-test="it-is-settled"
@@ -32,7 +33,7 @@ import { computed } from "vue"
 import TapBubble from "@/components/common/TapBubble.vue"
 import { useFormatters } from "@/composables/useFormatters"
 import { formatDateTime, formatTime } from "@/utils/currency"
-import { itIsSettled, toGiveBack, whyToGiveBack } from "@/utils/offline/moneyToGiveBack"
+import { itIsSettled, paidFromAPhone, toGiveBack, whyToGiveBack } from "@/utils/offline/moneyToGiveBack"
 import LucideHandCoins from "~icons/lucide/hand-coins"
 import { COUNT, leftOut, PILL, WORD } from "./headerPill"
 

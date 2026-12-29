@@ -25281,13 +25281,13 @@ msgid "Already paid online"
 msgstr "Déjà payé en ligne"
 
 #: POS/src/components/sale/AppointmentBanner.vue:34
-msgid "Appointment collected"
-msgstr "Rendez-vous encaissé"
+msgid "Appointment to collect"
+msgstr "Rendez-vous à encaisser"
 
 #: POS/src/components/sale/AppointmentBanner.vue:34
 #, python-brace-format
-msgid "Appointment of {0} collected"
-msgstr "Rendez-vous de {0} encaissé"
+msgid "Appointment of {0} to collect"
+msgstr "Rendez-vous de {0} à encaisser"
 
 #: POS/src/composables/useAppointment.js:160
 #: POS/src/composables/useAppointment.js:205
@@ -37111,3 +37111,21 @@ msgstr "Cette vente n'existe plus."
 #, python-brace-format
 msgid "{0} cannot be given back in part."
 msgstr "Il n'est pas possible de rendre {0} en partie."
+
+#: pos_next/collected_elsewhere.py
+#, python-brace-format
+msgid "This appointment had already been collected: invoice {0}. To give the money back, make a return of invoice {1}."
+msgstr "Ce rendez-vous a déjà été encaissé sur la facture {0}. Pour rendre l'argent, faites un retour de la facture {1}."
+
+#: POS/src/utils/offline/moneyToGiveBack.js
+#, python-brace-format
+msgid "{0}: {1} to give back."
+msgstr "{0} : {1} à rendre."
+
+#: POS/src/composables/useSaleToCollect.js
+msgid "This appointment can no longer be collected"
+msgstr "Ce rendez-vous ne peut plus être encaissé"
+
+#: POS/src/composables/useSaleToCollect.js
+msgid "This sale can no longer be collected"
+msgstr "Cette vente ne peut plus être encaissée"

@@ -263,6 +263,17 @@ describe("guests who paid from their phone during the cut, before the waiter too
 		expect(queue[0].synced).toBe(true)
 	})
 
+	it("nor is an appointment a colleague had collected meanwhile lost: all this till took of it is to be given back (29.12.2026)", async () => {
+		const why = "This appointment had already been collected: invoice SINV-0. To give the money back, make a return of invoice SINV-1."
+		server.answer = () => ({ ...TOTALS, paid_amount: 48.5, change_amount: 0, collected_before: why })
+		queue.push(kept(1, { ...PAID, restaurant_table: undefined, place: undefined, customer: "Lea" }))
+
+		await syncOfflineInvoices()
+
+		expect(told).toEqual([{ sale: "pos_offline_1", customer: "Lea", to_give_back: 48.5 }])
+		expect(toGiveBack.value).toMatchObject([{ invoice: "SINV-1", place: "Lea", amount: 48.5, why }])
+	})
+
 	it("a bill paid once is told to nobody", async () => {
 		server.answer = () => ({ ...TOTALS, paid_amount: 48.5, change_amount: 0 })
 		queue.push(kept(1, PAID))

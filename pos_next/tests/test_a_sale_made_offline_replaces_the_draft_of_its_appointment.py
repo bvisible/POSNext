@@ -9,6 +9,7 @@ The suite plays it as the real cashier of the till, with stand-ins for the hooks
 
 - an offline sale tells the reservation `sold` with the sale's name; an online payment does not;
 - the time is closed as the clock says (idle: unmeasured; running or paused: finished; done: nothing) and only where the site has a time lane;
+- the reservation answers another invoice (a colleague had collected the appointment meanwhile): the customer has paid twice, and the till is told (29.12.2026);
 - a site that refuses or breaks does not turn a booked sale into an error, and a sale that names no appointment asks the site nothing.
 """
 
@@ -36,6 +37,10 @@ OFFLINE_ID = "appointment-offline-sale-1"
 def sold(booking, invoice, pos_profile):
 	SITE.setdefault("calls", []).append(("sold", booking, invoice, pos_profile))
 	return {"booking": booking, "invoice": invoice}
+
+
+def paid_before(booking, invoice, pos_profile):
+	return {"booking": booking, "invoice": "SINV-A-COLLEAGUE"}
 
 
 def a_sold_that_refuses(booking, invoice, pos_profile):
@@ -208,6 +213,34 @@ class TestASaleMadeOfflineReplacesTheDraftOfItsAppointment(FrappeTestCase):
 
 		self.assertEqual(first["name"], second["name"])
 		self.assertEqual(len(self.calls("sold")), 1)
+
+	def test_an_appointment_a_colleague_had_collected_meanwhile_is_booked_and_said_paid_twice(self):
+		self.site_has(sold=["paid_before"], clocks=["the_clocks"], time_action=["time_action"])
+
+		synced = self.replay(self.the_offline_sale())
+
+		self.assertEqual(synced["status"], 1, "the money was taken: the sale is booked")
+		why = synced["collected_before"]
+		self.assertIn("SINV-A-COLLEAGUE", why)
+		self.assertIn(synced["name"], why, "and which invoice to return")
+		self.assertTrue(self.calls("time_action"), "the time of the appointment is closed all the same")
+		# The till that never had the answer is told again, whichever way it asks; and the office reads it on the invoice, once
+		self.assertEqual(self.replay(self.the_offline_sale())["collected_before"], why)
+		frappe.set_user(TILL)
+		try:
+			asked = invoices.check_offline_invoice_synced(OFFLINE_ID)
+		finally:
+			frappe.set_user("Administrator")
+		self.assertEqual(asked["invoice"]["collected_before"], why)
+		notes = frappe.get_all(
+			"Comment", {"reference_doctype": "Sales Invoice", "reference_name": synced["name"], "subject": "collected_twice"}
+		)
+		self.assertEqual(len(notes), 1)
+
+	def test_an_appointment_nobody_else_collected_says_nothing_of_it(self):
+		self.site_has(sold=["sold"])
+
+		self.assertNotIn("collected_before", self.replay(self.the_offline_sale()))
 
 	# The online payment
 

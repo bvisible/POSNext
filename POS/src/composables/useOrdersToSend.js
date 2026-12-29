@@ -199,7 +199,7 @@ export function useSendingByItself({ paying, openTable, sales: ofThePage }) {
 		}
 		const refused = detail.filter((sale) => sale.refused).map((sale) => __("{0}: the server refused the sale. {1}", [nameOfTheSale(sale), sale.refused]))
 		const changed = detail.filter((sale) => sale.changed_elsewhere).map((sale) => `${nameOfTheSale(sale)}: ${othersChangedAfterThePayment(sale, __)}`)
-		const paidTwice = detail.filter((sale) => sale.to_give_back).map((sale) => saidToGiveBack(nameOfTheSale(sale), sale.to_give_back))
+		const paidTwice = detail.filter((sale) => sale.to_give_back).map((sale) => saidToGiveBack(nameOfTheSale(sale), sale.to_give_back, sale.sale))
 		;(refused.length ? showError : showWarning)([...refused, ...paidTwice, ...changed].join(" "))
 	}
 

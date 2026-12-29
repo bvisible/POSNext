@@ -42,7 +42,19 @@ describe("a sale another till may have collected", () => {
 
 	it("is not collected again, and the site says by whom it was", async () => {
 		fx.call = vi.fn(async () => ({ state: "collected", why: COLLECTED }))
-		expect(await useSaleToCollect().check()).toEqual({ why: COLLECTED, paidSince: false })
+		expect(await useSaleToCollect().check()).toEqual({ why: COLLECTED, paidSince: false, gone: false })
+	})
+
+	it("is not said collected when a colleague cancelled it", async () => {
+		const why = "This sale no longer exists: it was cancelled or made again meanwhile."
+		fx.call = vi.fn(async () => ({ state: "gone", why }))
+		const { gone, ...said } = await useSaleToCollect().check()
+		expect(said).toEqual({ why, paidSince: false })
+		expect(alreadyCollected(fx.cart, why, gone).title).toBe("This appointment can no longer be collected")
+		fx.cart.appointment = null
+		expect(alreadyCollected(fx.cart, why, gone).title).toBe("This sale can no longer be collected")
+		// The page hands it over
+		expect(source("../../pages/POSSale.vue")).toMatch(/alreadyCollected\(cartStore, why, gone\)/)
 	})
 
 	it("is asked for a phone's cart too, never for any other sale", async () => {

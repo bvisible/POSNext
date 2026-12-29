@@ -33,7 +33,8 @@ const appointment = computed(() => cartStore.appointment)
 
 const title = computed(() => {
 	const customer = appointment.value?.customer_name
-	return customer ? __("Appointment of {0} collected", [customer]) : __("Appointment collected")
+	// To collect, and not « collected », which it said from the moment it was taken over, before any payment (29.12.2026)
+	return customer ? __("Appointment of {0} to collect", [customer]) : __("Appointment to collect")
 })
 const hours = computed(() => {
 	const from = hourOf(appointment.value?.starts_at)

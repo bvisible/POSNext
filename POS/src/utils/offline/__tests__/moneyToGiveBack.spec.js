@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 vi.mock("dexie", () => import("./inMemoryDexie"))
 
 const { serviceDb, toGiveBackShelf } = await import("../serviceStore")
-const { itIsSettled, keepToGiveBack, keepWhatWasPaidTwice, paidTwice, readWhatIsToGiveBack, toGiveBack } = await import("../moneyToGiveBack")
+const { itIsSettled, keepToGiveBack, keepWhatWasPaidTwice, paidFromAPhone, paidTwice, readWhatIsToGiveBack, saidToGiveBack, toGiveBack } = await import("../moneyToGiveBack")
 
 const cash = (amount) => ({ mode_of_payment: "Cash", amount })
 
@@ -42,6 +42,29 @@ describe("what was paid twice", () => {
 
 	it("is left to the site when it says itself what becomes of money paid online", () => {
 		expect(paidTwice({ payments: [cash(40)], change_amount: 0 }, { paid_amount: 60, change_amount: 20, online_surplus: { refunded: 20 } })).toBe(0)
+	})
+})
+
+describe("an appointment a colleague had collected while the till had no network (29.12.2026)", () => {
+	globalThis.__ = (text, values = []) => values.reduce((said, value, at) => said.replace(`{${at}}`, value), text)
+	const WHY = "This appointment had already been collected: invoice SINV-1. To give the money back, make a return of invoice SINV-2."
+
+	it("was paid twice for all this till took, the change left out", () => {
+		expect(paidTwice({ payments: [cash(50)], change_amount: 0 }, { paid_amount: 50, change_amount: 0, collected_before: WHY })).toBe(50)
+		expect(paidTwice({ payments: [cash(100)], change_amount: 50 }, { paid_amount: 100, change_amount: 50, collected_before: WHY })).toBe(50)
+	})
+
+	it("is kept with its own reason, and the message says that one, never the phone of a guest", async () => {
+		serviceDb.to_give_back.rows.clear()
+		await readWhatIsToGiveBack()
+		await keepWhatWasPaidTwice({ sale: "b", invoice: "SINV-2", place: "Lea", paid: { payments: [cash(50)], change_amount: 0 } }, { collected_before: WHY })
+		expect(toGiveBack.value).toMatchObject([{ sale: "b", place: "Lea", amount: 50, why: WHY }])
+		expect(paidFromAPhone()).toBe(false)
+		expect(saidToGiveBack("Lea", 50, "b")).toBe(`Lea: 50.00 to give back. ${WHY}`)
+
+		await keepToGiveBack({ sale: "a", invoice: "SINV-9", place: "T4", amount: 20, at: 1 })
+		expect(paidFromAPhone()).toBe(true)
+		expect(saidToGiveBack("T4", 20, "a")).toBe("T4: 20.00 to give back to the guests, who had already paid it from their phone.")
 	})
 })
 
