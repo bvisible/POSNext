@@ -642,7 +642,9 @@ class TestTheTillMovesCancelsClocksAndBooksAppointments(FrappeTestCase):
 	def test_only_the_name_of_a_card_and_its_amounts_reach_the_till(self):
 		card = {"label": "Visa •••• 4242", "percent": 50, "accepted_on": "3 January 2027", "absent": 102.5}
 		told = appointments._kept_card({**card, "cancel": -1, "method": "pm_123"})
-		self.assertEqual(told, {**card, "percent": 50.0, "cancel": 0.0})
+		self.assertEqual(told, {**card, "percent": 50.0, "cancel": 0.0, "begun": True})
+		# Before the hour the dialog offers no absence: the till is told, or it would charge the customer of the next day
+		self.assertIs(appointments._kept_card({**card, "begun": False})["begun"], False)
 		for nothing in (None, "", [], {}, {"percent": 50}):
 			self.assertIsNone(appointments._kept_card(nothing))
 
