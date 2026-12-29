@@ -153,15 +153,16 @@ def _keep_the_address(invoice_name, recipients: str) -> None:
 
 
 def _of_the_invoice(invoice_name) -> tuple:
-	from pos_next.api.cash_entry import require_document_till
-
-	require_document_till("Sales Invoice", invoice_name)
+	"""The till and the customer of a sale. Whoever calls it has asked for the right on that sale first."""
 	return frappe.db.get_value("Sales Invoice", invoice_name, ["pos_profile", "customer"]) or (None, None)
 
 
 @frappe.whitelist()
 def get_missing_address(invoice_name: str) -> dict | None:
 	"""The words that ask the customer of this sale for their e-mail address; None when nothing is missing."""
+	from pos_next.api.cash_entry import require_document_till
+
+	require_document_till("Sales Invoice", invoice_name)
 	return _missing_address(*_of_the_invoice(invoice_name))
 
 
@@ -170,9 +171,10 @@ def note_customer_address(
 	email: str, invoice_name: str | None = None, pos_profile: str | None = None, customer: str | None = None
 ) -> dict:
 	"""Write the address the customer just gave on their file: the customer of a sale, or the one of a card at this till. `{"email"}`, empty when the file had one."""
-	from pos_next.api.cash_entry import require_till_access
+	from pos_next.api.cash_entry import require_document_till, require_till_access
 
 	if invoice_name:
+		require_document_till("Sales Invoice", invoice_name)
 		pos_profile, customer = _of_the_invoice(invoice_name)
 	else:
 		require_till_access(pos_profile)

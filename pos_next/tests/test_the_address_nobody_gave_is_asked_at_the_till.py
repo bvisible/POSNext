@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import frappe
 
-from pos_next.api import appointments, email
+from pos_next.api import appointments, cash_entry, email
 
 WORDS = {
 	"title": "No address yet",
@@ -24,6 +24,7 @@ class TheAddressNobodyGave(TestCase):
 		self.asked, self.answer = [], WORDS
 		for target, name, stand_in in (
 			(appointments, "_first_answer", self.site),
+			(cash_entry, "require_document_till", lambda doctype, name: None),
 			(email, "_of_the_invoice", lambda name: SALE),
 			(email.frappe.db, "get_value", lambda *args, **kwargs: SALE),
 		):
@@ -49,6 +50,18 @@ class TheAddressNobodyGave(TestCase):
 		self.answer = {"email": "lea@example.ch"}
 		self.assertEqual(email.note_customer_address("lea@example.ch", "INV-1"), {"email": "lea@example.ch"})
 		self.assertEqual(self.asked, [("pos_next_customer_address", *SALE, "lea@example.ch")])
+
+	def test_a_sale_of_another_till_is_neither_read_nor_written(self):
+		for act in (
+			lambda: email.get_missing_address("INV-1"),
+			lambda: email.note_customer_address("lea@example.ch", "INV-1"),
+		):
+			with patch.object(
+				cash_entry, "require_document_till", side_effect=frappe.PermissionError
+			) as door:
+				self.assertRaises(frappe.PermissionError, act)
+			door.assert_called_once_with("Sales Invoice", "INV-1")
+		self.assertEqual(self.asked, [])
 
 	def test_the_address_of_a_card_passes_the_door_of_its_till(self):
 		with patch("pos_next.api.cash_entry.require_till_access", side_effect=frappe.PermissionError) as door:
