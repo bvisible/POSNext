@@ -5499,7 +5499,8 @@ async function theCouponIsTaken() {
 	const applied = cartStore.appliedCoupon;
 	if (!applied?.coupon) return false;
 	const left = await leftOfTheCoupon(applied.coupon, applied.code);
-	if (left && !(applied.isGiftCard && balanceOf(left) < cartStore.additionalDiscount - 0.001)) return false;
+	//// Neoffice — what the card pays, once an offer on the whole ticket has its own part (neoffice-maintenance#4340)
+	if (left && !(applied.isGiftCard && balanceOf(left) < cartStore.takenByTheCoupon - 0.001)) return false;
 	cartStore.dropRefusedCoupon();
 	showWarning(__("Coupon {0} removed: {1}", [applied.code, __("This code is on a sale kept on this device, which the site does not have yet.")]), 10000);
 	return true;
@@ -5748,15 +5749,14 @@ async function processPayment(paymentData, replaceTheCorrectedSale) {
 				total_discount: cartStore.totalDiscount,
 				write_off_amount: paymentData.write_off_amount || 0,
 				//// Neoffice — the offline invoice carries the EFFECTIVE header discount (transaction-rule
-				//// amount, else coupon/manual) in ERPNext's discount_amount with apply_discount_on set, while
-				//// posa_gift_card_amount_used keeps the coupon/manual part alone so a rule discount never
+				//// amount and a gift card, else coupon/manual) in ERPNext's discount_amount with apply_discount_on set,
+				//// while posa_gift_card_amount_used keeps the card's part alone so a rule discount never
 				//// inflates the gift-card balance consumed; posa_coupon_code is upper-cased to match the
 				//// native Coupon Code we migrated to (b657e65f, 2026-01-30; 56877dce, 2026-01-14; 44ea4e9a,
 				//// 2026-07-09 "apply transaction-level rule discount in the cart").
 				//// use the effective header discount (rule/coupon/manual) — feature b
-				// Document-level discount: transaction-rule discount OR coupon/manual
-				// (effectiveHeaderDiscount merges them). Gift-card field stays the
-				// coupon/manual amount so a rule discount never inflates it.
+				// Document-level discount: transaction-rule discount AND gift card, OR coupon/manual
+				// (effectiveHeaderDiscount merges them).
 				discount_amount: cartStore.effectiveHeaderDiscount || 0,
 				//// Neoffice — the basis the till computed the totals on (the POS Profile's, else ERPNext's default), not
 				//// « Grand Total » whatever the profile says: the synced invoice then holds what the receipt printed.
@@ -5841,6 +5841,9 @@ async function processPayment(paymentData, replaceTheCorrectedSale) {
 				})),
 				grand_total: grandTotal,
 				total_taxes_and_charges: cartStore.totalTax,
+				//// Neoffice — what the house took off the whole sale and what a gift card paid: the paper given in a cut said neither, and its lines did not add up to its total (neoffice-maintenance#4340)
+				discount_amount: cartStore.effectiveHeaderDiscount || 0,
+				paid_by_gift_card: cartStore.paidByTheCard || 0,
 				payments: invoiceData.payments,
 				in_currencies: invoiceData.in_currencies, //// Neoffice — see invoiceData, above
 				paid_amount: paidAmount,

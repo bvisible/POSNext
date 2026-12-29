@@ -20,6 +20,8 @@ import { foldMenuLines } from "@/utils/menuGroups";
 import { paperWithTheTip } from "@/utils/tillTips";
 //// Neoffice — a sale paid in another currency says the notes, the change and the rate (asked on 2026-12-24)
 import { onTheTicket } from "@/utils/currencyTender";
+//// Neoffice — what the house took off and what a gift card paid, on two lines (neoffice-maintenance#4340)
+import { paidByCard, takenByTheHouse } from "@/utils/paidByCard";
 import { usePOSSettingsStore } from "@/stores/posSettings";
 
 //// use frappe-ui call instead of window.frappe.call in payment driver — cb23e1a8
@@ -123,7 +125,9 @@ function receiptDocFromQueuedInvoice(offlineId, raw) {
 		})),
 		grand_total: grandTotal,
 		total_taxes_and_charges: Number.parseFloat(raw.total_tax) || 0,
-		discount_amount: Number.parseFloat(raw.total_discount) || 0,
+		//// Neoffice — what is taken off the whole sale, as the booked invoice says it: upstream's figure held the discounts of the lines too, which are on their lines. A sale of before has that figure alone
+		discount_amount: Number.parseFloat(raw.discount_amount ?? raw.total_discount) || 0,
+		paid_by_gift_card: paidByCard(raw),
 		payments,
 		paid_amount: paidAmount,
 		change_amount: Number.parseFloat(raw.change_amount) || 0,
@@ -350,19 +354,18 @@ export function buildReceiptHTML(invoiceData) {
 							: ""
 					}
 					${
-						invoiceData.discount_amount
+						takenByTheHouse(invoiceData) /* //// Neoffice — without what a gift card paid, on its own line below */
 							? `
 					<div class="total-row" style="color: #28a745;"><span>${__("Additional Discount") /* //// Neoffice — see `discountLabel` */}${
-						invoiceData.additional_discount_percentage
+						invoiceData.additional_discount_percentage && !paidByCard(invoiceData)
 							? ` (${Number(invoiceData.additional_discount_percentage).toFixed(
 									1
 							  )}%)`
 							: ""
-					}:</span><span>-${formatCurrency(
-									Math.abs(invoiceData.discount_amount)
-							  )}</span></div>`
+					}:</span><span>-${formatCurrency(takenByTheHouse(invoiceData)) /* //// Neoffice — see above */}</span></div>`
 							: ""
 					}
+					${paidByCard(invoiceData) ? `<div class="total-row"><span>${__("Gift Card")}:</span><span>-${formatCurrency(paidByCard(invoiceData))}</span></div>` : "" /* //// Neoffice — see above */}
 					<div class="total-row grand-total"><span>${__("TOTAL:")}</span><span>${formatCurrency(
 		invoiceData.grand_total
 	)}</span></div>

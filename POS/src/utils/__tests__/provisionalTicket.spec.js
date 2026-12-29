@@ -483,6 +483,7 @@ describe("the provisional ticket prints where the till prints its receipts, and 
 			takeaway_number: "",
 			draft: "SINV-TABLE-0001",
 			discount_amount: 0,
+			paid_by_gift_card: 0,
 			items: cart.formatItemsForSubmission(cart.invoiceItems),
 		});
 	});

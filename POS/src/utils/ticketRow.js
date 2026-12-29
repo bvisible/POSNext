@@ -3,6 +3,7 @@ import { useFormatters } from "@/composables/useFormatters";
 import { roundCurrency } from "@/utils/currency";
 import { sayPayment } from "@/utils/currencyTender";
 import { invoicePreview } from "@/utils/invoicePreview";
+import { paidByCard, takenByTheHouse } from "@/utils/paidByCard";
 import { lookingFor, patternOf } from "@/utils/spellings";
 
 const { formatQuantity } = useFormatters();
@@ -81,8 +82,8 @@ export function refundedState(ticket) {
 }
 
 /**
- * The lines of a ticket and what turns their sum into its total: the discount of the sale, and the tax a till adds to its prices.
- * @returns {{ lines: { name: string, quantity: string, amount: number }[], discount: number, added: number }}
+ * The lines of a ticket and what turns their sum into its total: the discount of the sale, what a gift card paid of it, and the tax a till adds to its prices.
+ * @returns {{ lines: { name: string, quantity: string, amount: number }[], discount: number, card: number, added: number }}
  */
 export function sumOf(ticket) {
 	const lines = (ticket?.items || []).map((line) => ({
@@ -93,5 +94,5 @@ export function sumOf(ticket) {
 	const discount = Number(ticket?.discount_amount) || 0;
 	const goods = lines.reduce((sum, line) => sum + line.amount, 0);
 	const added = roundCurrency((Number(ticket?.grand_total) || 0) - (goods - discount));
-	return { lines, discount, added: lines.length && Math.abs(added) >= 0.01 ? added : 0 };
+	return { lines, discount: takenByTheHouse(ticket), card: paidByCard(ticket), added: lines.length && Math.abs(added) >= 0.01 ? added : 0 };
 }

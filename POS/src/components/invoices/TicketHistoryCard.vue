@@ -37,6 +37,10 @@
 				<dt>{{ __("Discount") }}</dt>
 				<dd class="flex-none tabular-nums">{{ formatCurrency(-sum.discount) }}</dd>
 			</div>
+			<div v-if="sum.card" class="flex justify-between gap-3 text-gray-700" data-test="ticket-gift-card">
+				<dt>{{ __("Gift Card") }}</dt>
+				<dd class="flex-none tabular-nums">{{ formatCurrency(-sum.card) }}</dd>
+			</div>
 			<div v-if="sum.added" class="flex justify-between gap-3 text-gray-700">
 				<dt>{{ __("Tax") }}</dt>
 				<dd class="flex-none tabular-nums">{{ formatCurrency(sum.added) }}</dd>

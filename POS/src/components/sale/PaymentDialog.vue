@@ -817,8 +817,9 @@
 												d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
 											/>
 										</svg>
-										<span class="text-xs font-medium text-orange-700">{{
-											__("Additional Discount")
+										<!-- //// Neoffice — with a gift card on the ticket the field is what the card pays, and says so (neoffice-maintenance#4340) -->
+										<span class="text-xs font-medium text-orange-700" data-testid="payment-discount-label">{{
+											cartStore.couponIsACard ? __("Gift Card") : __("Additional Discount")
 										}}</span>
 									</div>
 									<span
@@ -894,7 +895,9 @@
 										</button>
 									</div>
 									<!-- Percentage Button (1/4) -->
+									<!-- //// Neoffice — not for a gift card: it pays an amount -->
 									<button
+										v-if="!cartStore.couponIsACard"
 										@click="
 											additionalDiscountType = 'percentage';
 											handleAdditionalDiscountTypeChange();
@@ -953,14 +956,14 @@
 								}}</span>
 							</div>
 							<!-- Discount (shows the calculated additional discount amount) -->
-							<div
-								v-if="discountAmount > 0"
-								class="flex items-center justify-between text-sm"
-							>
+							<!-- //// Neoffice — without what a gift card pays, on its own line below: it adds up with an offer on the whole ticket (neoffice-maintenance#4340, 29.12.2026) -->
+							<div v-if="takenByTheHouse(ofTheCard, discountAmount) > 0" class="flex items-center justify-between text-sm">
 								<span class="text-gray-600 text-start">{{ __("Discount") }}</span>
-								<span class="font-medium text-[#0f7a4a] text-end"
-									>-{{ formatCurrency(discountAmount) }}</span
-								>
+								<span class="font-medium text-[#0f7a4a] text-end">-{{ formatCurrency(takenByTheHouse(ofTheCard, discountAmount)) }}</span>
+							</div>
+							<div v-if="paidByCard(ofTheCard)" class="flex items-center justify-between text-sm" data-testid="payment-gift-card">
+								<span class="text-gray-600 text-start">{{ __("Gift Card") }}</span>
+								<span class="font-medium text-gray-900 text-end">-{{ formatCurrency(paidByCard(ofTheCard)) }}</span>
 							</div>
 							<!-- Rounding (POS Profile rounds the total, D-5) -->
 							<div
@@ -2900,6 +2903,7 @@ import { entryToAddTo, lockedEntries, withoutEntry } from "@/utils/paymentEntrie
 import { offlineWorker } from "@/utils/offline/workerClient";
 import { logger } from "@/utils/logger";
 import { capInvoiceDiscount } from "@/utils/manualDiscount";
+import { asMuchAsTheCardCan, paidByCard, takenByTheHouse } from "@/utils/paidByCard"; //// Neoffice — see ofTheCard
 //// Neoffice — ours: our payment window (cash received block, change on a part, partial payment confirmed)
 import { isZeroTotal } from "@/utils/paymentCompletion";
 import { isFullyDiscountedLine } from "@/utils/cartLineLabels";
@@ -6039,8 +6043,24 @@ function getMethodTotal(methodName) {
 		.reduce((sum, entry) => sum + (entry.amount || 0) - (entry.change || 0), 0);
 }
 
+//// Neoffice — what the gift card of the ticket pays, for the two lines of the totals
+const ofTheCard = computed(() => ({ paid_by_gift_card: cartStore.paidByTheCard || 0 }));
+
+//// Neoffice — added function (no upstream equivalent). With a gift card on the ticket the field is what the card pays: all it holds and all that is due, never more. The till's « Max Discount
+//// Percentage Allowed » is for what the cashier grants; it cut the card of the customer (neoffice-maintenance#4340, 29.12.2026).
+function handleWhatTheCardPays() {
+	additionalDiscountType.value = "amount";
+	const amount = asMuchAsTheCardCan(localAdditionalDiscount.value, {
+		balance: cartStore.appliedCoupon?.availableBalance,
+		due: cartStore.amountDueBeforeAdditionalDiscount,
+	});
+	if (amount !== (Number(localAdditionalDiscount.value) || 0)) localAdditionalDiscount.value = amount;
+	emit("update-additional-discount", amount);
+}
+
 // Additional discount handlers
 function handleAdditionalDiscountChange() {
+	if (cartStore.couponIsACard) return handleWhatTheCardPays(); //// Neoffice — see above
 	const isPercentage = additionalDiscountType.value === "percentage";
 	const { amount, value, limited } = capInvoiceDiscount({
 		value: localAdditionalDiscount.value,

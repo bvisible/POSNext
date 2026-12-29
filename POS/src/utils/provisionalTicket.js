@@ -63,7 +63,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 /**
  * The order the cart shows, as the till's payment sends it (useInvoice.submitInvoice): each line at its rate after its
  * discount (formatItemsForSubmission), the order's discount as the payment applies it (effectiveHeaderDiscount, a
- * whole-cart coupon included), the customer, the till, the table or the takeaway order. `draft` names the open order
+ * whole-cart coupon included, and what a gift card pays of it), the customer, the till, the table or the takeaway order. `draft` names the open order
  * the server holds, which it only reads (what a guest already paid).
  */
 export function orderToPrint(cartStore, profile) {
@@ -79,6 +79,7 @@ export function orderToPrint(cartStore, profile) {
 		takeaway_number: cartStore.takeawayNumber || "",
 		draft: cartStore.currentDraftId || null,
 		discount_amount: cartStore.effectiveHeaderDiscount || 0,
+		paid_by_gift_card: cartStore.paidByTheCard || 0,
 		items: cartStore.formatItemsForSubmission(toRaw(cartStore.invoiceItems)),
 	};
 }

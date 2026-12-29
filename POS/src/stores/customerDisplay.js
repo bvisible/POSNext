@@ -646,6 +646,7 @@ export const useCustomerDisplayStore = defineStore("customerDisplay", () => {
 			subtotal: data.subtotal || 0,
 			total_tax: data.total_tax || 0,
 			discount_amount: data.discount_amount || 0,
+			paid_by_gift_card: data.paid_by_gift_card || 0, //// Neoffice — neoffice-maintenance#4340
 			grand_total: data.grand_total || 0,
 			currency: data.currency || "EUR",
 			_updated_at: data._updated_at || null,

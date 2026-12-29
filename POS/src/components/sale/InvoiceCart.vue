@@ -2166,9 +2166,9 @@
 						<span class="text-xs font-bold text-emerald-800">{{
 							__("Customer saves")
 						}}</span>
-						<!-- //// Neoffice — not while an offer is in its place: the amount read « 10.00, by the card » (neoffice-maintenance#4340) -->
+						<!-- //// Neoffice — not while an offer is in its place: the amount read « 10.00, by the coupon ». Nor a gift card: what it pays has its own line, below (neoffice-maintenance#4340) -->
 						<span
-							v-if="cartStore.appliedCoupon && !cartStore.couponSetAside"
+							v-if="cartStore.appliedCoupon && !cartStore.appliedCoupon.isGiftCard && !cartStore.couponSetAside"
 							class="inline-flex items-center rounded-full border border-emerald-300 bg-white ps-2 text-[11px] font-bold text-emerald-800 min-w-0"
 						>
 							<span class="truncate" dir="ltr">{{
@@ -2189,6 +2189,29 @@
 					<span class="text-sm font-extrabold text-emerald-700 tabular-nums" dir="ltr">
 						−{{ formatCurrency(displayDiscountAmount) }}
 					</span>
+				</div>
+				<!-- //// Neoffice — what a gift card pays: money already paid, no discount. It adds up with an offer on the whole ticket, and the cart says the two apart (neoffice-maintenance#4340, 29.12.2026) -->
+				<div
+					v-if="cartStore.appliedCoupon?.isGiftCard"
+					class="flex items-center justify-between gap-2 mb-0.5 rounded px-1.5 py-1 -mx-0.5 max-sm:col-span-3 max-sm:order-last"
+					data-testid="paid-by-gift-card"
+				>
+					<div class="flex items-center gap-1.5 min-w-0">
+						<FeatherIcon name="gift" class="w-3.5 h-3.5 text-gray-700 flex-shrink-0" />
+						<span class="text-xs font-bold text-gray-900 whitespace-nowrap">{{ __("Gift Card") }}</span>
+						<span class="inline-flex items-center rounded-full border border-gray-300 bg-white ps-2 text-[11px] font-bold text-gray-900 min-w-0">
+							<span class="truncate" dir="ltr">{{ cartStore.appliedCoupon.code }}</span>
+							<button
+								type="button"
+								class="w-7 h-6 flex items-center justify-center hover:text-red-700"
+								:aria-label="__('Remove coupon {0}', [cartStore.appliedCoupon.code])"
+								@click="cartStore.removeDiscountFromCart()"
+							>
+								<FeatherIcon name="x" class="w-3 h-3" />
+							</button>
+						</span>
+					</div>
+					<span class="text-sm font-extrabold text-gray-900 tabular-nums" dir="ltr">−{{ formatCurrency(cartStore.paidByTheCard) }}</span>
 				</div>
 				<!-- PN-130: discount split by source (F&F vs promotion vs coupon…) -->
 				<div
@@ -2726,7 +2749,7 @@ import { cartRowOf, rowKeyOf } from "@/utils/cartRow";
 import { hasLeftForTheKitchen, showsKitchenState } from "@/utils/lineKitchenState";
 //// Neoffice — the badge of a dish sent to the kitchen shows its status through kitchenStatusLabel (NeoResto lot 1, task 9)
 import { kitchenStatusLabel } from "@/utils/kitchenStatus";
-import { DEFAULT_CURRENCY, formatCurrency as formatCurrencyUtil } from "@/utils/currency";
+import { DEFAULT_CURRENCY, formatCurrency as formatCurrencyUtil, roundCurrency } from "@/utils/currency"; //// Neoffice — roundCurrency: see displayDiscountAmount
 import { useFormatters } from "@/composables/useFormatters";
 import { useCartSort } from "@/composables/useCartSort";
 import { isOffline } from "@/utils/offline";
@@ -3429,7 +3452,8 @@ const displayDiscountAmount = computed(() => {
 		(sum, item) => sum + (Number.parseFloat(item.discount_amount) || 0),
 		0
 	);
-	const storeDiscount = Number.parseFloat(props.discountAmount) || 0;
+	//// Neoffice — without what a gift card pays, which is no saving and has its own line (neoffice-maintenance#4340)
+	const storeDiscount = roundCurrency((Number.parseFloat(props.discountAmount) || 0) - (cartStore.paidByTheCard || 0));
 	// Prefer the larger value: store total includes header/additional discounts;
 	// line sum is fresher when offer stamps land before the incremental cache.
 	return Math.max(lineDiscounts, storeDiscount);
@@ -4037,7 +4061,7 @@ const discountBreakdownRows = computed(() => {
 	push(LINE_SOURCE.MANUAL, __("Manual discount"), totals[LINE_SOURCE.MANUAL], "text-gray-600");
 	//// Neoffice — what the price announced at booking takes off, by its own name (28.12.2026)
 	push(LINE_SOURCE.ANNOUNCED, lineSourceLabel(LINE_SOURCE.ANNOUNCED), totals[LINE_SOURCE.ANNOUNCED], "text-gray-600");
-	const header = cartStore.takenByTheCoupon || 0; //// Neoffice — 0 while an offer on the whole ticket is in its place (neoffice-maintenance#4340)
+	const header = cartStore.paidByTheCard ? 0 : cartStore.takenByTheCoupon || 0; //// Neoffice — 0 while an offer on the whole ticket is in its place, and for a gift card, on its own line (neoffice-maintenance#4340)
 	const coupon = cartStore.appliedCoupon;
 	push(
 		"header",

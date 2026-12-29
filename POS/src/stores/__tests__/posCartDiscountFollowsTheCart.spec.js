@@ -2,7 +2,8 @@
  * //// Neoffice — added file (no upstream equivalent). The discount of a coupon, a gift card or a manual amount follows the cart:
  * //// it was capped only when it was applied, so removing lines left a discount above what is owed (a card of 150.00 on a cart of
  * //// 76.60, then two lines removed: Total général -46.60, the payment window stuck on a « paid online » surplus that never was;
- * //// maintenance#3201). It only goes down, never up: the amount the cashier chose is hers.
+ * //// maintenance#3201). It only goes down, never up: the amount the cashier chose is hers. A gift card that gives all it can follows
+ * //// both ways: it is the customer's money, and pays what is left (neoffice-maintenance#4340, 29.12.2026).
  * @vitest-environment jsdom
  */
 import { createPinia, setActivePinia } from "pinia"
@@ -94,13 +95,43 @@ describe("the discount follows the cart", () => {
 	})
 
 	it("the discount never goes up when a line is added", async () => {
-		cart.applyDiscountToCart({ ...card })
+		cart.$patch({ additionalDiscount: 76.6 })
 
 		cart.addItem(line("D", 10))
 		await nextTick()
 
 		expect(cart.additionalDiscount).toBe(76.6)
 		expect(cart.grandTotal).toBe(10)
+	})
+
+	it("a gift card that gives all it can pays the line that is added too, and no more than it holds", async () => {
+		cart.applyDiscountToCart({ ...card })
+
+		cart.addItem(line("D", 10))
+		await nextTick()
+		expect([cart.additionalDiscount, cart.grandTotal, cart.appliedCoupon.remainingBalance]).toEqual([86.6, 0, 63.4])
+
+		cart.addItem(line("E", 100))
+		await nextTick()
+		expect([cart.additionalDiscount, cart.grandTotal, cart.appliedCoupon.remainingBalance]).toEqual([150, 36.6, 0])
+	})
+
+	it("an amount typed for the card stays hers, a line added or taken off", async () => {
+		cart.applyDiscountToCart({ ...card })
+		for (let i = 0; i < 3; i++) await nextTick()
+		cart.$patch({ additionalDiscount: 40 })
+
+		cart.addItem(line("D", 10))
+		await nextTick()
+		expect(cart.additionalDiscount).toBe(40)
+
+		for (const code of ["B", "C", "D"]) cart.removeItem(code, "Nos")
+		await nextTick()
+		expect(cart.additionalDiscount).toBe(30)
+
+		cart.addItem(line("D", 10))
+		await nextTick()
+		expect([cart.additionalDiscount, cart.grandTotal]).toEqual([30, 10])
 	})
 
 	it("a discount that is below what is owed stays as it is when a line is removed", async () => {

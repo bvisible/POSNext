@@ -84,6 +84,9 @@ from pos_next.api.security import ensure_desk_user, ensure_pos_user, is_pos_supe
 # //// Neoffice — a report reads no User Permission by itself: see user_permission_scope (maintenance#2296).
 from pos_next.pos_next.report import user_permission_scope
 
+# //// Neoffice — what a gift card pays is no discount of the shift (see the function)
+from pos_next.api.gift_cards import off_by_the_house_in_sql
+
 
 
 def _ensure_report_chart_access(filters: dict) -> None:
@@ -688,7 +691,7 @@ def fetch_shifts_with_invoices(filters):
 
 			COALESCE(SUM(CASE WHEN si.is_return = 0 THEN si.grand_total ELSE 0 END), 0) AS gross_sales,
 			COALESCE(SUM(CASE WHEN si.is_return = 1 THEN ABS(si.grand_total) ELSE 0 END), 0) AS returns,
-			COALESCE(SUM(CASE WHEN si.is_return = 0 THEN si.discount_amount ELSE 0 END), 0) AS discounts,
+			COALESCE(SUM(CASE WHEN si.is_return = 0 THEN {off_by_the_house_in_sql("si")} ELSE 0 END), 0) AS discounts, -- //// Neoffice — without the gift cards
 			COALESCE(SUM(CASE WHEN si.is_return = 0 THEN si.total_qty ELSE 0 END), 0) AS qty_sold,
 
 			COUNT(CASE WHEN si.is_return = 0 THEN 1 END) AS invoices,

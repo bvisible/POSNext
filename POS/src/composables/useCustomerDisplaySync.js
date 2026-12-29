@@ -27,6 +27,7 @@ import { createResource } from "frappe-ui"
 import { ref, watch, onUnmounted, toRaw } from "vue"
 import { usePOSCartStore } from "@/stores/posCart"
 import { logger } from "@/utils/logger"
+import { takenByTheHouse } from "@/utils/paidByCard" //// Neoffice — see discount_amount
 
 const log = logger.create("CustomerDisplaySync")
 
@@ -88,7 +89,9 @@ function buildCartPayload(cartStore, currency = "EUR") {
 		customer_name: cartStore.customer?.customer_name || null,
 		subtotal: cartStore.subtotal || 0,
 		total_tax: cartStore.totalTax || 0,
-		discount_amount: cartStore.totalDiscount || 0,
+		//// Neoffice — what a gift card pays is no discount: the customer reads it on a line of its own (neoffice-maintenance#4340)
+		discount_amount: takenByTheHouse({ paid_by_gift_card: cartStore.paidByTheCard }, cartStore.totalDiscount),
+		paid_by_gift_card: cartStore.paidByTheCard || 0,
 		grand_total: cartStore.grandTotal || 0,
 		currency: currency,
 	}
@@ -371,6 +374,7 @@ export function useCustomerDisplaySync() {
 				() => cartStore.customer?.name || cartStore.customer,
 				() => cartStore.grandTotal,
 				() => cartStore.totalDiscount,
+				() => cartStore.paidByTheCard, //// Neoffice — the offer set aside, the card may pay in its place, the total unchanged
 			],
 			() => {
 				// Debounced sync

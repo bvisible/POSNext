@@ -123,13 +123,22 @@ describe("a sale kept on the device", () => {
 
 	it("says no code when the card took nothing off", async () => {
 		expect((await corrected(CARD, 0)).kept).toMatchObject({ coupon_code: null, posa_coupon_code: null, applied_coupon: { code: "gc-1" } })
-		const cart = aCart()
-		cart.applyDiscountToCart(CARD)
-		await settled()
-		cart.$patch({ ruleHeaderDiscount: 10 })
-		expect(cart.couponOfTheSale().coupon_code, "an offer on the whole sale is in its place").toBeNull()
-		cart.$patch({ bypassRuleDiscount: true })
-		expect(cart.couponOfTheSale().coupon_code).toBe("gc-1")
+	})
+
+	it("says no code of a coupon an offer on the whole sale stands in place of, and the code of a card beside it", async () => {
+		for (const [coupon, said] of [
+			[WHOLE, null],
+			[CARD, "gc-1"],
+		]) {
+			setActivePinia(createPinia())
+			const cart = aCart()
+			cart.applyDiscountToCart(coupon)
+			await settled()
+			cart.$patch({ ruleHeaderDiscount: 10 })
+			expect(cart.couponOfTheSale().coupon_code, coupon.code).toBe(said)
+			cart.$patch({ bypassRuleDiscount: true })
+			expect(cart.couponOfTheSale().coupon_code).toBe(coupon.code)
+		}
 	})
 })
 
