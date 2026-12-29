@@ -62,6 +62,8 @@ def send_invoice_email(invoice_name: str | None, recipients, subject=None, messa
 		print_letterhead=True,
 	)
 
+	_keep_the_address(invoice_name, recipients)
+
 	return {
 		"success": True,
 		"communication": comm.get("name") if isinstance(comm, dict) else comm,
@@ -115,4 +117,63 @@ def get_invoice_email_context(invoice_name: str | None):
 		"message": message,
 		"print_format": print_format,
 		"customer_name": inv.customer_name or inv.customer,
+		# //// Neoffice — the address typed here is then written on the file: the window says so before it is sent (29.12.2026)
+		"keeps_address": bool(_missing_address(inv.pos_profile, inv.customer)),
 	}
+
+
+# //// Neoffice — the e-mail address of a customer who has none (29.12.2026, neoffice-maintenance#4341). Whoever books by telephone gives a name and a number, never an address: said aloud it is
+# //// never written right. The till asks once they are there: on their card, in the window after a payment, and by the address an invoice is sent to. The site's hook decides who is missing one (never the
+# //// customer of a quick sale) and writes it on the file; on a site that declares none, nothing is asked.
+def _missing_address(pos_profile, customer) -> dict | None:
+	from pos_next.api.appointments import ADDRESS_HOOK, _first_answer, address_words
+
+	if not pos_profile or not customer:
+		return None
+	return address_words(_first_answer(ADDRESS_HOOK, pos_profile, customer))
+
+
+def _note(pos_profile, customer, email) -> str:
+	from pos_next.api.appointments import ADDRESS_HOOK, _first_answer
+
+	noted = _first_answer(ADDRESS_HOOK, pos_profile, customer, email) if pos_profile and customer else None
+	return (noted.get("email") or "") if isinstance(noted, dict) else ""
+
+
+def _keep_the_address(invoice_name, recipients: str) -> None:
+	"""The address an invoice was sent to, on the file of a customer who has none. The invoice has left: nothing here may say it did not."""
+	if "," in recipients:
+		return
+	said = len(frappe.message_log)
+	try:
+		_note(*frappe.db.get_value("Sales Invoice", invoice_name, ["pos_profile", "customer"]), recipients)
+	except Exception:
+		del frappe.message_log[said:]
+		frappe.log_error("POS: address not kept", frappe.get_traceback())
+
+
+def _of_the_invoice(invoice_name) -> tuple:
+	from pos_next.api.cash_entry import require_document_till
+
+	require_document_till("Sales Invoice", invoice_name)
+	return frappe.db.get_value("Sales Invoice", invoice_name, ["pos_profile", "customer"]) or (None, None)
+
+
+@frappe.whitelist()
+def get_missing_address(invoice_name: str) -> dict | None:
+	"""The words that ask the customer of this sale for their e-mail address; None when nothing is missing."""
+	return _missing_address(*_of_the_invoice(invoice_name))
+
+
+@frappe.whitelist(methods=["POST"])
+def note_customer_address(
+	email: str, invoice_name: str | None = None, pos_profile: str | None = None, customer: str | None = None
+) -> dict:
+	"""Write the address the customer just gave on their file: the customer of a sale, or the one of a card at this till. `{"email"}`, empty when the file had one."""
+	from pos_next.api.cash_entry import require_till_access
+
+	if invoice_name:
+		pos_profile, customer = _of_the_invoice(invoice_name)
+	else:
+		require_till_access(pos_profile)
+	return {"email": _note(pos_profile, customer, email)}

@@ -2040,6 +2040,13 @@
 						<p v-if="uiStore.lastDueAmount > 0" class="mt-1 text-sm font-medium text-amber-700">
 							{{ __("Remaining: {0}", [formatCurrency(uiStore.lastDueAmount)]) }}
 						</p>
+						<!-- //// Neoffice — whoever booked by telephone has no e-mail address: it is asked while they are there (29.12.2026) -->
+						<AskForAddress
+							v-if="missingAddress"
+							class="mt-4"
+							:words="missingAddress.words"
+							:target="{ invoice_name: missingAddress.invoice }"
+						/>
 					</div>
 				</template>
 				<template #actions>
@@ -2598,6 +2605,7 @@ import ProductManagement from "@/components/sale/ProductManagement.vue";
 import PromotionManagement from "@/components/sale/PromotionManagement.vue";
 //// Neoffice — e-mail-the-invoice dialog (4239ea8d, 2026-03-24 "add email invoice
 //// functionality with PDF attachment").
+import AskForAddress from "@/components/sale/AskForAddress.vue";
 import EmailInvoiceDialog from "@/components/sale/EmailInvoiceDialog.vue";
 //// Neoffice — upstream imports ReturnInvoiceDialog here: it is opened by the tickets (InvoiceHistoryDialog) since 28.12.2026
 import ExpenseDialog from "@/components/sale/ExpenseDialog.vue";
@@ -3493,6 +3501,23 @@ const selectedInvoiceForView = ref(null);
 //// over the gift-card codes an invoice just created (703f2046, 2026-01-14).
 // Email Invoice dialog
 const showEmailInvoiceDialog = ref(false);
+//// Neoffice — the customer of the sale just paid has no e-mail address: how the site asks for it, `{ invoice, words }` or null (29.12.2026). Read once the window is there, never waited for.
+const missingAddress = ref(null);
+watch(
+	() => (uiStore.showSuccessDialog && paidWindow.value.canBeMailed ? uiStore.lastInvoiceName : ""),
+	async (invoice) => {
+		missingAddress.value = null;
+		if (!invoice || offlineStore.isOffline) return;
+		try {
+			const answer = await call("pos_next.api.email.get_missing_address", { invoice_name: invoice });
+			const words = answer?.message ?? answer;
+			if (words?.title && uiStore.showSuccessDialog && uiStore.lastInvoiceName === invoice)
+				missingAddress.value = { invoice, words };
+		} catch (error) {
+			console.warn("The address of the customer could not be asked for:", error);
+		}
+	},
+);
 
 // Gift Card Created dialog
 const showGiftCardCreatedDialog = ref(false);

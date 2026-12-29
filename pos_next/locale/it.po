@@ -1283,3 +1283,7 @@ msgstr "Sconto"
 #, python-brace-format
 msgid "{0} cannot be given back in part."
 msgstr "Non è possibile restituire {0} in parte."
+
+#: POS/src/components/sale/EmailInvoiceDialog.vue
+msgid "This address will be kept on the customer's file."
+msgstr "Questo indirizzo sarà conservato nella scheda del cliente."

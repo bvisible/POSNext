@@ -37174,3 +37174,7 @@ msgstr "Ce code figure sur une vente conservée sur cet appareil, que le site n'
 #, python-brace-format
 msgid "The return {0} gave {1} back to the gift card {2}, which now holds {3}: the rest is already spent. First cancel what was paid with it, or enter a new sale of what was brought back."
 msgstr "Le retour {0} a rendu {1} à la carte cadeau {2}, qui contient maintenant {3} : le reste est déjà dépensé. Annulez d'abord ce qui a été payé avec cette carte, ou saisissez une nouvelle vente de ce qui a été rapporté."
+
+#: POS/src/components/sale/EmailInvoiceDialog.vue
+msgid "This address will be kept on the customer's file."
+msgstr "Cette adresse sera conservée dans la fiche du client."

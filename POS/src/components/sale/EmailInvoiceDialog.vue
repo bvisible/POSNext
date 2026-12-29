@@ -22,6 +22,10 @@
 						type="email"
 						:placeholder="__('Enter email address')"
 					/>
+					<!-- //// Neoffice — a customer who has no address yet: this one goes on their file (29.12.2026) -->
+					<p v-if="emailData.keeps_address" class="mt-1 text-start text-xs text-gray-600" data-test="address-kept">
+						{{ __("This address will be kept on the customer's file.") }}
+					</p>
 				</div>
 
 				<!-- Subject -->
@@ -133,6 +137,7 @@ async function fetchEmailContext() {
 			subject: ctx.subject || "",
 			message: ctx.message || "",
 			print_format: ctx.print_format || "Neopos Receipt",
+			keeps_address: Boolean(ctx.keeps_address),
 		}
 	} catch (err) {
 		console.error("Failed to load email context:", err)

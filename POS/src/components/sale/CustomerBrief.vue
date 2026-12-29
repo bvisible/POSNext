@@ -55,6 +55,14 @@
 			>
 		</div>
 
+		<!-- //// Neoffice — whoever booked by telephone has no e-mail address: it is asked while they are there (29.12.2026) -->
+		<AskForAddress
+			v-if="brief.address && posProfile"
+			class="mt-3"
+			:words="brief.address"
+			:target="{ pos_profile: posProfile, customer: brief.customer }"
+		/>
+
 		<template v-if="folded">
 			<p v-if="brief.last" class="mt-2" data-test="brief-last">
 				<b>{{ brief.last.when }}</b> · {{ brief.last.services.join(", ") }}
@@ -208,12 +216,15 @@
 <script setup>
 /** `brief`: the card as the site gives it (`useAppointment().briefOf`). `chosen`: the codes of the services being booked, for the allergy test they ask. */
 import { computed, ref, watch } from "vue";
+import AskForAddress from "@/components/sale/AskForAddress.vue";
 import { allergyToSay } from "@/utils/customerBrief";
 
 const props = defineProps({
 	brief: { type: Object, required: true },
 	chosen: { type: Array, default: () => [] },
 	compact: { type: Boolean, default: false },
+	// the till that asks: without it the card asks for no address
+	posProfile: { type: String, default: "" },
 });
 
 // Lucide « shopping-bag »
