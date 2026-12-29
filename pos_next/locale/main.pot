@@ -35591,3 +35591,7 @@ msgstr ""
 #, python-brace-format
 msgid "The return {0} gave {1} back to the gift card {2}, which now holds {3}: the rest is already spent. First cancel what was paid with it, or enter a new sale of what was brought back."
 msgstr ""
+
+#: POS/src/components/sale/EmailInvoiceDialog.vue
+msgid "This address will be kept on the customer's file."
+msgstr ""

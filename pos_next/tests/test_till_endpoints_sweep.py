@@ -381,6 +381,9 @@ class TestTillEndpointsSweep(FrappeTestCase):
 				_past_the_gate(lambda: invoices.prepare_return_invoice(fx.invoice), frappe.ValidationError),
 			),
 			("get_invoice_email_context", lambda: email.get_invoice_email_context(fx.invoice)),
+			("get_missing_address", lambda: email.get_missing_address(fx.invoice)),  # //// Neoffice — the address nobody gave (29.12.2026)
+			("note_customer_address of a sale", lambda: email.note_customer_address("zz.sweep@example.com", fx.invoice)),  # //// Neoffice — idem
+			("note_customer_address of a card", lambda: email.note_customer_address("zz.sweep@example.com", None, PROFILE, NONE)),  # //// Neoffice — idem
 			("update_cart_data", lambda: customer_display.update_cart_data(fx.shift, "{}")),
 			("clear_cart_cache", lambda: customer_display.clear_cart_cache(fx.shift)),
 			("notify_sale_complete", lambda: customer_display.notify_sale_complete(fx.shift)),

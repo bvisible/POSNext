@@ -125,6 +125,9 @@ FILE_HOOK = "pos_next_appointment_customer_file"
 # //// and what the site's assistant says of them, `(pos_profile, customer) -> str | None`, asked once the facts are on the screen
 BRIEF_HOOK = "pos_next_customer_brief"
 SENTENCE_HOOK = "pos_next_customer_sentence"
+# //// Neoffice — the e-mail address of a customer who has none, asked while they are there (29.12.2026; pos_next.api.email)
+ADDRESS_HOOK = "pos_next_customer_address"
+ADDRESS_WORDS = ("title", "note", "field", "save", "noted")
 
 # More than a salon books in a day, and than one appointment holds lines: a hook that answers more is cut, never trusted
 MOST_APPOINTMENTS = 300
@@ -1704,8 +1707,15 @@ def _brief(value) -> dict | None:
 			if allergy and _text(allergy.get("title"))
 			else None
 		),
+		"address": address_words(value.get("address")),
 		"sentence": bool(value.get("nora")),
 	}
+
+
+# //// Neoffice — the words that ask for an e-mail address nobody gave (29.12.2026): they come from the site, and None when one of them is missing
+def address_words(value) -> dict | None:
+	words = {key: _text(value.get(key), 300) for key in ADDRESS_WORDS} if isinstance(value, dict) else {}
+	return words if words and all(words.values()) else None
 
 
 @frappe.whitelist()

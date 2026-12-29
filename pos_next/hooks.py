@@ -832,6 +832,9 @@ pos_next_appointment_book = []
 # //// `(pos_profile, customer) -> dict | None` and `(pos_profile, customer) -> str | None`; the shape is `_brief` in pos_next.api.appointments
 pos_next_customer_brief = []
 pos_next_customer_sentence = []
+# //// Neoffice — the e-mail address of a customer who has none (booked by telephone, neoffice-maintenance#4341), asked on the card and after a sale. Contract
+# //// `(pos_profile, customer, email=None) -> {title, note, field, save, noted} | {email} | None`: the words that ask for it, or what was written on the file
+pos_next_customer_address = []
 # //// Neoffice — the time lane: the gestures of the time of an appointment, and its state
 pos_next_appointment_time_action = []
 pos_next_appointment_time_state = []

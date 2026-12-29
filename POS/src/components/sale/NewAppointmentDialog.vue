@@ -32,7 +32,7 @@
 				</div>
 
 				<!-- //// Neoffice — on a phone, and on a tablet held upright (28.12.2026), the card at the right has no room: the same, folded, under her name -->
-				<CustomerBrief v-if="brief" :brief="brief" :chosen="codes" compact class="lg:hidden" data-test="new-brief-phone">
+				<CustomerBrief v-if="brief" :brief="brief" :chosen="codes" :pos-profile="shiftStore.profileName" compact class="lg:hidden" data-test="new-brief-phone">
 					<template #sentence><p v-if="sentence" dir="auto" class="mt-3 rounded-xl bg-gray-100 px-3 py-2 dark:bg-gray-800">{{ sentence }}</p></template>
 				</CustomerBrief>
 
@@ -105,7 +105,7 @@
 				<p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400"><span v-if="brief" class="max-lg:hidden">{{ __("Customer") }}</span><span :class="brief ? 'lg:hidden' : ''">{{ __("What will be created") }}</span></p>
 			</template>
 			<template #card>
-				<CustomerBrief v-if="brief" :brief="brief" :chosen="codes" class="max-lg:hidden" />
+				<CustomerBrief v-if="brief" :brief="brief" :chosen="codes" :pos-profile="shiftStore.profileName" class="max-lg:hidden" />
 			</template>
 			<template #foot>
 				<!-- //// Neoffice — the appointment as it takes shape, in three lines above the button: it stays in view while her card scrolls -->
