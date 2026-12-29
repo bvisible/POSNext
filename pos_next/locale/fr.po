@@ -37106,3 +37106,8 @@ msgstr "Videz ce panier. Un article que vous y avez ajouté est alors vendu sép
 #: POS/src/composables/useSaleToCollect.js
 msgid "This sale no longer exists."
 msgstr "Cette vente n'existe plus."
+
+#: POS/src/components/sale/ReturnInvoiceDialog.vue:936
+#, python-brace-format
+msgid "{0} cannot be given back in part."
+msgstr "Il n'est pas possible de rendre {0} en partie."

@@ -27943,6 +27943,11 @@ msgctxt "Menu courses"
 msgid "{0} courses"
 msgstr ""
 
+#: POS/src/components/sale/ReturnInvoiceDialog.vue:936
+#, python-brace-format
+msgid "{0} cannot be given back in part."
+msgstr ""
+
 #: POS/src/pages/POSSale.vue:5724
 #: pos_next/public/pos/assets/POSSale-CPIklKdN.js:70
 #: pos_next/public/pos/assets/POSSale-DU_AQXZv.js:237

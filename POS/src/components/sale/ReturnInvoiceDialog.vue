@@ -930,6 +930,11 @@ function normalizeItemQuantity(item) {
 }
 function typeReturnQuantity(item, typed) {
 	item.return_qty = Number.parseFloat(String(typed).replace(",", "."));
+	//// Neoffice — a unit that cannot be cut comes back whole, and the window says so: the server refused the half after the amount had been shown (29.12.2026)
+	if (item.comes_back_whole && !Number.isInteger(item.return_qty) && item.return_qty > 0) {
+		item.return_qty = Math.max(1, Math.floor(item.return_qty));
+		showWarning(__("{0} cannot be given back in part.", [item.item_name]));
+	}
 	normalizeItemQuantity(item);
 }
 
