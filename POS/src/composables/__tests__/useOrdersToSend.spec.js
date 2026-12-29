@@ -511,6 +511,13 @@ describe("a bill paid without the network", () => {
 		expect(said).toEqual([["warning", "T4: 20.00 to give back to the guests, who had already paid it from their phone."]])
 	})
 
+	it("sold with a coupon that had served elsewhere meanwhile, is told in the words of the site (29.12.2026)", () => {
+		const why = "The coupon Welcome had already served elsewhere, on invoice SINV-0."
+		window.dispatchEvent(new CustomEvent("offlineSalesToTell", { detail: [{ sale: "pos_offline_8", customer: "Mrs Keller", about_its_coupon: why }] }))
+
+		expect(said).toEqual([["warning", `Mrs Keller: ${why}`]])
+	})
+
 	it("taken back, waits again to be sent", async () => {
 		cart.setRestaurantTable(T4)
 		aRow("soup")

@@ -65,8 +65,8 @@ describe("D-R3-08: a coupon refused at Checkout", () => {
 
 		it("drops a whole-cart coupon and its discount", () => {
 			cart.applyDiscountToCart({ name: "UIT-MAX1", code: "UIT-MAX1", percentage: 10, type: "percentage" })
-			//// Neoffice — read from the coupon itself, `couponCode` is not told by our cart
 			expect(cart.appliedCoupon?.code).toBe("UIT-MAX1")
+			expect(cart.couponCode).toBe("UIT-MAX1") //// Neoffice — 29.12.2026
 			expect(cart.additionalDiscount).toBeGreaterThan(0)
 			expect(cart.dropRefusedCoupon()).toBe(true)
 			expect(cart.appliedCoupon).toBeNull()

@@ -374,6 +374,7 @@ import { usePOSCartStore } from "@/stores/posCart";
 import { call } from "@/utils/apiWrapper";
 //// Neoffice — see its use (25.12.2026)
 import { isNoAnswer } from "@/utils/noAnswer";
+import { balanceOf } from "@/utils/offline/couponsWaiting"; //// Neoffice — see leftOf
 import {
 	COUPON_REASON_BETTER_DISCOUNT_EXISTS,
 	discountTotalsBySource,
@@ -439,6 +440,11 @@ const props = defineProps({
 	shopCodes: {
 		type: Array,
 		default: () => [],
+	},
+	//// Neoffice — what the sales kept on this device leave of a coupon, which the site does not know (utils/offline/couponsWaiting.js, 29.12.2026): (coupon, code) => the coupon, or null
+	leftOf: {
+		type: Function,
+		default: null,
 	},
 });
 
@@ -627,6 +633,13 @@ async function applyCoupon() {
 			return;
 		}
 
+		//// Neoffice — see leftOf
+		const left = props.leftOf ? await props.leftOf(validationData.coupon, couponCode.value) : validationData.coupon;
+		if (!left) {
+			errorMessage.value = __("This code is on a sale kept on this device, which the site does not have yet.");
+			return;
+		}
+
 		if (fnfEligible.value) {
 			await applyCouponAgainstFriendsAndFamily(validationData.coupon);
 			return;
@@ -674,8 +687,8 @@ async function applyCoupon() {
 			// Gift card: use balance as discount, cap at what the customer owes (after pricing rules, VAT included)
 			// This is critical: gift card discount must be based on the ACTUAL amount to pay
 			// after pricing rules have been applied, not the original subtotal
-			availableBalance =
-				coupon.balance || coupon.gift_card_amount || coupon.discount_amount || 0;
+			//// Neoffice — less what the sales kept on this device take of it (see leftOf)
+			availableBalance = balanceOf(left);
 			//// Neoffice — capped on what the customer owes with the VAT (giftCardCeiling above), not on netTotal; the surplus stays on the card.
 			discountAmount = Math.min(availableBalance, giftCardCeiling);
 			remainingBalance = roundCurrency(availableBalance - discountAmount);

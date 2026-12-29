@@ -96,6 +96,14 @@ describe("a receipt printed again from the queue", () => {
 		expect((await again()).in_currencies).toEqual([]);
 	});
 
+	it("never says the code of a gift card, which is money, and says the one of a coupon", async () => {
+		queued.mockResolvedValue({ ...sale, coupon_code: "GC-1", applied_coupon: { isGiftCard: true } });
+		expect((await again()).coupon_code).toBeNull();
+
+		queued.mockResolvedValue({ ...sale, coupon_code: "TEN", applied_coupon: { code: "TEN" } });
+		expect((await again()).coupon_code).toBe("TEN");
+	});
+
 	it("still says what a sale owes", async () => {
 		queued.mockResolvedValue({ ...sale, payments: [{ mode_of_payment: "Cash", amount: 10 }] });
 

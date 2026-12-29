@@ -1356,6 +1356,7 @@
 				:currency="shiftStore.profileCurrency"
 				:applied-coupon="cartStore.appliedCoupon"
 				:shop-codes="shopCodeRows"
+				:left-of="leftOfTheCoupon"
 				@discount-applied="handleDiscountApplied"
 				@discount-removed="handleDiscountRemoved"
 				@shop-code="cartStore.addShopCode($event)"
@@ -2579,7 +2580,7 @@ import { kitchenStatusLabel } from "@/utils/kitchenStatus";
 import { cardItemToCartItem, menuItemToCartItem, withKnownUnits } from "@/utils/cartLineUnits";
 //// Neoffice — « Commander la suite » / « Tout commander » release the courses a table holds back (service families, NeoResto lot 1).
 import { orderHeldLines } from "@/composables/useHeldCourses";
-import { heldLineTerms, storedRowTerms } from "@/utils/linePriceTerms";
+import { heldLineTerms, storedRowTerms, storedRowWithoutItsCoupon } from "@/utils/linePriceTerms";
 //// Neoffice — the payment window counts the offers that count, as the cart does (utils/offerOfTheLine.js)
 import { offersThatCount } from "@/utils/offerOfTheLine";
 import { lineBeyondTheLimit } from "@/utils/lineBeyondTheLimit"; //// Neoffice — the discount typed on a line and the limit of the till (27.12.2026)
@@ -2650,6 +2651,7 @@ import { useBillCheck } from "@/composables/useBillCheck";
 import { useOpenTableFollowsTheRoom } from "@/composables/useOpenTableFollowsTheRoom";
 import { cleanupUserSession } from "@/utils/sessionCleanup";
 import { offlineWorker } from "@/utils/offline/workerClient";
+import { balanceOf, whatIsLeftOf } from "@/utils/offline/couponsWaiting"; //// Neoffice — see theCouponIsTaken
 //// Neoffice — the stock refresh is always on, every minute (NeoResto lot 1, task 13, ruling 84).
 import { startAlwaysOnStockSync } from "@/utils/alwaysOnStockSync";
 //// Neoffice — getItemWithPrice: the units the till keeps of an item, for the rows of an offline invoice taken back (task 22).
@@ -5411,6 +5413,7 @@ async function openThePaymentWindow() {
 			return uiStore.showError(said.title, said.message);
 		}
 		if (paidSince) return showWarning(__("The customer has just paid on the phone. Check the cart, then collect what is left."));
+		if (await theCouponIsTaken()) return; //// Neoffice — 29.12.2026
 	} finally {
 		openingThePayment = false;
 	}
@@ -5427,6 +5430,23 @@ async function openThePaymentWindow() {
 	}
 	cartStore.settleThePrice(); //// Neoffice — a cart whose price was asked for and never came (24.12.2026)
 	uiStore.showPaymentDialog = true;
+}
+
+//// Neoffice — added function (no upstream equivalent). What the sales kept on this device leave of a coupon; the one this cart corrects gives it its place (utils/offline/couponsWaiting.js, 29.12.2026).
+function leftOfTheCoupon(coupon, code) {
+	return whatIsLeftOf(coupon, code, { except: cartStore.correctedSale?.offlineId });
+}
+
+//// Neoffice — added function (no upstream equivalent). The coupon of this cart was entered before a sale kept on this device took it (a ticket on hold, a second cart): it leaves the cart before
+//// any money moves, and the cashier sees the new total.
+async function theCouponIsTaken() {
+	const applied = cartStore.appliedCoupon;
+	if (!applied?.coupon) return false;
+	const left = await leftOfTheCoupon(applied.coupon, applied.code);
+	if (left && !(applied.isGiftCard && balanceOf(left) < cartStore.additionalDiscount - 0.001)) return false;
+	cartStore.dropRefusedCoupon();
+	showWarning(__("Coupon {0} removed: {1}", [applied.code, __("This code is on a sale kept on this device, which the site does not have yet.")]), 10000);
+	return true;
 }
 
 //// Neoffice — added function (no upstream equivalent). The sale of the queue this cart corrects gives its place to the one that is paid: what marks it so, or null when the cart corrects none.
@@ -5685,8 +5705,8 @@ async function processPayment(paymentData, replaceTheCorrectedSale) {
 				//// Neoffice — the basis the till computed the totals on (the POS Profile's, else ERPNext's default), not
 				//// « Grand Total » whatever the profile says: the synced invoice then holds what the receipt printed.
 				apply_discount_on: cartStore.effectiveHeaderDiscount > 0 ? cartStore.applyDiscountOn : null,
-				coupon_code: cartStore.couponCode || null,
-				posa_coupon_code: cartStore.couponCode ? cartStore.couponCode.toUpperCase() : null,
+				//// Neoffice — the cart did not tell its code: the queue kept the lower price and no coupon, which served again (couponOfTheSale, stores/posCart.js, 29.12.2026)
+				...cartStore.couponOfTheSale(),
 				posa_gift_card_amount_used: cartStore.additionalDiscount || 0,
 				is_pos: 1,
 				update_stock: 1,
@@ -6781,7 +6801,9 @@ async function handleEditOfflineInvoice(invoice) {
 			//// Neoffice — a queued invoice's rows are in the invoice's format: the unit of the line and its factor, not the
 			//// item's other units. Each row is given the units the till keeps of its item, so the line can still be changed
 			//// to another unit (task 22).
-			const rows = await withKnownUnits(invoiceData.items, getItemWithPrice);
+			const known = await withKnownUnits(invoiceData.items, getItemWithPrice);
+			//// Neoffice — and stands at its price without the coupon, which is put back below (29.12.2026)
+			const rows = invoiceData.applied_coupon ? known.map(storedRowWithoutItsCoupon) : known;
 			for (const item of rows) {
 				// Use autoAdd=true to skip stock validation when loading saved invoices
 				// Check both quantity and qty fields since items are stored with 'quantity'
@@ -6794,6 +6816,8 @@ async function handleEditOfflineInvoice(invoice) {
 					shiftStore.currentProfile
 				);
 			}
+			//// Neoffice — with its coupon, which was taken once the sale is kept: without it a gift card or a discount on the whole sale was lost, and the others left uncounted (29.12.2026)
+			if (invoiceData.applied_coupon) cartStore.restoreLineCoupon(invoiceData.applied_coupon);
 		}
 
 		// Initialize cart hash for the loaded cart so watchers work correctly

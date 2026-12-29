@@ -200,7 +200,9 @@ export function useSendingByItself({ paying, openTable, sales: ofThePage }) {
 		const refused = detail.filter((sale) => sale.refused).map((sale) => __("{0}: the server refused the sale. {1}", [nameOfTheSale(sale), sale.refused]))
 		const changed = detail.filter((sale) => sale.changed_elsewhere).map((sale) => `${nameOfTheSale(sale)}: ${othersChangedAfterThePayment(sale, __)}`)
 		const paidTwice = detail.filter((sale) => sale.to_give_back).map((sale) => saidToGiveBack(nameOfTheSale(sale), sale.to_give_back, sale.sale))
-		;(refused.length ? showError : showWarning)([...refused, ...paidTwice, ...changed].join(" "))
+		// Its coupon had a life of its own meanwhile: the words are the site's (pos_next/coupon_uses.py, 29.12.2026)
+		const coupons = detail.filter((sale) => sale.about_its_coupon).map((sale) => `${nameOfTheSale(sale)}: ${sale.about_its_coupon}`)
+		;(refused.length ? showError : showWarning)([...refused, ...paidTwice, ...coupons, ...changed].join(" "), coupons.length ? 10000 : undefined)
 	}
 
 	const inFront = (order) => cart.keptOrder?.key === order.key
