@@ -19,7 +19,7 @@ own, paired by a QR code shown at the till: a portal account with no role, which
 endpoints accept by its binding to one restaurant and one screen, and nothing else (pos_next.restaurant.devices).
 
 The item sheet (description, image, colour) and the till's price list are the ERP's Item and Item Price: whoever
-edits them from the till needs the ERP's own rights on them. The badges and spice level of a dish, and its price and
+edits them from the till needs the ERP's own rights on them, which the restaurant's manager is given (MANAGER_ARTICLES). The badges and spice level of a dish, and its price and
 availability on a card, are the restaurant's (`manage_cards`).
 """
 
@@ -59,7 +59,7 @@ GRANTED_ROLES = (*MANAGER_ROLES, TILL_MANAGER_ROLE, KITCHEN_ROLE, CASHIER_ROLE)
 
 # What whoever runs a restaurant needs of the ERP to order from its suppliers (the product owner's decision of 22.12.2026): he reads the
 # suppliers and writes none of them (their bank accounts are there), names a packaging, and makes orders; he reads every order and changes,
-# submits, cancels or deletes his own. The prices of the articles stay with whoever has them: that list also holds the selling prices.
+# submits, cancels or deletes his own. The articles and their prices: MANAGER_ARTICLES.
 # Given only where the site runs NeoResto: the role comes with the till manager's level, in every shop. In a shop without a restaurant the
 # theme gives the till manager's own role the orders of the salon's manager (24.12.2026, neoffice_theme access_model), and none of it here.
 MANAGER_ORDERS = {
@@ -71,6 +71,16 @@ MANAGER_ORDERS = {
 		{"read": 1, "select": 1, "create": 1, "print": 1, "email": 1},
 		{"if_owner": 1, "read": 1, "write": 1, "submit": 1, "cancel": 1, "delete": 1, "amend": 1},
 	),
+}
+
+# What he needs to make an article and to say what it costs (the product owner's request of 30.12.2026: « il peut pas créer un article »). He makes and
+# changes the articles and their prices, and deletes neither; the item group and the price list are chosen, not written. Until then the prices
+# stayed with whoever had them (22.12.2026): the till offered him « Create item » and the save was refused, for an article is made with its price.
+MANAGER_ARTICLES = {
+	"Item": ({"read": 1, "select": 1, "write": 1, "create": 1},),
+	"Item Price": ({"read": 1, "select": 1, "write": 1, "create": 1},),
+	"Item Group": ({"read": 1, "select": 1},),
+	"Price List": ({"read": 1, "select": 1},),
 }
 
 # What the till is told the user may do, and the right on a doctype that decides it. The floor plan is the rooms':
@@ -284,21 +294,32 @@ def open_the_orders_to_the_manager() -> list[str]:
 	As everywhere here, a rule the site wrote for this role is the site's: a doctype where the role already has one is left alone, and only
 	rules that are still exactly ours are taken back.
 	"""
+	return _open_to_the_manager(MANAGER_ORDERS)
+
+
+def open_the_articles_to_the_manager() -> list[str]:
+	"""Give the restaurant's manager the articles and their prices (MANAGER_ARTICLES), by the same rules and at the same moments as the orders."""
+	return _open_to_the_manager(MANAGER_ARTICLES)
+
+
+def _open_to_the_manager(wanted: dict) -> list[str]:
 	changed = []
 	if not frappe.db.exists("Role", MANAGER_ROLE):
 		return changed
-	for doctype, rules in MANAGER_ORDERS.items():
+	for doctype, rules in wanted.items():
 		if not frappe.db.exists("DocType", doctype):
 			continue
 		# A migrate never fails on a rule, and never leaves half of a doctype's: undone together, said in the Error Log
-		save_point = "restaurant_manager_orders"
+		save_point = "restaurant_manager_rules"
 		frappe.db.savepoint(save_point)
 		try:
 			if _give_or_take_back(doctype, rules):
 				changed.append(doctype)
 		except Exception:
 			frappe.db.rollback(save_point=save_point)
-			frappe.log_error(f"POS Next: orders of the manager on {doctype}", frappe.get_traceback())
+			frappe.log_error(
+				f"POS Next: rules of the restaurant's manager on {doctype}", frappe.get_traceback()
+			)
 	for doctype in changed:
 		frappe.clear_cache(doctype=doctype)
 	return changed

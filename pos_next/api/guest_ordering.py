@@ -23,6 +23,7 @@ from frappe.utils.synchronization import filelock
 from pos_next.rate_limits import rate_limit_by_peer
 from pos_next.restaurant import (
 	guest_account,
+	item_prices,
 	item_texts,
 	permissions,
 	portions,
@@ -297,7 +298,8 @@ def _build_menu_from_card(card_name, warehouse=None, colors=None):
 			continue
 
 		item_doc = frappe.get_cached_doc("Item", ci.item)
-		price = ci.price or item_doc.get("standard_rate") or 0
+		# //// Neoffice — with no price on the card, the one the article sells for (30.12.2026: its own rate alone showed 0 for a dish priced in the list)
+		price = ci.price or item_prices.selling_rates([ci.item]).get(ci.item) or 0
 
 		item_data = {
 			"item_code": ci.item,

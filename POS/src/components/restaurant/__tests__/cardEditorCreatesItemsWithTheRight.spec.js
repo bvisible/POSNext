@@ -66,11 +66,15 @@ const offers = (wrapper, label) => wrapper.findAll("button").some((button) => bu
 
 describe("the card editor offers to create an item to whoever may create one", () => {
 	it("offers it with the ERP's right to create items", async () => {
-		expect(offers(await cardEditor({ manage_cards: true, create_items: true }), "Create new item")).toBe(true)
+		expect(offers(await cardEditor({ manage_cards: true, create_items: true, edit_prices: true }), "Create new item")).toBe(true)
 	})
 
 	it("does not offer it to a card manager without that right", async () => {
-		expect(offers(await cardEditor({ manage_cards: true, create_items: false }), "Create new item")).toBe(false)
+		expect(offers(await cardEditor({ manage_cards: true, create_items: false, edit_prices: true }), "Create new item")).toBe(false)
+	})
+
+	it("does not offer it to who may not write its price: the save would refuse it", async () => {
+		expect(offers(await cardEditor({ manage_cards: true, create_items: true, edit_prices: false }), "Create new item")).toBe(false)
 	})
 
 	it("does not offer it while the server has not said", async () => {
@@ -80,12 +84,12 @@ describe("the card editor offers to create an item to whoever may create one", (
 
 describe("a search that found nothing offers to create what was searched to whoever may create items", () => {
 	it("offers it with the ERP's right to create items", async () => {
-		const wrapper = await searchedInVain({ manage_cards: true, create_items: true }, "Tiramisu")
+		const wrapper = await searchedInVain({ manage_cards: true, create_items: true, edit_prices: true }, "Tiramisu")
 		expect(offers(wrapper, "Create 'Tiramisu'")).toBe(true)
 	})
 
 	it("does not offer it to a card manager without that right", async () => {
-		const wrapper = await searchedInVain({ manage_cards: true, create_items: false }, "Tiramisu")
+		const wrapper = await searchedInVain({ manage_cards: true, create_items: false, edit_prices: true }, "Tiramisu")
 		expect(offers(wrapper, "Create 'Tiramisu'")).toBe(false)
 	})
 

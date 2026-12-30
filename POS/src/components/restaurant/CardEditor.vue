@@ -577,8 +577,8 @@
 					</div>
 					<div v-if="searchResults.length === 0 && itemSearchQuery && itemSearchQuery.length >= 2" class="text-center py-4">
 						<p class="text-base text-gray-400 mb-3">{{ __("No items found for '{0}'", [itemSearchQuery]) }}</p>
-						<!-- Creating an item takes the ERP's right to create items (restaurant_can.create_items) -->
-						<Button v-if="restaurantStore.can?.create_items" variant="solid" theme="green" size="sm" @click="openCreateItemFromSearch">
+						<!-- Creating an item takes the ERP's rights to create items and to write their prices: it was offered without the second, and refused at the save (30.12.2026) -->
+						<Button v-if="mayCreateItems" variant="solid" theme="green" size="sm" @click="openCreateItemFromSearch">
 							<template #prefix>
 								<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 									<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
@@ -592,7 +592,7 @@
 		</template>
 		<template #actions>
 			<div class="flex justify-between w-full">
-				<Button v-if="restaurantStore.can?.create_items" variant="subtle" size="sm" @click="openCreateItemFromSearch">
+				<Button v-if="mayCreateItems" variant="subtle" size="sm" @click="openCreateItemFromSearch">
 					<template #prefix>
 						<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
@@ -915,6 +915,7 @@ async function loadCardDetail(name) {
 					item: i.item,
 					item_name: i.item_name,
 					price: i.price,
+					price_read: i.price,
 					sort_order: i.sort_order,
 					disabled: !!i.disabled,
 					is_subcategory: !!i.is_subcategory,
@@ -1010,7 +1011,8 @@ async function saveCard() {
 			item_type: item.item_type,
 			label: item.label,
 			item: item.item,
-			price: item.price || 0,
+			//// Neoffice — a price nobody changed here stays the card's: one changed in the ERP while the editor was open came back to the old one with the save (30.12.2026)
+			price: (held.has(item.name) && item.price === item.price_read ? held.get(item.name).price : item.price) || 0,
 			sort_order: idx,
 			disabled: item.disabled ? 1 : 0,
 			is_subcategory: item.item_type === "Category" && item.is_subcategory ? 1 : 0,
@@ -1022,6 +1024,8 @@ async function saveCard() {
 		const kept = await call("frappe.client.save", { doc })
 		//// Neoffice — a row just made has its name now: the next save finds it again
 		cardDetail.value.items.forEach((row, at) => (row.name = kept?.items?.[at]?.name || row.name))
+		//// Neoffice — and the price the card keeps, which may be one changed in the ERP since (30.12.2026)
+		cardDetail.value.items.forEach((row, at) => (row.price = row.price_read = kept?.items?.[at]?.price ?? row.price))
 		loadedStructure.value = structureOf(cardDetail.value.items)
 		showSuccess(__("Card saved"))
 		loadCards()
@@ -1585,6 +1589,9 @@ function closeItemSearch() {
 	itemSearchQuery.value = ""
 	searchResults.value = []
 }
+
+//// Neoffice — an article is made with its price: both rights, or the button leads to a refusal (30.12.2026)
+const mayCreateItems = computed(() => Boolean(restaurantStore.can?.create_items && restaurantStore.can?.edit_prices))
 
 //// Neoffice — the article page on a new article: the name searched, and the item group the category suggests (asked on 23.12.2026: « j'ai créé des bières […] j'ai tout laissé dans produits »)
 async function openCreateItemFromSearch() {

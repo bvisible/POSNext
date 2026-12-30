@@ -387,6 +387,8 @@ doc_events = {
 		# //// Neoffice — an article renamed in the ERP reaches the tills as one they rename themselves (asked on 24.12.2026)
 		"after_rename": "pos_next.restaurant.item_references.after_a_rename",
 	},
+	# //// Neoffice — a price written by any screen of the ERP or of the till reaches the cards that carried the old one (asked on 30.12.2026)
+	"Item Price": {"on_update": "pos_next.restaurant.item_prices.follow_the_list"},
 	# //// Neoffice — a menu switched on or off, changed or removed reaches the open tills like a card (asked on 24.12.2026)
 	"Restaurant Menu": {
 		"on_update": "pos_next.realtime_events.emit_card_updated_event",

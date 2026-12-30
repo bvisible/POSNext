@@ -925,7 +925,10 @@ def apply(plan: dict) -> dict:
 							"currency": currency,
 							"selling": 1,
 						}
-					).insert(ignore_permissions=True)
+					)
+					# //// Neoffice — the step writes the card it makes and says all it wrote, for `undo`: the other cards are left as they are (30.12.2026)
+					price.flags.leave_the_cards = True
+					price.insert(ignore_permissions=True)
 					manifest["prices"].append(price.name)
 					# //// Neoffice — a dish the step makes gets its price as standard rate too: the lists beside the list of prices (the card editor's search, the item list) read that one (asked on 20.12.2026)
 					if item["status"] == "new":

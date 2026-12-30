@@ -198,6 +198,12 @@ class RestaurantRights(FrappeTestCase):
 			self.addCleanup(patcher.stop)
 		ensure_restaurant_roles()
 		self.changed_rules = grant_restaurant_permissions()
+		# The site may run a restaurant, whose manager was given the articles and their prices at its migrate (permissions.MANAGER_ARTICLES): this
+		# module says what each right opens, so it starts from a manager who has none of the ERP's
+		for doctype in permissions.MANAGER_ARTICLES:
+			frappe.db.delete("Custom DocPerm", {"parent": doctype, "role": permissions.MANAGER_ROLE})
+			frappe.clear_cache(doctype=doctype)
+			self.changed_rules.append(doctype)
 		company = frappe.get_all("Company", limit=1, pluck="name")
 		if not company:
 			self.skipTest("The site has no company")

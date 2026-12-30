@@ -35721,3 +35721,7 @@ msgstr ""
 #: POS/src/components/sale/MoveAppointmentDialog.vue
 msgid "The new time is sent by e-mail. Untick if the customer has already been told."
 msgstr ""
+
+#: POS/src/components/restaurant/ItemEditPanel.vue
+msgid "The price of the article changes too"
+msgstr ""

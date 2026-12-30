@@ -5072,7 +5072,7 @@ def get_family_items(item_group: str | None = None, pos_profile: str | None = No
 
 @frappe.whitelist()
 # //// Neoffice — a name is a text: a list from a JSON body would be read as a filter (maintenance#2296).
-def get_item_edit_data(item_code: str | None, pos_profile: str | None = None):
+def get_item_edit_data(item_code: str | None, pos_profile: str | None = None, card_name: str | None = None):
 	"""Fetch all data needed for the item edit panel in CardEditor."""
 	from frappe.utils import flt
 
@@ -5089,11 +5089,9 @@ def get_item_edit_data(item_code: str | None, pos_profile: str | None = None):
 	if pos_profile:
 		profile = frappe.get_cached_doc("POS Profile", pos_profile)
 		if profile.selling_price_list:
-			price_list_rate = frappe.db.get_value(
-				"Item Price",
-				{"item_code": item_code, "price_list": profile.selling_price_list},
-				"price_list_rate"
-			) or 0
+			# //// Neoffice — the dish's own line of the list, neither a carton's nor one customer's (30.12.2026)
+			line = item_prices.price_lines({item_code: item.stock_uom}, profile.selling_price_list).get(item_code)
+			price_list_rate = line.price_list_rate if line else 0
 
 	# Get stock bins
 	stock = []
@@ -5159,6 +5157,8 @@ def get_item_edit_data(item_code: str | None, pos_profile: str | None = None):
 		"is_stock_item": item.is_stock_item,
 		"standard_rate": flt(item.standard_rate),
 		"price_list_rate": flt(price_list_rate),
+		# //// Neoffice — whether the price typed on this card is the article's: a dish sold on one card has one price (asked on 30.12.2026)
+		"price_is_the_articles": bool(card_name) and item_prices.is_the_articles(item_code, card_name),
 		"stock": stock,
 		"badges": badges,
 		"spice_level": spice_level,
@@ -5275,7 +5275,8 @@ def update_item_price(
 ):
 	"""Update item price locally (card only) or globally (price list + the buttons that followed it).
 
-	scope = "local": Only update Restaurant Card Item.price for the given card
+	scope = "local": the price of the dish on the given card. It is the article's too when no other card that is on sells the dish, for
+	whoever may write the prices (asked on 30.12.2026: `item_prices.is_the_articles`); `article` says whether it was
 	scope = "global": Update Item Price + Item.standard_rate, and every card button that still carried the old price
 	(a button set to another price on purpose keeps it: `item_prices.follow`, the same rule as the product screen)
 	scope = "global_only": what the panel sent before 19.12.2026 to leave the cards alone; it follows the same rule now
@@ -5298,8 +5299,9 @@ def update_item_price(
 			if ci.item == item_code and ci.item_type == "Item":
 				ci.price = price
 		card.save()
+		article = item_prices.write_from_the_card(item_code, card_name, price, pos_profile)
 		frappe.db.commit()
-		return {"status": "ok", "scope": "local"}
+		return {"status": "ok", "scope": "local", "article": article}
 
 	elif scope in ("global", "global_only"):
 		# The item and the till's price list are the ERP's: their own rights, all checked before anything is written
@@ -5308,30 +5310,21 @@ def update_item_price(
 		if pos_profile:
 			price_list = frappe.get_cached_doc("POS Profile", pos_profile).selling_price_list
 		if price_list:
-			existing = frappe.db.get_value(
-				"Item Price", {"item_code": item_code, "price_list": price_list}, "name"
-			)
-			permissions.require("Item Price", "write" if existing else "create", existing)
+			stock_uom = frappe.db.get_value("Item", item_code, "stock_uom")
+			existing = item_prices.price_lines({item_code: stock_uom}, price_list).get(item_code)
+			permissions.require("Item Price", "write" if existing else "create", existing and existing.name)
 
 		# //// Neoffice — the price the item had, for the card buttons that copied it (asked on 19.12.2026: one rule for the
 		# //// product screen and this panel; a button with a price of its own is never overwritten)
-		rate_before = flt(frappe.db.get_value("Item Price", existing, "price_list_rate")) if existing else 0
+		rate_before = flt(existing.price_list_rate) if existing else 0
 		standard_rate_before = flt(frappe.db.get_value("Item", item_code, "standard_rate"))
 
 		# Update Item Price in selling price list
-		if price_list:
-			if existing:
-				frappe.db.set_value("Item Price", existing, "price_list_rate", price)
-			else:
-				frappe.get_doc({
-					"doctype": "Item Price",
-					"item_code": item_code,
-					"price_list": price_list,
-					"price_list_rate": price,
-				}).insert()
+		# //// Neoffice — through its record: written straight to the table, the price reached neither the item list of the ERP nor its history (30.12.2026)
+		cards_updated = item_prices.write(item_code, price_list, price) if price_list else 0
 
 		# The item's standard rate, and the buttons that carried the old price (what the screen showed: the list price, else the rate)
-		cards_updated = item_prices.follow(item_code, [rate_before, standard_rate_before], price)
+		cards_updated += item_prices.follow(item_code, [rate_before, standard_rate_before], price)
 
 		frappe.db.commit()
 		return {"status": "ok", "scope": scope, "cards_updated": cards_updated}

@@ -113,8 +113,9 @@
 						{{ __("= Item price") }}
 					</button>
 				</div>
-				<p v-if="editData.cardPrice !== articlePrice" class="text-[9px] text-amber-600 mt-0.5">
-					{{ __("Differs from the item price") }}
+				<!-- //// Neoffice — a dish sold on this card alone has one price: the one typed here is the article's too (asked on 30.12.2026) -->
+				<p v-if="editData.cardPrice !== articlePrice" data-test="price-hint" class="text-[9px] text-amber-600 mt-0.5">
+					{{ changesTheArticle ? __("The price of the article changes too") : __("Differs from the item price") }}
 				</p>
 			</div>
 
@@ -324,6 +325,10 @@ const editData = ref({
 
 //// Neoffice — the article as the sheet shows it: read from the server, never written from here
 const articlePrice = computed(() => originalData.value.price_list_rate || originalData.value.standard_rate || 0)
+//// Neoffice — the server says whose price it is, and writes it (`item_prices.is_the_articles`): the sheet only tells it
+const changesTheArticle = computed(
+	() => Boolean(originalData.value.price_is_the_articles) && editData.value.cardPrice > 0 && editData.value.cardPrice !== originalEditSnapshot.value?.cardPrice,
+)
 const same = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase()
 // The ERP fills an empty description with the name: said once is enough
 const articleDescription = computed(() => (same(originalData.value.description, originalData.value.item_name) ? "" : originalData.value.description))
@@ -426,6 +431,7 @@ const readServer = () =>
 	call("pos_next.api.restaurant.get_item_edit_data", {
 		item_code: props.itemCode,
 		pos_profile: props.posProfile || shiftStore.profileName,
+		card_name: props.cardName,
 	})
 
 async function loadData() {

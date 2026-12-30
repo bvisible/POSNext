@@ -37805,3 +37805,7 @@ msgstr "Où le restaurant le conserve (cave, frigo, congélateur, réserve sèch
 #, python-brace-format
 msgid "{0} tips"
 msgstr "{0} pourboires"
+
+#: POS/src/components/restaurant/ItemEditPanel.vue
+msgid "The price of the article changes too"
+msgstr "Le prix de l'article change aussi"

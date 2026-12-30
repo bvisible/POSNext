@@ -5,12 +5,7 @@ import frappe
 from frappe import _
 from frappe.core.api.file import get_max_file_size
 from frappe.model.naming import append_number_if_name_exists, make_autoname  # //// Neoffice — the first: see `_name_a_dish`
-from frappe.utils import (  # //// Neoffice — getdate: the price in force today (see `_unit_prices`)
-	cint,
-	cstr,
-	flt,
-	getdate,
-)
+from frappe.utils import cint, cstr, flt
 
 from pos_next import article_search  # //// Neoffice — an article is found in every way it is written (asked on 25.12.2026)
 from pos_next import system_records  # //// Neoffice — the articles the site keeps for itself (asked on 26.12.2026)
@@ -204,8 +199,8 @@ def _complete_products(items: list, pos_profile_doc) -> list:
 
 	# Fetch prices
 	if items and pos_profile_doc.selling_price_list:
-		# //// Neoffice — the price of the article itself (see `_unit_prices`): upstream took any line of the list, a carton's as well (23.12.2026)
-		prices = _unit_prices(
+		# //// Neoffice — the price of the article itself (see `item_prices.price_lines`): upstream took any line of the list, a carton's as well (23.12.2026)
+		prices = item_prices.price_lines(
 			{item.name: item.stock_uom for item in items}, pos_profile_doc.selling_price_list
 		)
 		for item in items:
@@ -215,48 +210,6 @@ def _complete_products(items: list, pos_profile_doc) -> list:
 			item.price = 0.0
 
 	return items
-
-
-# //// Neoffice — the one line of a price list that is the article's: the page shows and changes that one (23.12.2026)
-def _unit_prices(stock_uoms: dict, price_list: str | None) -> dict:
-	"""The line of `price_list` that prices one stock unit of each item, for anybody (`stock_uoms`: item code -> its stock unit).
-
-	The same list may hold the price of a carton, of a batch, or the one agreed with a supplier or a customer: those are left alone. Of several lines, the one in force today that started last;
-	with none in force, the last to have started.
-	"""
-	if not (stock_uoms and price_list):
-		return {}
-	rows = frappe.get_all(
-		"Item Price",
-		filters={"item_code": ["in", list(stock_uoms)], "price_list": price_list},
-		fields=[
-			"name",
-			"item_code",
-			"price_list_rate",
-			"uom",
-			"customer",
-			"supplier",
-			"batch_no",
-			"valid_from",
-			"valid_upto",
-		],
-		order_by="valid_from asc, creation asc",
-	)
-	day = getdate()
-	found = {}
-	for in_force in (False, True):
-		for row in rows:
-			if (
-				row.customer
-				or row.supplier
-				or row.batch_no
-				or (row.uom and row.uom != stock_uoms[row.item_code])
-			):
-				continue
-			started = not row.valid_from or getdate(row.valid_from) <= day
-			if (started and (not row.valid_upto or getdate(row.valid_upto) >= day)) == in_force:
-				found[row.item_code] = row
-	return found
 
 
 # //// Neoffice — one product, for the screen that opens the page on it (the card editor): an article is created and changed in this one place (asked on 23.12.2026)
@@ -278,7 +231,8 @@ def get_product(pos_profile: str, item_code: str) -> dict:
 	product = _complete_products(found, pos_profile_doc)[0]
 	product.buying_price = 0.0
 	if frappe.has_permission("Item Price", "read"):
-		bought = _unit_prices({item_code: product.stock_uom}, _buying_price_list()).get(item_code)
+		# //// Neoffice — the one reading of a price list (`item_prices.price_lines`, 30.12.2026)
+		bought = item_prices.price_lines({item_code: product.stock_uom}, _buying_price_list()).get(item_code)
 		product.buying_price = flt(bought and bought.price_list_rate)
 	return product
 
@@ -411,8 +365,8 @@ def save_product(pos_profile: str, data: str) -> dict:
 		new_price = flt(data.get("price"))
 
 		# Find existing price
-		# //// Neoffice — the line the page shows (see `_unit_prices`): upstream changed the first of the list, a carton's as well (23.12.2026)
-		existing_price = _unit_prices({item.name: item.stock_uom}, price_list).get(item.name, {}).get("name")
+		# //// Neoffice — the line the page shows (see `item_prices.price_lines`): upstream changed the first of the list, a carton's as well (23.12.2026)
+		existing_price = item_prices.price_lines({item.name: item.stock_uom}, price_list).get(item.name, {}).get("name")
 
 		if existing_price:
 			if not frappe.has_permission("Item Price", "write"):
@@ -422,7 +376,8 @@ def save_product(pos_profile: str, data: str) -> dict:
 			rate_before = flt(price_doc.price_list_rate)
 			price_doc.price_list_rate = new_price
 			price_doc.save()
-			# //// Neoffice — a price changed here reaches the buttons of the cards that followed the old one (asked on 19.12.2026)
+			# //// Neoffice — a price changed here reaches the buttons of the cards that followed the old one (asked on 19.12.2026). The save above
+			# //// moved them already (`item_prices.follow_the_list`, 30.12.2026); this is for the rate of an article no card sells
 			if not is_new and rate_before != new_price:
 				item_prices.follow(item.name, [rate_before, standard_rate_before], new_price)
 		else:
@@ -478,7 +433,8 @@ def _save_buying_price(item, price: float) -> None:
 	price_list = _buying_price_list()
 	if not price_list:
 		return
-	existing = _unit_prices({item.name: item.stock_uom}, price_list).get(item.name, {}).get("name")
+	# //// Neoffice — the one reading of a price list (`item_prices.price_lines`, 30.12.2026)
+	existing = item_prices.price_lines({item.name: item.stock_uom}, price_list).get(item.name, {}).get("name")
 	if not existing and price <= 0:
 		return
 	if not frappe.has_permission("Item Price", "write" if existing else "create"):

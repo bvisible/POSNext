@@ -135,6 +135,36 @@ describe("the item panel saves what the user may change", () => {
 	})
 })
 
+//// Neoffice — a dish sold on one card has one price: the sheet says that the article's changes too (asked on 30.12.2026)
+describe("whose price the sheet changes", () => {
+	const hint = (wrapper) => wrapper.find("[data-test=price-hint]")
+
+	it("asks the server with the card the dish is on", async () => {
+		await panel(RESTAURANT_MANAGER)
+		expect(call.mock.calls.find(([method]) => method.endsWith("get_item_edit_data"))[1]).toMatchObject({ item_code: "Pasta", card_name: "Lunch" })
+	})
+
+	it("says the article's price changes too, when it is the article's", async () => {
+		const wrapper = await panel(RESTAURANT_MANAGER, { ...ITEM_DATA, price_is_the_articles: true })
+		expect(hint(wrapper).exists()).toBe(false)
+
+		wrapper.vm.editData.cardPrice = 12
+		await flushPromises()
+
+		expect(hint(wrapper).text()).toBe("The price of the article changes too")
+	})
+
+	it("says it differs when the dish has a price for each card, or when a difference is only read", async () => {
+		const several = await panel(RESTAURANT_MANAGER)
+		several.vm.editData.cardPrice = 12
+		await flushPromises()
+		expect(hint(several).text()).toBe("Differs from the item price")
+
+		const read = await panel(RESTAURANT_MANAGER, { ...ITEM_DATA, price_list_rate: 9, price_is_the_articles: true })
+		expect(hint(read).text()).toBe("Differs from the item price")
+	})
+})
+
 //// Neoffice — « qu'il soit bien enregistré » (asked on 23.12.2026)
 describe("a save the server refuses", () => {
 	it("says the server's reason, and leaves the sheet as it was", async () => {

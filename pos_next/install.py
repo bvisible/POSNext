@@ -279,6 +279,8 @@ def grant_restaurant_rights():
 	from pos_next.restaurant.permissions import (
 		ensure_restaurant_roles,
 		grant_restaurant_permissions,
+		# //// Neoffice — the articles and their prices (asked on 30.12.2026)
+		open_the_articles_to_the_manager,
 		open_the_orders_to_the_manager,
 	)
 
@@ -286,6 +288,8 @@ def grant_restaurant_rights():
 	grant_restaurant_permissions()
 	# //// Neoffice — the manager of a restaurant orders from its suppliers, where the site runs one (22.12.2026)
 	open_the_orders_to_the_manager()
+	# //// Neoffice — and makes its articles, with their prices (asked on 30.12.2026)
+	open_the_articles_to_the_manager()
 
 
 # //// Neoffice — added function (no upstream equivalent). NeoResto's page and menu entry (NeoResto lot 1, task 6,

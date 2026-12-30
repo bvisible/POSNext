@@ -35,7 +35,7 @@ from frappe.utils import cint, cstr, flt, getdate, nowdate
 # //// Neoffice — the limit counts the address nginx accepted, not the first entry of X-Forwarded-For
 # //// (maintenance#2296)
 from pos_next.rate_limits import rate_limit_by_peer
-from pos_next.restaurant import menu_readings
+from pos_next.restaurant import item_prices, menu_readings
 from pos_next.restaurant import settings as restaurant_settings
 from pos_next.restaurant.mode import neoresto_active
 from pos_next.restaurant.text import plain_text
@@ -258,16 +258,20 @@ def _sections(card, lang: str) -> list[dict]:
 
 
 def _items(codes: list[str]) -> dict[str, frappe._dict]:
-	"""The columns of an item a dish is made of, for the items named, in one query: no stock, no cost, no code."""
+	"""The columns of an item a dish is made of, for the items named, and what each sells for: no stock, no cost, no code."""
 	if not codes:
 		return {}
 	meta = frappe.get_meta("Item")
 	fields = ["name", "item_name", "description", "image", "standard_rate", "disabled", "is_sales_item"]
 	# Custom Fields the hub and this app add: an instance may not have them all
 	fields += [field for field in ("is_internal_item", "custom_spice_level") if meta.has_field(field)]
-	return {
+	items = {
 		item.name: item for item in frappe.get_all("Item", filters={"name": ["in", codes]}, fields=fields)
 	}
+	# //// Neoffice — what the dish sells for, where its card says no price: its own rate alone showed 0 for one priced in the list (30.12.2026)
+	for code, rate in item_prices.selling_rates(items).items():
+		items[code].standard_rate = rate
+	return items
 
 
 def _is_for_sale(item) -> bool:

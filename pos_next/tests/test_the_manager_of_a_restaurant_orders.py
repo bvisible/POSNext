@@ -7,7 +7,8 @@ this app gives nothing there, and the theme gives no order here, where « only h
 The suite pins:
 
 - in a restaurant he says where an article is bought, makes the draft order of a supplier, submits and cancels it;
-- he reads every order and changes only his own; he writes no supplier, and no price of an article;
+- he reads every order and changes only his own; he writes no supplier. The articles and their prices are his since 30.12.2026, by rules of their
+  own (`test_the_manager_of_a_restaurant_makes_the_articles`): these tests are played without them;
 - a shop that runs no restaurant gives him nothing, and a restaurant switched off takes it back;
 - a rule the site wrote for this role is never changed; playing it again changes nothing.
 """
@@ -60,11 +61,14 @@ class TestTheManagerOfARestaurantOrders(SupplierOrderCase):
 		super().setUp()
 		# The rules a test gave leave the cache once the rollback has taken them from the table (registered first, run last)
 		self.addCleanup(
-			lambda: [frappe.clear_cache(doctype=doctype) for doctype in (*permissions.MANAGER_ORDERS, "Item")]
+			lambda: [
+				frappe.clear_cache(doctype=doctype)
+				for doctype in (*permissions.MANAGER_ORDERS, *permissions.MANAGER_ARTICLES)
+			]
 		)
 		self.addCleanup(frappe.db.rollback)
 		self.addCleanup(frappe.set_user, "Administrator")
-		for doctype in permissions.MANAGER_ORDERS:
+		for doctype in (*permissions.MANAGER_ORDERS, *permissions.MANAGER_ARTICLES):
 			frappe.db.delete("Custom DocPerm", {"parent": doctype, "role": ROLE})
 			frappe.clear_cache(doctype=doctype)
 		_user(MANAGER, LEVEL, "System User")
@@ -145,7 +149,7 @@ class TestTheManagerOfARestaurantOrders(SupplierOrderCase):
 		)
 		self.assertTrue(all(allowed[his].values()), allowed[his])
 
-	def test_he_writes_no_supplier_no_price_and_no_purchase_invoice(self):
+	def test_what_he_orders_with_gives_no_supplier_no_price_and_no_purchase_invoice(self):
 		permissions.open_the_orders_to_the_manager()
 		for doctype, right in (
 			("Supplier", "write"),

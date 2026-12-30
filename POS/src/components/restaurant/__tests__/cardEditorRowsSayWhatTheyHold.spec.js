@@ -694,6 +694,24 @@ describe("what waits for the save of the card", () => {
 		expect(saved.items[at("RED-1")].price).toBe(6.5)
 	})
 
+	//// Neoffice — the save wrote the prices read when the editor was opened over the ones changed since on the articles (asked on 30.12.2026)
+	it("keeps a price changed in the ERP while it was open", async () => {
+		const wrapper = await editor()
+		const dish = wrapper.vm.cardDetail.items.find((row) => row.item === "RED-1")
+		const before = dish.price
+		const read = call.getMockImplementation()
+		call.mockImplementation(async (method, args) => {
+			const answer = await read(method, args)
+			if (method === "frappe.client.get" && args.doctype === "Restaurant Card") for (const row of answer.items) if (row.item === "RED-1") row.price = before + 1
+			return answer
+		})
+
+		await wrapper.vm.saveCard()
+		await flushPromises()
+
+		expect(saved.items.find((row) => row.item === "RED-1").price).toBe(before + 1)
+	})
+
 	it("is saved with the sheet of a dish just put on it, then left alone by the next save of that sheet", async () => {
 		const cards = []
 		const wrapper = await editor({ "frappe.client.save": ({ doc }) => (cards.push(doc), { ...doc, items: doc.items.map((row, at) => ({ ...row, name: row.name || `made-${at}` })) }) })
