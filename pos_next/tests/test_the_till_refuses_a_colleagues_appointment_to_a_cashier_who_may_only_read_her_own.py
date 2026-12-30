@@ -377,14 +377,18 @@ class TestTheTillRefusesAColleaguesAppointmentToACashierWhoMayOnlyReadHerOwn(Fra
 		self.assertEqual(SITE["calls"], [("time_action", MINE, "start", self.fx.profile, self.luc_employee)])
 
 	def test_a_planning_lane_that_says_nothing_or_breaks_lets_nothing_be_worked(self):
-		for lane in ("nothing_to_say", "breaks"):
+		"""One that breaks is said to have broken (30.12.2026): « Not permitted » sent the cashier to ask for a right she has."""
+		for lane, refused in (
+			("nothing_to_say", frappe.PermissionError),
+			("breaks", appointments.ReservationBroke),
+		):
 			SITE.pop("calls", None)
 			with self.subTest(lane=lane):
 				self.site_has(day=[lane], move=["move"], time_action=["time_action"])
 				with patch("frappe.log_error"):
 					for name, gesture in self.every_gesture(MINE):
 						with self.subTest(gesture=name):
-							with self.assertRaises(frappe.PermissionError):
+							with self.assertRaises(refused):
 								gesture()
 				self.assertNotIn("calls", SITE)
 

@@ -35675,3 +35675,12 @@ msgstr ""
 #: POS/src/components/sale/AppointmentSheet.vue
 msgid "Not a customer yet"
 msgstr ""
+
+#: pos_next/api/appointments.py
+#, python-brace-format
+msgid "This till is set to use something that no longer exists: {0} « {1} ». Ask a manager to choose another one in the settings of the till."
+msgstr ""
+
+#: pos_next/api/appointments.py
+msgid "An unexpected error came up with this appointment. It has been noted: if it comes back, tell a manager."
+msgstr ""

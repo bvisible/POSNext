@@ -37258,3 +37258,12 @@ msgstr "Noter un nom et un mobile"
 #: POS/src/components/sale/AppointmentSheet.vue
 msgid "Not a customer yet"
 msgstr "Pas encore client"
+
+#: pos_next/api/appointments.py
+#, python-brace-format
+msgid "This till is set to use something that no longer exists: {0} « {1} ». Ask a manager to choose another one in the settings of the till."
+msgstr "Cette caisse est réglée sur quelque chose qui n'existe plus : {0} « {1} ». Demandez à un responsable d'en choisir un autre dans les réglages de la caisse."
+
+#: pos_next/api/appointments.py
+msgid "An unexpected error came up with this appointment. It has been noted: if it comes back, tell a manager."
+msgstr "Une erreur inattendue s'est produite avec ce rendez-vous. Elle a été notée : si elle se reproduit, prévenez un responsable."

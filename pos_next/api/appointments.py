@@ -208,7 +208,7 @@ def site_takes_appointments(pos_profile: str | None) -> bool:
 					if frappe.get_attr(path)(*args) is not None:
 						return True
 				except Exception:
-					frappe.log_error("The appointments hook failed", f"{path}\n{frappe.get_traceback()}")
+					_log_a_broken_hook(path)
 		return False
 	finally:
 		frappe.set_user(user)
@@ -234,6 +234,74 @@ def appointments_enabled(pos_profile: str | None) -> bool:
 REFUSALS = (frappe.ValidationError, frappe.PermissionError)
 
 
+# //// Neoffice — a reservation that breaks is not a till that takes no appointment (30.12.2026): a cashier whose till named a warehouse deleted since read
+# //// « This till does not take appointments », and the error was nowhere, its row of the Error Log gone with the refusal (the request is rolled back).
+class ReservationBroke(frappe.ValidationError):
+	"""The site's reservation failed on a gesture of the cashier: the message says it in words of hers, the Error Log holds the rest."""
+
+
+# What a sale is made with that the settings of the till name. The till is given these settings whole (`get_pos_profile_data`): naming one tells the cashier nothing new.
+SETTINGS_OF_A_SALE = (
+	"warehouse",
+	"selling_price_list",
+	"customer",
+	"taxes_and_charges",
+	"cost_center",
+	"income_account",
+	"expense_account",
+	"account_for_change_amount",
+	"write_off_account",
+	"write_off_cost_center",
+)
+
+
+def _what_the_till_lost(pos_profile: str) -> tuple[str, str] | None:
+	"""The first setting of the till a sale is made with that names something gone from the site: `(its label, the name)`; None when all are there."""
+	meta = frappe.get_meta("POS Profile")
+	fields = [df for df in map(meta.get_field, SETTINGS_OF_A_SALE) if df and df.fieldtype == "Link"]
+	kept = (
+		frappe.db.get_value("POS Profile", pos_profile, [df.fieldname for df in fields], as_dict=True) or {}
+	)
+	for df in fields:
+		name = kept.get(df.fieldname)
+		if name and not frappe.db.exists(df.options, name):
+			return _(df.label), name
+	return None
+
+
+def _say_the_reservation_broke(pos_profile: str) -> None:
+	lost = _what_the_till_lost(pos_profile)
+	if lost:
+		frappe.throw(
+			_(
+				"This till is set to use something that no longer exists: {0} « {1} ». Ask a manager to choose another one in the settings of the till."
+			).format(*lost),
+			ReservationBroke,
+		)
+	frappe.throw(
+		_(
+			"An unexpected error came up with this appointment. It has been noted: if it comes back, tell a manager."
+		),
+		ReservationBroke,
+	)
+
+
+def _answer_or_say_why(pos_profile: str, hook: str, *args, **newer):
+	"""`_first_answer` for what the cashier asks and cannot do without: None still means that the site has nothing to say, and a reservation that broke is said."""
+	try:
+		answer, broke = _ask(hook, args, newer)
+	except (frappe.LinkValidationError, frappe.DoesNotExistError):
+		# Frappe words itself what a sale names and is gone (« Could not find Price List: … »): the reservation refuses nothing, and a setting of the till is said better
+		if not _what_the_till_lost(pos_profile):
+			raise
+		_log_a_broken_hook(hook)
+		frappe.clear_last_message()
+		answer, broke = None, True
+	if answer is None and broke:
+		_say_the_reservation_broke(pos_profile)
+	return answer
+
+
 def _first_answer(hook: str, *args, **newer):
 	"""What the first hook that answers says (a hook that has nothing to say answers None); None when no hook answers. `newer`: what was added to the
 	contract since, given to a function that takes it (the reservation app of the site may be older than this till).
@@ -241,6 +309,12 @@ def _first_answer(hook: str, *args, **newer):
 	A refusal of the reservation (`REFUSALS`: a message worded for the cashier, a right refused) goes up as it is. Any other failure of a hook
 	is logged and the next hook is tried: a reservation app that breaks must not break the till.
 	"""
+	return _ask(hook, args, newer)[0]
+
+
+def _ask(hook: str, args: tuple, newer: dict) -> tuple:
+	"""`(what the first hook that answers says, whether one broke before it)`: see `_first_answer`."""
+	broke = False
 	for path in _declared(hook):
 		try:
 			lane = frappe.get_attr(path)
@@ -250,11 +324,17 @@ def _first_answer(hook: str, *args, **newer):
 		except Exception as exc:
 			# //// Neoffice — a lock error (deadlock, wait timeout) is never swallowed here: InnoDB has rolled the whole sale back (see db_errors.py).
 			reraise_if_lock_error(exc)
-			frappe.log_error("The appointments hook failed", f"{path}\n{frappe.get_traceback()}")
+			_log_a_broken_hook(path)
+			broke = True
 			continue
 		if answer is not None:
-			return answer
-	return None
+			return answer, broke
+	return None, broke
+
+
+def _log_a_broken_hook(path: str) -> None:
+	# Deferred: a row written now goes with the transaction, and a refused gesture and every reading (GET) are rolled back
+	frappe.log_error("The appointments hook failed", f"{path}\n{frappe.get_traceback()}", defer_insert=True)
 
 
 # What a free hour does to the day it is taken in: no gap, a gap another appointment can take, a gap too short for any (23.12.2026)
@@ -985,7 +1065,7 @@ def _may_work(pos_profile: str, booking: str, date=None, person: str | None = No
 	if not _declared(DAY_HOOK):
 		# A site with no day view has no one to hide an appointment from: the whole list is the cashier's
 		return True
-	view = _first_answer(DAY_HOOK, pos_profile, str(getdate(date or nowdate())))
+	view = _answer_or_say_why(pos_profile, DAY_HOOK, pos_profile, str(getdate(date or nowdate())))
 	if view is None:
 		# A planning lane that cannot say who holds what shows nothing, and lets nothing be worked
 		return False
@@ -1099,6 +1179,10 @@ def after_a_sale(booking, invoice: str, pos_profile, offline: bool, date=None) -
 	booking = booking.strip()
 	try:
 		allowed = _may_work(pos_profile, booking, date)
+	except ReservationBroke:
+		# //// Neoffice — logged where it broke (30.12.2026); the sale is booked, and its cashier is told nothing of it
+		frappe.clear_last_message()
+		return
 	except Exception as exc:
 		# //// Neoffice — a lock error (deadlock, wait timeout) is never swallowed here: InnoDB has rolled the whole sale back (see db_errors.py).
 		reraise_if_lock_error(exc)
@@ -1401,7 +1485,7 @@ def take_appointment(booking: str, pos_profile: str, date: str | None = None) ->
 	with its sales person and its options, the customer, and what the customer has already paid. The till then pays THIS draft. `date` is the day
 	of the agenda the appointment was touched on (today by default): the day view of that day is where the cashier's right to it is read."""
 	booking = _gate(pos_profile, booking, date)
-	answer = _first_answer(DRAFT_HOOK, booking, pos_profile)
+	answer = _answer_or_say_why(pos_profile, DRAFT_HOOK, booking, pos_profile)
 	if answer is None:
 		frappe.throw(_("This till does not take appointments."))
 	return _draft(answer, booking, pos_profile)
@@ -1414,7 +1498,7 @@ def take_appointment(booking: str, pos_profile: str, date: str | None = None) ->
 # //// another company) is the site's, under its own lock, and its message reaches her as it is said.
 def _nobody_has(pos_profile: str, booking: str, date=None) -> bool:
 	"""Whether the day view of that day shows this booking in full as an appointment nobody has."""
-	view = _first_answer(DAY_HOOK, pos_profile, str(getdate(date or nowdate())))
+	view = _answer_or_say_why(pos_profile, DAY_HOOK, pos_profile, str(getdate(date or nowdate())))
 	if not isinstance(view, dict):
 		return False
 	for appointment in view.get("unassigned") or []:
@@ -1448,7 +1532,7 @@ def claim_appointment(booking: str, pos_profile: str, date: str | None = None) -
 	if not _nobody_has(pos_profile, booking, date):
 		# Somebody has it since (a colleague who took it between the agenda and the click), or it is not an appointment of this day: the same words, which tell nothing about a booking she may not see
 		frappe.throw(_("This appointment is not free to take any more: somebody else has it."))
-	answer = _first_answer(CLAIM_HOOK, pos_profile, booking)
+	answer = _answer_or_say_why(pos_profile, CLAIM_HOOK, pos_profile, booking)
 	if answer is None:
 		frappe.throw(_("This till does not take appointments."))
 	if not isinstance(answer, dict):
@@ -1467,7 +1551,8 @@ def check_appointment_move(
 	"""Whether an appointment could go to this hour (and to this person): `{"ok", "why"}`, and when it could, where the planning lane says it, how long it
 	would last there (`ends_at`, `minutes`: a person may take her own time for a service). Not a promise: the move asks the engine again, under its lock."""
 	booking = _gate(pos_profile, booking, date)
-	answer = _first_answer(
+	answer = _answer_or_say_why(
+		pos_profile,
 		CHECK_MOVE_HOOK,
 		pos_profile,
 		booking,
@@ -1508,7 +1593,8 @@ def move_appointment(
 	"""Move an appointment to another hour, and to another person when one is named. The planning lane warns the customer when `notify`, checks the
 	slot under its own lock and refuses in its own words; it answers `{"booking", "from", "to", "provider_changed", "notified"}`."""
 	booking = _gate(pos_profile, booking, date)
-	answer = _first_answer(
+	answer = _answer_or_say_why(
+		pos_profile,
 		MOVE_HOOK,
 		pos_profile,
 		booking,
@@ -1755,7 +1841,7 @@ def get_customer_sentence(pos_profile: str, customer: str) -> str:
 def check_appointment_cabin(booking: str, pos_profile: str, equipment: str, date: str | None = None) -> dict:
 	"""Whether an appointment could be put in this cabin: `{"ok", "why"}`. Not a promise: the change asks again, under the engine's locks."""
 	booking = _gate(pos_profile, booking, date)
-	answer = _first_answer(CABIN_CHECK_HOOK, pos_profile, booking, _text(equipment))
+	answer = _answer_or_say_why(pos_profile, CABIN_CHECK_HOOK, pos_profile, booking, _text(equipment))
 	if not isinstance(answer, dict):
 		frappe.throw(_("This till does not take appointments."))
 	return {"ok": bool(cint(answer.get("ok"))), "why": _text(answer.get("why"), 300)}
@@ -1766,7 +1852,7 @@ def change_appointment_cabin(booking: str, pos_profile: str, equipment: str, dat
 	"""Put an appointment in another cabin. The reservation refuses in its own words (a cabin that is not free) and writes nothing then; it answers
 	`{"booking", "from", "to"}`, the cabins (`{name, label, color}`) it left and went to."""
 	booking = _gate(pos_profile, booking, date)
-	answer = _first_answer(CABIN_CHANGE_HOOK, pos_profile, booking, _text(equipment))
+	answer = _answer_or_say_why(pos_profile, CABIN_CHANGE_HOOK, pos_profile, booking, _text(equipment))
 	if not isinstance(answer, dict):
 		frappe.throw(_("This till does not take appointments."))
 	return {"booking": booking, "from": _cabin(answer.get("from")), "to": _cabin(answer.get("to"))}
@@ -1825,7 +1911,7 @@ def change_appointment_variant(booking: str, pos_profile: str, variant: str, dat
 	"over", "notes", "invoice"}`: the hours it left and has now, what its new end runs into, what an invoice already made leaves to settle, and the sale open at the till
 	whose line follows."""
 	booking = _gate(pos_profile, booking, date)
-	answer = _first_answer(VARIANT_CHANGE_HOOK, pos_profile, booking, _text(variant))
+	answer = _answer_or_say_why(pos_profile, VARIANT_CHANGE_HOOK, pos_profile, booking, _text(variant))
 	if not isinstance(answer, dict):
 		frappe.throw(_("This till does not take appointments."))
 	return {
@@ -1860,7 +1946,9 @@ def cancel_appointment(
 		frappe.throw(_("This reason is not known."))
 	# //// Neoffice — the card kept for an appointment (28.12.2026): what was pressed goes to a reservation that knows of it, and to no other
 	pressed = {} if charge in (None, "") else {"charge": 1 if cint(charge) else 0}
-	answer = _first_answer(CANCEL_HOOK, booking, pos_profile, reason, bool(cint(notify)), **pressed)
+	answer = _answer_or_say_why(
+		pos_profile, CANCEL_HOOK, booking, pos_profile, reason, bool(cint(notify)), **pressed
+	)
 	if not isinstance(answer, dict):
 		frappe.throw(_("This till does not take appointments."))
 	default = "absent" if reason == "no_show" else "cancelled"
@@ -1948,8 +2036,16 @@ def repeat_appointment(
 	last = str(getdate(until)) if until else None
 	if times is None and last is None:
 		frappe.throw(_("Say how many times, or until when."))
-	answer = _first_answer(
-		REPEAT_HOOK, pos_profile, booking, weeks, times, last, _changes(changes), 1 if cint(confirm) else 0
+	answer = _answer_or_say_why(
+		pos_profile,
+		REPEAT_HOOK,
+		pos_profile,
+		booking,
+		weeks,
+		times,
+		last,
+		_changes(changes),
+		1 if cint(confirm) else 0,
 	)
 	if not isinstance(answer, dict):
 		frappe.throw(_("This till does not repeat appointments."))
@@ -2025,7 +2121,9 @@ def clock_appointment(
 	if action in ("start", "undo_start"):
 		_refuse_a_clock_the_sheet_hides(pos_profile, booking, date)
 	meant = {"started_at": _moment(started_at)} if action == "undo_start" else {}
-	answer = _first_answer(TIME_ACTION_HOOK, booking, action, pos_profile, _employee_of(person), **meant)
+	answer = _answer_or_say_why(
+		pos_profile, TIME_ACTION_HOOK, booking, action, pos_profile, _employee_of(person), **meant
+	)
 	if not isinstance(answer, dict):
 		frappe.throw(_("This till does not take appointments."))
 	return {"booking": booking, "clock": _clock(answer)}
@@ -2247,7 +2345,8 @@ def get_slots(
 	`customer`, once she is chosen: what she takes on top at every appointment is counted, and said (`more_minutes`), and what she pays for it
 	when she has a discount of her own (`costs`)."""
 	_gate(pos_profile)
-	answer = _first_answer(
+	answer = _answer_or_say_why(
+		pos_profile,
 		SLOTS_HOOK,
 		pos_profile,
 		str(getdate(date)),
@@ -2294,7 +2393,8 @@ def book_appointment(
 	person = None if customer else _somebody(person, ("name", "phone"))
 	if not person and not (isinstance(customer, str) and frappe.db.exists("Customer", customer)):
 		frappe.throw(_("This customer is not known."))
-	answer = _first_answer(
+	answer = _answer_or_say_why(
+		pos_profile,
 		BOOK_HOOK,
 		pos_profile,
 		customer,
@@ -2336,7 +2436,9 @@ def set_appointment_customer(
 	if typed:
 		said = frappe.parse_json(person)
 		typed.update({key: cint(said.get(key)) for key in ("confirmed", "no_email", "email_kept")})
-	answer = _first_answer(CUSTOMER_HOOK, booking, pos_profile, _text(customer), None if customer else typed)
+	answer = _answer_or_say_why(
+		pos_profile, CUSTOMER_HOOK, booking, pos_profile, _text(customer), None if customer else typed
+	)
 	if not isinstance(answer, dict):
 		frappe.throw(_("This till does not take appointments."))
 	fields = ("name", "customer_name", "mobile_no")

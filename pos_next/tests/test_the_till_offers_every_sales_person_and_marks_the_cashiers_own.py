@@ -53,6 +53,9 @@ def an_employee(first_name, company, user_id=None):
 
 
 def a_sales_person(person_name, employee, company, commission_rate=0):
+	# A site where a till asks who did the work has made one for this employee already (`sales_staff`), and ERPNext takes only one: the suite's own is put in its place
+	for made in frappe.get_all("Sales Person", filters={"employee": employee or "nobody"}, pluck="name"):
+		frappe.delete_doc("Sales Person", made, ignore_permissions=True, force=True)
 	root = frappe.get_all(
 		"Sales Person", filters={"is_group": 1, "parent_sales_person": ["is", "not set"]}, pluck="name"
 	)[0]

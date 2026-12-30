@@ -1287,3 +1287,16 @@ msgstr "Non è possibile restituire {0} in parte."
 #: POS/src/components/sale/EmailInvoiceDialog.vue
 msgid "This address will be kept on the customer's file."
 msgstr "Questo indirizzo sarà conservato nella scheda del cliente."
+
+#: pos_next/api/appointments.py
+#, python-brace-format
+msgid "This till is set to use something that no longer exists: {0} « {1} ». Ask a manager to choose another one in the settings of the till."
+msgstr "Questa cassa è impostata su qualcosa che non esiste più: {0} « {1} ». Chieda a un responsabile di scegliere un'altra voce nelle impostazioni della cassa."
+
+#: pos_next/api/appointments.py
+msgid "An unexpected error came up with this appointment. It has been noted: if it comes back, tell a manager."
+msgstr "Si è verificato un errore imprevisto con questo appuntamento. È stato annotato: se si ripresenta, lo segnali a un responsabile."
+
+#: pos_next/api/appointments.py
+msgid "This till does not take appointments."
+msgstr "Questa cassa non accetta appuntamenti."
