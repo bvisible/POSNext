@@ -110,7 +110,9 @@ class TestTheManagerOfARestaurantMakesTheArticles(FrappeTestCase):
 				}
 			).insert()
 
-		item = self.as_the_manager(insert).name
+		# ERPNext changes the price typed, in the money of the site, into the one of the list: here they are the same
+		with patch("erpnext.get_default_currency", return_value=self.till.currency):
+			item = self.as_the_manager(insert).name
 		self.assertEqual(self.price_of(item), 2.5)
 		# What the window looks up to be filled
 		for doctype in ("Item Group", "UOM", "Price List"):

@@ -161,7 +161,8 @@ class TestAMenuNobodyPublishesIsNotCounted(MenuReadings):
 		self.assertEqual(list(frappe.allowed_http_methods_for_whitelisted_func[method]), ["POST"])
 		with (
 			patch.object(public_menu, "RATE_LIMIT", 2),
-			patch.object(frappe.local, "request", frappe._dict(method="POST"), create=True),
+			# With its headers: neoffice_theme reads one at each save, where it is installed
+			patch.object(frappe.local, "request", frappe._dict(method="POST", headers={}), create=True),
 			patch.object(frappe.local, "request_ip", "198.51.100.77", create=True),
 			patch.dict(frappe.local.form_dict, {"cmd": "pos_next.api.public_menu.tell_menu_was_read"}),
 		):
