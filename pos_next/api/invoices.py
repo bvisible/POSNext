@@ -2015,6 +2015,10 @@ def _save_draft(data: dict, with_its_booking=False):
 			saved_tip_items = _extract_tip_items(invoice_doc)
 
 			invoice_doc.update(data)
+			# //// Neoffice — the till says what is taken off the whole sale as an amount, never as a percentage. A draft the server wrote (an appointment's, a phone's cart) holds an offer of 10 %
+			# //// as one, and ERPNext works the amount out of it again: 10 % and a gift card of 40.00 off 190.00 were saved as 19.00, and the payment of the 131.00 shown was refused (neoffice-maintenance#4340, 30.12.2026)
+			if "discount_amount" in data and "additional_discount_percentage" not in data:
+				invoice_doc.additional_discount_percentage = 0
 
 			# //// Neoffice — guest payments and TIP items put back after update(); see the marker above (8bf46a28).
 			for gp in guest_payments:

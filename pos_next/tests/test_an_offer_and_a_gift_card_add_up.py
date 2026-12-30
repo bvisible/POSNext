@@ -62,6 +62,26 @@ class TestAnOfferAndAGiftCardAddUp(CouponsAtTheTill, FrappeTestCase):
 		self.assertBooked(booked, 0.0)
 		self.assertEqual(self.held(card), 60.0)
 
+	def test_a_draft_the_server_wrote_with_an_offer_in_per_cent(self):
+		"""An appointment's: ERPNext wrote its 10 % on it before the till added the card, or took the offer away."""
+		card = self.gift_card(60)
+		plain = dict(coupon_code=None, posa_coupon_code=None, posa_gift_card_amount_used=0)
+		for what, sale, total in (
+			("a card beside it", self.ticket(card, offer=15.0), 95.0),
+			("no offer any more", self.paid_with(card, off=0.0, **plain), 150.0),
+		):
+			with self.subTest(what):
+				draft = self.as_the_cashier(invoices.update_invoice, data=json.dumps(self.paid_with(card, off=0.0, **plain)))["name"]
+				written = frappe.get_doc("Sales Invoice", draft)
+				written.additional_discount_percentage = 10
+				written.flags.ignore_permissions = True
+				written.save()
+				self.assertEqual((written.discount_amount, written.grand_total), (15.0, 135.0))
+
+				self.assertBooked(self.sold({**sale, "name": draft}), total)
+
+		self.assertEqual(self.held(card), 20.0)
+
 	def test_the_sale_is_cancelled(self):
 		card = self.gift_card(60)
 		booked = self.sold(self.ticket(card))
