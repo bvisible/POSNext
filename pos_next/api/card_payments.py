@@ -129,6 +129,8 @@ def give_back_for(invoice_doc):
 		provider = psp[0]
 		find_the_one_never_linked(sale, provider, row.mode_of_payment)
 		asked = int(round(-flt(row.amount) * 100))
+		# Said before it is asked: a return the database undoes from here on is not sent again by itself (invoices._before_it_is_sent_again)
+		invoice_doc.flags.asked_a_provider = name_of(provider)
 		parts = give_back_from(SALE, sale, asked, provider=provider, purpose=f"{invoice_doc.name}/{row.idx}")
 		went, unsure = (
 			sum(part.amount for part in parts if part.said == said) for said in (REFUNDED, UNKNOWN)

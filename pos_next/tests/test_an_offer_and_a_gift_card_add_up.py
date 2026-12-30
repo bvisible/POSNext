@@ -172,17 +172,18 @@ class TestAnOfferAndAGiftCardAddUp(CouponsAtTheTill, FrappeTestCase):
 		card = self.gift_card(60)
 		sale = self.sold(self.ticket(card))
 		said = self.receipt(sale["name"])
-		self.assertEqual((self.after("Additional Discount", said), self.after("Gift Card", said)), ("10.00", "40.00"))
+		self.assertEqual((self.after("Additional Discount", said), self.after("Gift Card", said)), ("-10.00", "-40.00"))
 
+		# On a return they go the other way: less money back, and the card has its part
 		said = self.receipt(self.returned(sale)["name"])
 		self.assertEqual((self.after("Additional Discount", said), self.after("Gift Card", said)), ("10.00", "40.00"))
 
 	def test_the_receipt_says_a_card_or_a_discount_alone(self):
 		said = self.receipt(self.sold(self.paid_with(self.gift_card(60), off=40))["name"])
-		self.assertEqual((self.after("Additional Discount", said), self.after("Gift Card", said)), (None, "40.00"))
+		self.assertEqual((self.after("Additional Discount", said), self.after("Gift Card", said)), (None, "-40.00"))
 
 		said = self.receipt(self.sold(self.paid_with(self.coupon()))["name"])
-		self.assertEqual((self.after("Additional Discount", said), self.after("Gift Card", said)), ("15.00", None))
+		self.assertEqual((self.after("Additional Discount", said), self.after("Gift Card", said)), ("-15.00", None))
 
 	def test_the_till_reads_the_part_of_the_card_and_not_its_code(self):
 		card = self.gift_card(60)

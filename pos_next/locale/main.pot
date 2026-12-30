@@ -35725,3 +35725,13 @@ msgstr ""
 #: POS/src/components/restaurant/ItemEditPanel.vue
 msgid "The price of the article changes too"
 msgstr ""
+
+#: POS/src/utils/printInvoice.js
+#: pos_next/fixtures/print_format.json
+msgid "Tax included"
+msgstr ""
+
+#: pos_next/api/invoices.py
+#, python-brace-format
+msgid "The return was not saved, and {0} may already have given the money back. Check there before making this return again."
+msgstr ""

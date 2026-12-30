@@ -163,6 +163,8 @@ jinja = {
 		"pos_next.cash_gap.get_closing_remarks",
 		# //// Neoffice — the receipt says on two lines what the house took off and what a gift card paid (neoffice-maintenance#4340, 29.12.2026).
 		"pos_next.api.gift_cards.what_a_gift_card_took",
+		# //// Neoffice — what stands between the lines of a ticket and its total, with its sign (neoffice-maintenance#4340, 31.12.2026).
+		"pos_next.ticket_sums.up_to_the_total",
 	]
 }
 

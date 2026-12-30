@@ -4201,6 +4201,7 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 		timer.finish(status="error")
 		if is_lock_error(exc):
 			log_lock_failure(exc, "submit_invoice", doc=locals().get("invoice_doc"), timer=timer)
+			_before_it_is_sent_again(locals().get("invoice_doc"))  # //// Neoffice — see it below
 		# //// Neoffice — an order closed or changed at another device is an answer to the waiter, not an error of ours (24.12.2026)
 		# //// Neoffice — nor is a sale a colleague has collected (28.12.2026)
 		if not isinstance(
@@ -4216,6 +4217,24 @@ def submit_invoice(invoice: str | dict | None = None, data: str | dict | None = 
 		# Cleanup sync record if invoice was not successfully submitted
 		if sync_record_name and not invoice_submitted:
 			_cleanup_failed_sync(sync_record_name)
+
+
+# //// Neoffice — added function (no upstream equivalent), 31.12.2026. The till sends again by itself what the database undid for another request's sake (retryOnDeadlock.js): a sale, and
+# //// now a return. The approval a manager gave is of the document whose number is lost: it serves again. A return whose card was already asked for is not sent again by itself: the provider
+# //// does not undo what it gave back, and not every one can say so afterwards. The cashier is told to look there first.
+def _before_it_is_sent_again(invoice_doc):
+	if not invoice_doc:
+		return
+	from pos_next.authorization import grants
+	from pos_next.authorization.gate import TOKEN_FLAG
+
+	grants.release(invoice_doc.flags.get(TOKEN_FLAG), invoice_doc.name)
+	if provider := invoice_doc.flags.get("asked_a_provider"):
+		frappe.throw(
+			_(
+				"The return was not saved, and {0} may already have given the money back. Check there before making this return again."
+			).format(provider)
+		)
 
 
 # //// Neoffice — the card and TWINT payments of a sale, linked to it and given back by its returns: card_payments.py

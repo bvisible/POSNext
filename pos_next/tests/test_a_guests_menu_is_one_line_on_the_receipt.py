@@ -19,7 +19,7 @@ def _line(code, name, rate, group="", qty=1, discount=0, supplement=0):
 		item_code=code,
 		item_name=name,
 		qty=qty,
-		rate=rate,
+		rate=rate - discount,
 		price_list_rate=rate,
 		discount_percentage=0,
 		discount_amount=discount,
@@ -45,7 +45,7 @@ def _render(items):
 	doc.posting_date = "2026-12-13"
 	doc.posting_time = "20:30:00"
 	doc.currency = "CHF"
-	doc.grand_total = sum(i.qty * i.rate for i in items)
+	doc.total = doc.grand_total = sum(i.qty * i.rate for i in items)
 	doc.company = "Test"
 	doc.customer_name = "Test"
 	return frappe.render_template(html, {"doc": doc, "currency_symbol": "CHF"})
@@ -92,7 +92,7 @@ class TestAGuestsMenuIsOneLineOnTheReceipt(FrappeTestCase):
 			_render([_line("A", "Terrine", 98, "G1", discount=5), _line("B", "Selle", 12, "G1", discount=1)])
 		)
 		self.assertIn("110.00", rows[0])
-		self.assertIn("-" + _money("6.00"), rows[0])
+		self.assertIn(_money("-6.00"), rows[0])
 
 	def test_a_line_with_no_group_prints_as_before(self):
 		rows = _rows(_render([_line("A", "Tiramisu", 9.5, qty=2)]))

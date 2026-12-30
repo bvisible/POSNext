@@ -37809,3 +37809,13 @@ msgstr "{0} pourboires"
 #: POS/src/components/restaurant/ItemEditPanel.vue
 msgid "The price of the article changes too"
 msgstr "Le prix de l'article change aussi"
+
+#: POS/src/utils/printInvoice.js
+#: pos_next/fixtures/print_format.json
+msgid "Tax included"
+msgstr "Taxe incluse"
+
+#: pos_next/api/invoices.py
+#, python-brace-format
+msgid "The return was not saved, and {0} may already have given the money back. Check there before making this return again."
+msgstr "Le retour n'a pas été enregistré, et {0} a peut-être déjà remboursé le montant. Vérifiez-le chez {0} avant de refaire ce retour."

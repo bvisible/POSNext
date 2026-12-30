@@ -247,6 +247,8 @@ import { notesFields, notesOf } from "@/utils/currencyTender";
 import { usePointsGivenBack } from "@/composables/usePointsGivenBack";
 import { Button, Dialog, FeatherIcon, createResource } from "frappe-ui";
 import { createSubmitRequestTracker, existingSaleMismatch } from "@/utils/submitRequestId";
+//// Neoffice — see submitReturnOnce (31.12.2026)
+import { isDeadlockError, retryOnDeadlock } from "@/utils/retryOnDeadlock";
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from "vue";
 
 const { showSuccess, showError, showWarning } = useToast();
@@ -620,6 +622,7 @@ const createReturnResource = createResource({
 		showSuccess([created, ...said(true)].join(" "));
 	},
 	onError(error) {
+		if (isDeadlockError(error)) return; //// Neoffice — it is sent again (submitReturnOnce); handleCreateReturn says the last failure
 		isSubmitting.value = false;
 		const errorMsg = extractErrorMessage(error);
 		submitError.value = errorMsg;
@@ -1287,8 +1290,12 @@ async function handleCreateReturn() {
 	}
 }
 
+//// Neoffice — the database undid it whole for another request's sake: it is sent again by itself, as a sale is, where the cashier read « Deadlock found when trying to get lock » and had to press
+//// again (31.12.2026). The same key goes with it each time, so the site books it once; it refuses in other words a return whose card was already asked for (invoices._before_it_is_sent_again).
 async function submitReturnOnce() {
-	const result = await createReturnResource.submit();
+	const result = await retryOnDeadlock(() => createReturnResource.submit(), {
+		onRetry: (attempt) => console.warn(`The database undid the return (attempt ${attempt}); sent again`),
+	});
 
 	if (result && result.exc) {
 		throw result;

@@ -10,6 +10,7 @@ in the cashier's session. The suite rolls everything back.
 
 import json
 from datetime import timedelta
+from unittest.mock import patch
 
 import frappe
 from frappe.utils import flt, now_datetime
@@ -185,6 +186,23 @@ class TestAReturnAsksItsShareOfTheCard(TillThatRefunds):
 		answer = self.brought_back(ticket)
 		self.assertEqual((self.gateway.asked, self.gateway.gave_back(), self.went_back()), ([], EACH, EACH))
 		self.assertEqual(self.said(answer), [("refunded", EACH)])
+
+	def test_a_return_undone_once_its_card_was_asked_is_not_sent_again_by_itself(self):
+		"""The till sends again what it reads as a blockage (retryOnDeadlock.js). The database undoes the return, the provider does not: other
+		words are said, and the cashier looks there first (31.12.2026). In cash nothing has left the house: the blockage is said as it is."""
+		blocked = frappe.QueryDeadlockError(1213, "Deadlock found when trying to get lock; try restarting transaction")
+		ticket = self.sold()
+		self.enterContext(patch.object(invoices, "_complete_offline_sync", side_effect=blocked))
+
+		with self.assertRaises(frappe.ValidationError) as refused:
+			self.brought_back(ticket, key="press-2")
+		self.assertEqual(self.gateway.asked, [EACH])
+		self.assertNotIsInstance(refused.exception, frappe.QueryDeadlockError)
+		self.assertIn(PROVIDER, str(refused.exception))
+		self.assertNotIn("1213", str(refused.exception))
+
+		with self.assertRaises(frappe.QueryDeadlockError):
+			self.brought_back(ticket, self.in_cash(EACH), key="press-3")
 
 	def test_money_given_back_from_the_providers_own_page_is_looked_for_there_first(self):
 		"""Said « by hand », the customer was paid twice: once on the provider's page, once out of the drawer (26.12.2026)."""

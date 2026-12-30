@@ -22,6 +22,7 @@ import { paperWithTheTip } from "@/utils/tillTips";
 import { onTheTicket } from "@/utils/currencyTender";
 //// Neoffice — what the house took off and what a gift card paid, on two lines (neoffice-maintenance#4340)
 import { paidByCard, takenByTheHouse } from "@/utils/paidByCard";
+import { sumsOfTheLine, upToTheTotal } from "@/utils/ticketSums"; //// Neoffice — the lines of the ticket add up to its total (31.12.2026)
 import { usePOSSettingsStore } from "@/stores/posSettings";
 
 //// use frappe-ui call instead of window.frappe.call in payment driver — cb23e1a8
@@ -217,6 +218,7 @@ export function buildReceiptHTML(invoiceData) {
 	//// Neoffice — the lines of one guest's menu are printed as ONE line: the menu's name and price, the dishes beneath without a price (gastro menus, layer 1, 13.12.2026)
 	const items = foldMenuLines(invoiceData.items || []);
 	const paidAmount = derivePaidAmount(invoiceData);
+	const sums = upToTheTotal(invoiceData, items); //// Neoffice — see its import
 	//// Neoffice — null at a till that takes the company's money only: its ticket stays as it was (2026-12-24). A sale read back from the queue does not carry
 	//// its currency: the franc then, as elsewhere in the till.
 	const abroad = onTheTicket(invoiceData, invoiceData.currency || "CHF", formatCurrency);
@@ -227,10 +229,9 @@ export function buildReceiptHTML(invoiceData) {
 		.map((item) => {
 			//// Neoffice — an offered row (« Offert », task 24) is no discount: 0.00 charged, « Offert » printed under it.
 			const offered = isOfferedRow(item);
-			const hasDiscount =
-				!offered &&
-				((item.discount_percentage && Number.parseFloat(item.discount_percentage) > 0) ||
-					(item.discount_amount && Number.parseFloat(item.discount_amount) > 0));
+			//// Neoffice — what the whole line lost: upstream writes the discount of one piece, whatever their number (31.12.2026)
+			const { price: displayRate, before: subtotal, off } = sumsOfTheLine(item);
+			const hasDiscount = off > 0;
 			const isFree = item.is_free_item;
 			// PN-130: name the Friends & Family discount on the receipt.
 			const isFnf =
@@ -239,9 +240,6 @@ export function buildReceiptHTML(invoiceData) {
 			//// Neoffice — « Discount » and « Additional Discount » were bare English words on the paper (read on 2026-12-24)
 			const discountLabel = isFnf ? __("Friends & Family discount") : __("Discount");
 			const qty = item.quantity || item.qty || 0;
-			const displayRate = item.price_list_rate || item.rate || 0;
-			//// Neoffice — an offered row charges nothing (task 24).
-			const subtotal = offered ? 0 : qty * displayRate;
 			return `
 						<div class="item-row">
 							<div class="item-name">${escapeHtml(item.item_name || item.item_code) /* //// Neoffice — escaped: see the import */} ${isFree ? __("(FREE)") : ""}</div>
@@ -258,9 +256,7 @@ export function buildReceiptHTML(invoiceData) {
 														2
 												  )}%)`
 												: ""
-									  }</span><span>-${formatCurrency(
-											item.discount_amount || 0
-									  )}</span></div>`
+									  }</span><span>-${formatCurrency(off) /* //// Neoffice — of the whole line, see `off` */}</span></div>`
 									: ""
 							}
 							${offered ? `<div class="item-discount"><span>${__("Offered", null, OFFER_CONTEXT)}</span><span></span></div>` : "" /* //// Neoffice — « Offert » under an offered line (task 24) */}
@@ -341,18 +337,13 @@ export function buildReceiptHTML(invoiceData) {
 
 				<div class="totals">
 					${
-						invoiceData.total_taxes_and_charges &&
-						invoiceData.total_taxes_and_charges > 0
+						//// Neoffice — what the lines come to, then what stands between them and the total; the tax the prices hold is said under it (see the import of `sums`)
+						items.length && (sums.onTop || sums.byTheHouse || sums.byCard)
 							? `
-					<div class="total-row"><span>${__("Subtotal:")}</span><span>${formatCurrency(
-									(invoiceData.grand_total || 0) -
-										(invoiceData.total_taxes_and_charges || 0)
-							  )}</span></div>
-					<div class="total-row"><span>${__("Tax:")}</span><span>${formatCurrency(
-									invoiceData.total_taxes_and_charges
-							  )}</span></div>`
+					<div class="total-row"><span>${__("Subtotal:")}</span><span>${formatCurrency(sums.lines)}</span></div>`
 							: ""
 					}
+					${sums.onTop ? `<div class="total-row"><span>${__("Tax:")}</span><span>${formatCurrency(sums.onTop)}</span></div>` : "" /* //// Neoffice — the tax the prices do not hold, see `sums` */}
 					${
 						takenByTheHouse(invoiceData) /* //// Neoffice — without what a gift card paid, on its own line below */
 							? `
@@ -369,6 +360,7 @@ export function buildReceiptHTML(invoiceData) {
 					<div class="total-row grand-total"><span>${__("TOTAL:")}</span><span>${formatCurrency(
 		invoiceData.grand_total
 	)}</span></div>
+					${sums.taxWithin ? `<div class="total-row"><span>${__("Tax included")}:</span><span>${formatCurrency(sums.taxWithin)}</span></div>` : "" /* //// Neoffice — see `sums` */}
 					${(abroad?.underTheTotal || []).map((line) => `<div class="total-row"><span>${escapeHtml(line.label)}:</span><span>${escapeHtml(line.value)}</span></div>`).join("") /* //// Neoffice — the total in the other currency the till takes, the company's money staying the big one (asked on 2026-12-25) */}
 				</div>
 
