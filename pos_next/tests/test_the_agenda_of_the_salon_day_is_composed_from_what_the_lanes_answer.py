@@ -119,6 +119,18 @@ def a_cabin_change(*args):
 	return {}
 
 
+def some_variants(*args):
+	return {}
+
+
+def a_variant_change(*args):
+	return {}
+
+
+def a_claim(*args):
+	return {}
+
+
 HOOKS = {
 	"day": appointments.DAY_HOOK,
 	"list": appointments.LIST_HOOK,
@@ -138,6 +150,10 @@ HOOKS = {
 	"cabins": appointments.CABINS_HOOK,
 	"cabin_check": appointments.CABIN_CHECK_HOOK,
 	"cabin_change": appointments.CABIN_CHANGE_HOOK,
+	# another variant (24.12.2026), and an appointment nobody has (20.11.2026)
+	"variants": appointments.VARIANTS_HOOK,
+	"variant_change": appointments.VARIANT_CHANGE_HOOK,
+	"claim": appointments.CLAIM_HOOK,
 }
 STUBS = {
 	"day": "the_day",
@@ -157,7 +173,17 @@ STUBS = {
 	"cabins": "some_cabins",
 	"cabin_check": "a_cabin_check",
 	"cabin_change": "a_cabin_change",
+	"variants": "some_variants",
+	"variant_change": "a_variant_change",
+	"claim": "a_claim",
 }
+
+
+def nothing_declared():
+	"""Every hook the till may ask a site for, declared by nobody: the old names, and a gesture to come, too. The suite plays alike beside a theme that
+	declares them all and on a site without one (30.12.2026: the variant and the claim of the theme turned two tests red on the copy of Horus, green in CI)."""
+	hooks = [hook for name, hook in vars(appointments).items() if name.endswith("_HOOK")]
+	return {hook: [] for hook in [*hooks, *appointments.LEGACY_HOOKS.values()]}
 
 
 class TestTheAgendaOfTheSalonDayIsComposedFromWhatTheLanesAnswer(FrappeTestCase):
@@ -180,12 +206,8 @@ class TestTheAgendaOfTheSalonDayIsComposedFromWhatTheLanesAnswer(FrappeTestCase)
 		frappe.db.set_value("POS Settings", {"pos_profile": self.fx.profile}, "enable_appointments", 1)
 
 	def site_has(self, *names):
-		"""The hooks the site declares, by the name of the gesture."""
-		table = {hook: [f"{ME}.{STUBS[name]}"] if name in names else [] for name, hook in HOOKS.items()}
-		# The old names of the extension points are empty too: the lanes of the work site do not answer for the suite
-		table.update({hook: [] for hook in appointments.LEGACY_HOOKS.values()})
-		# the customer's file and the calendar of the business are no gesture of this suite: the work site's own answers are empty too (voie 4, 19.11.2026)
-		table.update({appointments.FILE_HOOK: [], appointments.CALENDAR_HOOK: []})
+		"""The hooks the site declares, by the name of the gesture: these, and no other."""
+		table = nothing_declared() | {HOOKS[name]: [f"{ME}.{STUBS[name]}"] for name in names}
 		real = frappe.get_hooks
 
 		def get_hooks(hook=None, *args, **kwargs):
@@ -526,14 +548,10 @@ class TestTheAgendaOfTheSalonDayIsComposedFromWhatTheLanesAnswer(FrappeTestCase)
 
 	def test_the_time_lane_that_refuses_leaves_the_clocks_idle_and_the_agenda_standing(self):
 		self.a_day(people=[self.person(LUC, appointments=[self.row("BKG-1", LUC)])])
-		table = {
+		table = nothing_declared() | {
 			appointments.DAY_HOOK: [f"{ME}.the_day"],
 			appointments.TIME_STATE_HOOK: [f"{ME}.a_clock_that_refuses"],
 		}
-		# The old names of the extension points are empty too: the lanes of the work site do not answer for the suite
-		table.update({hook: [] for hook in appointments.LEGACY_HOOKS.values()})
-		# the customer's file and the calendar of the business are no gesture of this suite: the work site's own answers are empty too (voie 4, 19.11.2026)
-		table.update({appointments.FILE_HOOK: [], appointments.CALENDAR_HOOK: []})
 		real = frappe.get_hooks
 		with patch(
 			"frappe.get_hooks",
@@ -1017,6 +1035,26 @@ class TestTheAgendaOfTheSalonDayIsComposedFromWhatTheLanesAnswer(FrappeTestCase)
 			with self.subTest(missing=missing):
 				self.site_has("day", *({"cabins", "cabin_check", "cabin_change"} - {missing}))
 				self.assertFalse(self.agenda()["capabilities"]["cabin"])
+
+	def test_another_variant_is_a_gesture_only_when_the_site_declares_its_two_hooks(self):
+		# the variants of the service listed, and the change: with one of them alone the window would open on nothing, or change nothing
+		for hooks, expected in (
+			(("variants", "variant_change"), True),
+			(("variants",), False),
+			(("variant_change",), False),
+			((), False),
+		):
+			with self.subTest(hooks=hooks):
+				self.site_has("day", *hooks)
+				self.a_day()
+				self.assertIs(self.agenda()["capabilities"]["variant"], expected)
+
+	def test_taking_an_appointment_nobody_has_is_a_gesture_only_when_the_site_declares_it(self):
+		for hooks, expected in ((("claim",), True), ((), False)):
+			with self.subTest(hooks=hooks):
+				self.site_has("day", *hooks)
+				self.a_day()
+				self.assertIs(self.agenda()["capabilities"]["claim"], expected)
 
 	# « Repeat » and « use a package » are offered when the site SAYS it runs them: a theme declares their hooks on every site
 
