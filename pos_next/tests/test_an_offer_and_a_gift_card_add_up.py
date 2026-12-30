@@ -74,8 +74,8 @@ class TestAnOfferAndAGiftCardAddUp(CouponsAtTheTill, FrappeTestCase):
 				draft = self.as_the_cashier(invoices.update_invoice, data=json.dumps(self.paid_with(card, off=0.0, **plain)))["name"]
 				written = frappe.get_doc("Sales Invoice", draft)
 				written.additional_discount_percentage = 10
-				written.flags.ignore_permissions = True
-				written.save()
+				written.flags.ignore_permissions = True  # as the server does, in her session
+				self.as_the_cashier(written.save)
 				self.assertEqual((written.discount_amount, written.grand_total), (15.0, 135.0))
 
 				self.assertBooked(self.sold({**sale, "name": draft}), total)
