@@ -177,6 +177,11 @@ end of `fr.po`: the eight words of the five shortcuts declared in `pos_next/rest
 translator found untranslated; the French is Haiku's. `main.pot` is not regenerated for them: the bench's extractor does not see the entries added
 by hand to it, and a regeneration would lose them. A `.po` cannot carry a comment, so they are recorded here.
 
+The custom fields of the till and of the restaurant (gift card, commissions, till expenses, kitchen display, beeper, suppliers) and the three
+words of the tips were served in English on a French site: 91 entries appended at the end of `fr.po` on 2026-12-30,
+`main.pot` is not touched. The words written the same in both languages stay out of the file (an identity would replace another app's
+translation), and so does « To doPending », which the extractor makes up from a conditional of `restaurant/station_steps.py`.
+
 The guests' pages in German and Italian (neoffice-maintenance#2192, 2026-11-04): `de.po` and `it.po` are **added files** (no upstream
 equivalent) and carry only what a guest reads: the QR page of a table, the web takeaway order, the sign-in sheet and the refusals those
 endpoints say (177 strings, found by reading `__()` / `_()` in `components/guest/`, `GuestOrder.vue`, `GuestReservation.vue`,

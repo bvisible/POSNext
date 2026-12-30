@@ -37288,3 +37288,504 @@ msgstr "Aucun message n'est envoyé, ni par e-mail ni par SMS : prévenez vous-
 #: POS/src/components/sale/MoveAppointmentDialog.vue
 msgid "The new time is sent by e-mail. Untick if the customer has already been told."
 msgstr "La nouvelle heure est envoyée par e-mail. Décochez si le client a déjà été prévenu."
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js:76
+msgid "1 tip"
+msgstr "1 pourboire"
+
+#. Label of the posa_allow_cancel_pos_expense (Check) field in DocType 'POS
+#. Profile'
+#: pos_next/pos_next/custom/pos_profile.json:614
+msgid "Allow Cancel"
+msgstr "Autoriser l'annulation"
+
+#. Description of the 'Allow Cancel' (Check) field in DocType 'POS Profile'
+#: pos_next/pos_next/custom/pos_profile.json:593
+msgid "Allow cancelling POS expenses from the POS screen while the shift is still open"
+msgstr "Autoriser l'annulation des dépenses de caisse depuis l'écran de caisse tant que la session est ouverte"
+
+#. Label of the posa_allow_pos_expense (Check) field in DocType 'POS Profile'
+#: pos_next/pos_next/custom/pos_profile.json:422
+msgid "Allow POS Expense"
+msgstr "Autoriser la dépense de caisse"
+
+#. Label of the posa_allowed_expense_accounts (Table) field in DocType 'POS
+#. Profile'
+#: pos_next/pos_next/custom/pos_profile.json:550
+msgid "Allowed Expense Accounts"
+msgstr "Comptes de dépenses autorisés"
+
+#. Label of the custom_authorized_at (Datetime) field in DocType 'Sales
+#. Invoice'
+#: pos_next/pos_next/custom/sales_invoice.json:48
+msgid "Authorized At"
+msgstr "Autorisé le"
+
+#. Label of the custom_authorized_by (Link) field in DocType 'Sales Invoice'
+#: pos_next/pos_next/custom/sales_invoice.json:75
+msgid "Authorized By"
+msgstr "Autorisé par"
+
+#. Label of the custom_bank_deposit (Link) field in DocType 'POS Closing Shift'
+#: pos_next/pos_next/custom/pos_closing_shift.json:9
+msgid "Bank Deposit"
+msgstr "Dépôt en banque"
+
+#. Label of the restaurant_beeper (Int) field in DocType 'Sales Invoice'
+#: pos_next/fixtures/custom_field.json:1346
+msgid "Beeper"
+msgstr "Bipeur"
+
+#. Label of the custom_brand_commissions (Table) field in DocType 'Sales
+#. Person'
+#: pos_next/pos_next/custom/sales_person.json:77
+msgid "Brand Commissions"
+msgstr "Commissions par marque"
+
+#. Label of the posa_expense_cancel_roles (Table MultiSelect) field in DocType
+#. 'POS Profile'
+#: pos_next/pos_next/custom/pos_profile.json:678
+msgid "Cancel Roles"
+msgstr "Rôles autorisés à annuler"
+
+#. Description of the 'Brand Commissions' (Table) field in DocType 'Sales
+#. Person'
+#: pos_next/pos_next/custom/sales_person.json
+msgid "Commission override by Brand. Used when no Item or Item Group rate matches. Priority: Item → Item Group → Brand → Commission Rate."
+msgstr "Taux de commission propre à la marque. Utilisé lorsqu'aucun taux de l'article ou du groupe d'articles ne correspond. Priorité : article, groupe d'articles, marque, taux de commission."
+
+#. Description of the 'Item Group Commissions' (Table) field in DocType 'Sales
+#. Person'
+#: pos_next/pos_next/custom/sales_person.json
+msgid "Commission override by Item Group. Used when no Item-level rate matches. Priority: Item → Item Group → Brand → Commission Rate."
+msgstr "Taux de commission propre au groupe d'articles. Utilisé lorsqu'aucun taux au niveau de l'article ne correspond. Priorité : article, groupe d'articles, marque, taux de commission."
+
+#. Description of the 'Gift Card Amount' (Currency) field in DocType 'Coupon
+#. Code'
+#: pos_next/fixtures/custom_field.json:923
+msgid "Current balance of the gift card"
+msgstr "Solde actuel de la carte cadeau"
+
+#. Label of the custom_email_verified_by (Link) field in DocType 'Customer'
+#: pos_next/pos_next/custom/customer.json:294
+msgid "Email Verified By"
+msgstr "E-mail vérifié par"
+
+#. Label of the custom_email_verified_on (Datetime) field in DocType 'Customer'
+#: pos_next/pos_next/custom/customer.json:230
+msgid "Email Verified On"
+msgstr "E-mail vérifié le"
+
+#. Label of the custom_email_verified_via (Data) field in DocType 'Customer'
+#: pos_next/pos_next/custom/customer.json:422
+msgid "Email Verified Via"
+msgstr "E-mail vérifié via"
+
+#. Description of the 'Allow POS Expense' (Check) field in DocType 'POS
+#. Profile'
+#: pos_next/pos_next/custom/pos_profile.json:401
+msgid "Enable expense recording from POS"
+msgstr "Activer l'enregistrement des dépenses depuis la caisse"
+
+#. Label of the posa_expense_amount (Currency) field in DocType 'Journal Entry'
+#: pos_next/pos_next/custom/journal_entry.json:62
+msgid "Expense Amount"
+msgstr "Montant de la dépense"
+
+#. Label of the freed_at (Datetime) field in DocType 'Restaurant Table'
+#: pos_next/pos_next/doctype/restaurant_table/restaurant_table.json:119
+msgid "Freed at"
+msgstr "Libérée le"
+
+#. Description of the 'Item Commissions' (Table) field in DocType 'Sales
+#. Person'
+#: pos_next/pos_next/custom/sales_person.json:11
+msgid "Highest priority commission override. When set for an Item, this rate is used instead of Item Group, Brand, or the general Commission Rate."
+msgstr "Taux de commission propre à l'article, prioritaire sur tous les autres. Lorsqu'il est défini pour un article, ce taux remplace celui du groupe d'articles, de la marque ou le taux de commission général."
+
+#. Description of the 'Covers' (Int) field in DocType 'Sales Invoice'
+#: pos_next/fixtures/custom_field.json:1317
+msgid "How many people are seated at the table of this order (the covers). Kept on the open order of a table; empty when nobody said how many."
+msgstr "Nombre de personnes assises à la table de cette commande (les couverts). Conservé sur la commande ouverte d'une table ; vide lorsque le nombre n'a pas été indiqué."
+
+#. Description of the 'Order Mode' (Select) field in DocType 'Supplier'
+#: pos_next/fixtures/custom_field.json:3563
+msgid "How the restaurant orders from this supplier: by e-mail (a purchase order is sent), by phone (the order is read out or sent by message), or on site (nothing is ordered: the goods are bought at the supplier's). It can be changed for one list."
+msgstr "Mode de commande du restaurant auprès de ce fournisseur : par e-mail (un bon de commande est envoyé), par téléphone (la commande est dictée ou envoyée par message), ou sur place (rien n'est commandé : les marchandises sont achetées chez le fournisseur). Il peut être modifié pour une liste."
+
+#. Description of the 'One Time Per Customer' (Check) field in DocType 'Pricing
+#. Rule'
+#. Description of the 'One Time Per Customer' (Check) field in DocType
+#. 'Promotional Scheme'
+#: pos_next/pos_next/custom/pricing_rule.json:17
+#: pos_next/pos_next/custom/promotional_scheme.json:17
+msgid "If checked, each customer can benefit from this scheme's rules only once."
+msgstr "Si coché, chaque client ne peut bénéficier des règles de cette promotion qu'une seule fois."
+
+#. Label of the dish_ingredients_section (Section Break) field in DocType
+#. 'Item'
+#: pos_next/fixtures/custom_field.json:3755
+msgid "Ingredients of the Dish"
+msgstr "Ingrédients du plat"
+
+#. Description of the 'POS Applied One Time Rules' (Small Text) field in
+#. DocType 'Sales Invoice'
+#: pos_next/pos_next/custom/sales_invoice.json:94
+msgid "Internal: JSON list of one-time-per-customer Pricing Rules applied to this invoice. Used to record/release One Time Customer Offer Usage on submit/cancel."
+msgstr "Interne : liste JSON des règles de prix « une fois par client » appliquées à cette facture. Sert à enregistrer ou libérer l'usage de l'offre à la validation ou à l'annulation."
+
+#. Description of the 'POS Manual Rate Edits' (Small Text) field in DocType
+#. 'Sales Invoice'
+#: pos_next/pos_next/custom/sales_invoice.json:140
+msgid "Internal: JSON list of the rates a cashier edited by hand, saved with the draft and written to the audit log when the sale is submitted."
+msgstr "Interne : liste JSON des prix modifiés à la main par le caissier, enregistrée avec le brouillon et inscrite dans le journal d'audit à la validation de la vente."
+
+#. Label of the posa_is_pos_expense (Check) field in DocType 'Journal Entry'
+#: pos_next/pos_next/custom/journal_entry.json:18
+msgid "Is POS Expense"
+msgstr "Est une dépense de caisse"
+
+#. Label of the custom_item_commissions (Table) field in DocType 'Sales Person'
+#: pos_next/pos_next/custom/sales_person.json:21
+msgid "Item Commissions"
+msgstr "Commissions par article"
+
+#. Label of the custom_item_group_commissions (Table) field in DocType 'Sales
+#. Person'
+#: pos_next/pos_next/custom/sales_person.json:49
+msgid "Item Group Commissions"
+msgstr "Commissions par groupe d'articles"
+
+#. Label of the kds_ahead (Check) field in DocType 'Sales Invoice Item'
+#: pos_next/fixtures/custom_field.json:1775
+msgid "KDS Ahead"
+msgstr "KDS en avance"
+
+#. Label of the kds_called_at (Datetime) field in DocType 'Sales Invoice Item'
+#: pos_next/fixtures/custom_field.json:1795
+msgid "KDS Called At"
+msgstr "KDS appelé le"
+
+#. Label of the kds_delivered_qty (Float) field in DocType 'Sales Invoice Item'
+#: pos_next/fixtures/custom_field.json:1714
+msgid "KDS Delivered Quantity"
+msgstr "Quantité livrée KDS"
+
+#. Label of the kds_ready_qty (Float) field in DocType 'Sales Invoice Item'
+#: pos_next/fixtures/custom_field.json:1693
+msgid "KDS Ready Quantity"
+msgstr "Quantité prête KDS"
+
+#. Label of the kds_seen_at (Datetime) field in DocType 'Sales Invoice Item'
+#: pos_next/fixtures/custom_field.json:1754
+msgid "KDS Seen At"
+msgstr "KDS vu le"
+
+#. Label of the kds_sent_at (Datetime) field in DocType 'Sales Invoice Item'
+#: pos_next/fixtures/custom_field.json:1734
+msgid "KDS Sent At"
+msgstr "KDS envoyé le"
+
+#. Label of the kds_passed (Small Text) field in DocType 'Sales Invoice Item'
+#: pos_next/fixtures/custom_field.json:1835
+msgid "KDS Stations Passed"
+msgstr "Postes KDS traversés"
+
+#. Label of the kds_step (Small Text) field in DocType 'Sales Invoice Item'
+#: pos_next/fixtures/custom_field.json:1815
+msgid "KDS Step"
+msgstr "Étape KDS"
+
+#. Label of the posa_maximum_expense_amount (Currency) field in DocType 'POS
+#. Profile'
+#: pos_next/pos_next/custom/pos_profile.json:486
+msgid "Maximum Expense Amount"
+msgstr "Montant maximum de la dépense"
+
+#. Description of the 'Maximum Expense Amount' (Currency) field in DocType 'POS
+#. Profile'
+#: pos_next/pos_next/custom/pos_profile.json:465
+msgid "Maximum total POS Expense amount allowed per shift session, in the POS Profile company's default currency. Blank or zero means not configured and blocks expense recording (not unlimited)."
+msgstr "Montant total maximum des dépenses de caisse autorisé par session, dans la devise par défaut de la société du profil de caisse. Vide ou zéro signifie non configuré et bloque l'enregistrement des dépenses (ce n'est pas illimité)."
+
+#. Label of the custom_menu_design_section (Section Break) field in DocType
+#. 'Restaurant Card'
+#: pos_next/fixtures/custom_field.json:2273
+msgid "Menu Design & PDF"
+msgstr "Mise en page et PDF du menu"
+
+#. Label of the menu_group (Data) field in DocType 'Sales Invoice Item'
+#: pos_next/fixtures/custom_field.json:3185
+msgid "Menu Group"
+msgstr "Groupe de menu"
+
+#. Label of the menu_supplement (Currency) field in DocType 'Sales Invoice
+#. Item'
+#: pos_next/fixtures/custom_field.json:3242
+msgid "Menu Supplement"
+msgstr "Supplément de menu"
+
+#. Label of the one_time_per_customer (Check) field in DocType 'Pricing Rule'
+#. Label of the one_time_per_customer (Check) field in DocType 'Promotional
+#. Scheme'
+#: pos_next/pos_next/custom/pricing_rule.json:38
+#: pos_next/pos_next/custom/promotional_scheme.json:38
+msgid "One Time Per Customer"
+msgstr "Une fois par client"
+
+#. Description of the 'Allowed Expense Accounts' (Table) field in DocType 'POS
+#. Profile'
+#: pos_next/pos_next/custom/pos_profile.json:529
+msgid "Optional whitelist of expense accounts available in POS. Leave empty to allow all expense ledger accounts for the company."
+msgstr "Liste facultative des comptes de dépenses disponibles à la caisse. Laisser vide pour autoriser tous les comptes de charges de la société."
+
+#. Label of the order_mode (Select) field in DocType 'Supplier'
+#: pos_next/fixtures/custom_field.json:3584
+msgid "Order Mode"
+msgstr "Mode de commande"
+
+#. Label of the order_email (Data) field in DocType 'Supplier'
+#: pos_next/fixtures/custom_field.json:3641
+msgid "Orders E-mail"
+msgstr "E-mail des commandes"
+
+#. Description of the 'Original Amount' (Currency) field in DocType 'Coupon
+#. Code'
+#: pos_next/fixtures/custom_field.json:980
+msgid "Original gift card value (before any usage)"
+msgstr "Valeur initiale de la carte cadeau (avant toute utilisation)"
+
+#. Label of the pos_applied_one_time_rules (Small Text) field in DocType 'Sales
+#. Invoice'
+#: pos_next/pos_next/custom/sales_invoice.json:110
+msgid "POS Applied One Time Rules"
+msgstr "Règles « une fois » appliquées en caisse"
+
+#. Description of the 'POS Invoice Level Sales Team' (Small Text) field in
+#. DocType 'Sales Invoice'
+#: pos_next/pos_next/custom/sales_invoice.json:11
+msgid "POS cashier invoice-level Sales Team (JSON). Used as fallback for lines without item-level Sales Person. Distinct from the rebuilt sales_team child table."
+msgstr "Équipe commerciale de la facture saisie en caisse (JSON). Utilisée par défaut pour les lignes sans commercial au niveau de l'article. Distincte de la table enfant sales_team reconstruite."
+
+#. Label of the custom_pos_invoice_level_sales_team (Small Text) field in
+#. DocType 'Sales Invoice'
+#: pos_next/pos_next/custom/sales_invoice.json:21
+msgid "POS Invoice Level Sales Team"
+msgstr "Équipe commerciale de la facture (caisse)"
+
+#. Label of the pos_manual_rate_edits (Small Text) field in DocType 'Sales
+#. Invoice'
+#: pos_next/pos_next/custom/sales_invoice.json:156
+msgid "POS Manual Rate Edits"
+msgstr "Modifications manuelles de prix en caisse"
+
+#. Label of the reference_follows_name (Check) field in DocType 'Item'
+#: pos_next/fixtures/custom_field.json:3356
+msgid "Reference Follows Name"
+msgstr "La référence suit le nom"
+
+#. Description of the 'Referral Code' (Link) field in DocType 'Coupon Code'
+#: pos_next/fixtures/custom_field.json:1151
+msgid "Referral code that generated this coupon"
+msgstr "Code de parrainage ayant généré ce coupon"
+
+#. Label of the restaurant_purchases_section (Section Break) field in DocType
+#. 'Supplier'
+#: pos_next/fixtures/custom_field.json:3527
+msgid "Restaurant Purchases"
+msgstr "Achats du restaurant"
+
+#. Label of the is_restaurant_supply (Check) field in DocType 'Item'
+#: pos_next/fixtures/custom_field.json:3299
+msgid "Restaurant Supply"
+msgstr "Approvisionnement du restaurant"
+
+#. Description of the 'Cancel Roles' (Table MultiSelect) field in DocType 'POS
+#. Profile'
+#: pos_next/pos_next/custom/pos_profile.json:657
+msgid "Roles allowed to cancel POS expenses on their own open shift. Leave empty to allow every shift owner (or users with Journal Entry Cancel permission) when Allow Cancel is enabled. Does not grant cancel on another cashier's shift."
+msgstr "Rôles autorisés à annuler les dépenses de caisse sur leur propre session ouverte. Laisser vide pour autoriser chaque titulaire de session (ou les utilisateurs ayant le droit d'annuler une écriture de journal) lorsque l'annulation est autorisée. N'ouvre pas l'annulation sur la session d'un autre caissier."
+
+#. Description of the 'Sales Person' (Link) field in DocType 'Sales Invoice
+#. Item'
+#: pos_next/pos_next/custom/sales_invoice_item.json:71
+msgid "Sales Person assigned at the item (cart line) level in POS. When set, commission uses this Sales Person instead of the invoice-level Sales Team for this line."
+msgstr "Commercial attribué au niveau de l'article (ligne du panier) en caisse. Lorsqu'il est défini, la commission utilise ce commercial plutôt que l'équipe commerciale de la facture pour cette ligne."
+
+#. Description of the 'Reference Follows Name' (Check) field in DocType 'Item'
+#: pos_next/fixtures/custom_field.json:3335
+msgid "Set by the till: the reference of this dish takes its new name once no till is open."
+msgstr "Défini par la caisse : la référence de ce plat prend son nouveau nom lorsqu'aucune caisse n'est ouverte."
+
+#. Description of the 'Email Verified' (Check) field in DocType 'Customer'
+#: pos_next/pos_next/custom/customer.json:145
+msgid "Set only by the POS email OTP verification flow"
+msgstr "Défini uniquement par le flux de vérification par code à usage unique envoyé par e-mail à la caisse"
+
+#. Label of the supply_place (Data) field in DocType 'Item'
+#: pos_next/fixtures/custom_field.json:3413
+msgid "Storage Place"
+msgstr "Lieu de stockage"
+
+#. Label of the restaurant_note (Int) field in DocType 'Sales Invoice'
+#: pos_next/fixtures/custom_field.json:1367
+msgid "Table Note"
+msgstr "Note de table"
+
+#. Label of the restaurant_note_name (Small Text) field in DocType 'Sales
+#. Invoice'
+#: pos_next/fixtures/custom_field.json:1388
+msgid "Table Note Name"
+msgstr "Nom de la note de table"
+
+#. Description of the 'KDS Ahead' (Check) field in DocType 'Sales Invoice Item'
+#: pos_next/fixtures/custom_field.json:1767
+msgid "The line left for the kitchen BEFORE its course was called (the restaurant prepares ahead): the kitchen may start and finish it, and it counts for nothing, no timer and no late colour, until the room calls its course (kds_called_at)"
+msgstr "La ligne partie en cuisine AVANT l'appel de son service (le restaurant prépare à l'avance) : la cuisine peut la commencer et la terminer, sans que cela compte, ni minuteur ni couleur de retard, tant que la salle n'a pas appelé son service (kds_called_at)."
+
+#. Description of the 'Beeper' (Int) field in DocType 'Sales Invoice'
+#: pos_next/fixtures/custom_field.json:1338
+msgid "The number of the beeper handed to the guest of this order (layer 1 of the beepers). Kept on the open order; empty when none was handed."
+msgstr "Numéro du bipeur remis au client de cette commande (couche 1 des bipeurs). Conservé sur la commande ouverte ; vide si aucun bipeur n'a été remis."
+
+#. Description of the 'Table Note Name' (Small Text) field in DocType 'Sales
+#. Invoice'
+#: pos_next/fixtures/custom_field.json:1380
+msgid "The optional name of the party this order is for (a family, a couple), shown beside its rank on the table. At most 60 characters, kept by the server; a Small Text because the Sales Invoice table has no room left for a 60-character varchar on a fleet site."
+msgstr "Nom facultatif du groupe de convives pour lequel est cette commande (une famille, un couple), affiché à côté de son rang sur la table. 60 caractères au plus, gardés par le serveur ; un texte court, car la table des factures n'a plus de place pour un varchar de 60 caractères sur une instance de la flotte."
+
+#. Description of the 'Packaging' (Link) field in DocType 'Item Supplier'
+#: pos_next/fixtures/custom_field.json:3449
+msgid "The packaging (a unit of the item) this supplier sells it in, for the restaurant's purchases. One row per packaging; the price, when there is one, is the buying Item Price of the same supplier and unit."
+msgstr "Le conditionnement (une unité de l'article) dans lequel ce fournisseur le vend, pour les achats du restaurant. Une ligne par conditionnement ; le prix, lorsqu'il existe, est le prix d'achat de l'article pour ce même fournisseur et cette même unité."
+
+#. Description of the 'Table Note' (Int) field in DocType 'Sales Invoice'
+#: pos_next/fixtures/custom_field.json:1359
+msgid "The rank of this order on its table: 1, 2, 3 (the parties seated at one table are told .1, .2, .3). Stored 0 means unset and reads as 1. Two open orders of a table never share a rank."
+msgstr "Le rang de cette commande sur sa table : 1, 2, 3 (les groupes assis à une même table sont annoncés .1, .2, .3). Un 0 enregistré signifie non défini et se lit comme 1. Deux commandes ouvertes d'une même table ne partagent jamais un rang."
+
+#. Description of the 'Recipe' (Link) field in DocType 'Item'
+#: pos_next/fixtures/custom_field.json:3962
+msgid "The recipe this dish is made from. A dish with no recipe is a dish like any other."
+msgstr "La recette dont est issu ce plat. Un plat sans recette reste un plat comme les autres."
+
+#. Description of the 'Restaurant Supply' (Check) field in DocType 'Item'
+#: pos_next/fixtures/custom_field.json:3278
+msgid "The restaurant buys this article regularly: it is in the purchase catalogue of NeoResto (Achats). NeoResto sets it; the till never does. Whether the article is sold is a separate matter (Sells)."
+msgstr "Le restaurant achète régulièrement cet article : il figure dans le catalogue d'achats de NeoResto (Achats). C'est NeoResto qui le définit ; la caisse ne le fait jamais. Qu'il soit vendu est une autre affaire (Vente)."
+
+#. Description of the 'KDS Stations Passed' (Small Text) field in DocType
+#. 'Sales Invoice Item'
+#: pos_next/fixtures/custom_field.json:1827
+msgid "The stations the dish left, the oldest first, with the one it went on to, the time and what the line said there (JSON, written by pos_next.restaurant.dish_way)"
+msgstr "Les postes que le plat a quittés, du plus ancien au plus récent, avec celui vers lequel il est passé, l'heure et ce que la ligne y indiquait (JSON, écrit par pos_next.restaurant.dish_way)."
+
+#. Description of the 'KDS Step' (Small Text) field in DocType 'Sales Invoice
+#. Item'
+#: pos_next/fixtures/custom_field.json:1807
+msgid "The step of its flow the dish reached at the station where it is: empty for the first one, Pending for a dish another station handed on and nobody began here"
+msgstr "L'étape du circuit atteinte par le plat au poste où il se trouve : vide pour le premier poste, En attente pour un plat qu'un autre poste a transmis et que personne n'a commencé ici."
+
+#. Description of the 'POS Opening Shift' (Link) field in DocType 'Payment
+#. Entry'
+#: pos_next/fixtures/custom_field.json:695
+msgid "The till session this payment is counted in, when another application took it at the counter (pos_next.counter_payments)."
+msgstr "La session de caisse dans laquelle ce paiement est compté, lorsqu'une autre application l'a encaissé au comptoir (pos_next.counter_payments)."
+
+#. Description of the 'KDS Seen At' (Datetime) field in DocType 'Sales Invoice
+#. Item'
+#: pos_next/fixtures/custom_field.json:1746
+msgid "The time a kitchen screen first displayed this line: the till tells a table whose lines were sent and not displayed"
+msgstr "L'heure à laquelle un écran de cuisine a affiché cette ligne pour la première fois : la caisse signale une table dont les lignes ont été envoyées sans être affichées."
+
+#. Description of the 'Menu Group' (Data) field in DocType 'Sales Invoice Item'
+#: pos_next/fixtures/custom_field.json:3164
+msgid "Ties the lines of one guest's menu together, so the note shows them as one line (a menu of the card)."
+msgstr "Relie les lignes du menu d'un même convive, pour que le ticket les affiche sur une seule ligne (un menu de la carte)."
+
+#: POS/src/components/CashCountedFigure.vue:19
+#: pos_next/public/pos/assets/ShiftOpeningDialog-Dz5BYSSK.js:2
+#, python-brace-format
+msgid "tips {0}"
+msgstr "pourboires {0}"
+
+#. Description of the 'KDS Ready Quantity' (Float) field in DocType 'Sales
+#. Invoice Item'
+#: pos_next/fixtures/custom_field.json:1685
+msgid "Units of the line the kitchen has cooked so far (cumulative): a line of six can be marked ready for four"
+msgstr "Unités de la ligne déjà préparées par la cuisine (cumul) : une ligne de six peut être marquée prête pour quatre"
+
+#. Description of the 'KDS Delivered Quantity' (Float) field in DocType 'Sales
+#. Invoice Item'
+#: pos_next/fixtures/custom_field.json:1706
+msgid "Units of the line the runner has delivered so far (cumulative)"
+msgstr "Unités de la ligne déjà servies en salle (cumul)"
+
+#. Description of the 'Authorized By' (Link) field in DocType 'Sales Invoice'
+#: pos_next/pos_next/custom/sales_invoice.json:65
+msgid "User who authorized this action at the POS"
+msgstr "Utilisateur ayant autorisé cette action en caisse"
+
+#. Label of the usual_delivery (Data) field in DocType 'Supplier'
+#: pos_next/fixtures/custom_field.json:3698
+msgid "Usual Delivery"
+msgstr "Livraison habituelle"
+
+#. Label of the custom_verified_email (Data) field in DocType 'Customer'
+#: pos_next/pos_next/custom/customer.json:358
+msgid "Verified Email"
+msgstr "E-mail vérifié"
+
+#. Description of the 'Menu Supplement' (Currency) field in DocType 'Sales
+#. Invoice Item'
+#: pos_next/fixtures/custom_field.json:3221
+msgid "What this dish costs more than the menu (a supplement, or the price of another dish taken in its place): the note shows the guest's menu as one line and names it."
+msgstr "Ce que ce plat coûte en plus du menu (un supplément, ou le prix d'un autre plat pris à sa place) : le ticket affiche le menu du convive sur une seule ligne et le nomme."
+
+#. Description of the 'Ingredients' (Table) field in DocType 'Item'
+#: pos_next/fixtures/custom_field.json:3791
+msgid "What this dish needs, from the articles the restaurant buys: adding the dish to the shopping list puts them on it."
+msgstr "Ce dont ce plat a besoin, parmi les articles achetés par le restaurant : l'ajouter à la liste de courses l'y place."
+
+#. Description of the 'KDS Sent At' (Datetime) field in DocType 'Sales Invoice
+#. Item'
+#: pos_next/fixtures/custom_field.json:1726
+msgid "When the line left for the kitchen (the save that sent it); empty while it is held back. The kitchen ticket counts the time of the course at the kitchen from it"
+msgstr "Moment où la ligne est partie en cuisine (l'enregistrement qui l'a envoyée) ; vide tant qu'elle est retenue. Le ticket de cuisine compte à partir de là le temps du service en cuisine."
+
+#. Description of the 'Authorized At' (Datetime) field in DocType 'Sales
+#. Invoice'
+#: pos_next/pos_next/custom/sales_invoice.json:38
+msgid "When the POS authorization was granted"
+msgstr "Moment où l'autorisation en caisse a été accordée"
+
+#. Description of the 'KDS Called At' (Datetime) field in DocType 'Sales
+#. Invoice Item'
+#: pos_next/fixtures/custom_field.json:1787
+msgid "When the room called the course of a line that left ahead; empty while it is not called. The time the kitchen counts the line from is this one for a line sent ahead, kds_sent_at for any other"
+msgstr "Moment où la salle a appelé le service d'une ligne partie en avance ; vide tant qu'il n'est pas appelé. Pour une ligne envoyée en avance, la cuisine compte le temps à partir de cette valeur, pour les autres à partir de kds_sent_at."
+
+#. Description of the 'Freed at' (Datetime) field in DocType 'Restaurant Table'
+#: pos_next/pos_next/doctype/restaurant_table/restaurant_table.json:115
+msgid "When the table was last put back in the room: a dish left to serve on a bill paid before then no longer keeps it occupied."
+msgstr "Moment où la table a été remise en salle pour la dernière fois : un plat resté à servir sur une addition réglée avant cette date n'occupe plus la table."
+
+#. Description of the 'Usual Delivery' (Data) field in DocType 'Supplier'
+#: pos_next/fixtures/custom_field.json:3677
+msgid "When this supplier usually delivers, as the owner says it (for example: the day after the order, except on weekends)."
+msgstr "Quand ce fournisseur livre habituellement, selon le patron (par exemple : le lendemain de la commande, sauf le week-end)."
+
+#. Description of the 'Orders E-mail' (Data) field in DocType 'Supplier'
+#: pos_next/fixtures/custom_field.json:3620
+msgid "Where the purchase orders are sent. Without it, the e-mail of the supplier's main contact is used."
+msgstr "Adresse d'envoi des bons de commande. Sans elle, l'e-mail du contact principal du fournisseur est utilisé."
+
+#. Description of the 'Storage Place' (Data) field in DocType 'Item'
+#: pos_next/fixtures/custom_field.json:3392
+msgid "Where the restaurant keeps it (cellar, fridge, freezer, dry store, bar). Optional; used to walk through the stores."
+msgstr "Où le restaurant le conserve (cave, frigo, congélateur, réserve sèche, bar). Facultatif ; sert à parcourir les réserves."
+
+#: pos_next/pos_next/page/neoresto_tips/neoresto_tips.js:76
+#, python-brace-format
+msgid "{0} tips"
+msgstr "{0} pourboires"
