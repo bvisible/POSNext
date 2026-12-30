@@ -469,7 +469,7 @@ describe("the gestures of the salon", () => {
 			salesPerson: "Luc",
 		})
 		await useAppointment().move("BKG-1", "2026-11-10 16:00:00", {
-			notify: false,
+			notify: 0,
 		})
 
 		expect(done.to).toBe("2026-11-10 16:00:00")
@@ -569,7 +569,7 @@ describe("the gestures of the salon", () => {
 		})
 
 		await useAppointment().cancel("BKG-1")
-		await useAppointment().cancel("BKG-1", { reason: "no_show", notify: false })
+		await useAppointment().cancel("BKG-1", { reason: "no_show", notify: 0 })
 
 		expect(
 			asked("cancel_appointment").map(([, args]) => [args.reason, args.notify]),
@@ -577,6 +577,24 @@ describe("the gestures of the salon", () => {
 			["cancelled", 1],
 			["no_show", 0],
 		])
+	})
+
+	//// Neoffice — a text asked for that did not leave: the customer is still to be told (30.12.2026)
+	it("says that the text did not leave, and only when one was asked for", async () => {
+		for (const [notify, notified, said] of [
+			["sms", { email: false, sms: false }, 1],
+			[1, { email: true, sms: false }, 1],
+			[1, { email: true, sms: true }, 0],
+			["email", { email: true, sms: false }, 0],
+			[1, undefined, 0],
+		]) {
+			call.mockResolvedValue({ message: { booking: "BKG-1", state: "cancelled", notified } })
+			for (const gesture of [() => useAppointment().cancel("BKG-1", { notify }), () => useAppointment().move("BKG-1", "2026-11-10 16:00:00", { notify })]) {
+				toast.showWarning.mockClear()
+				await gesture()
+				expect(toast.showWarning).toHaveBeenCalledTimes(said)
+			}
+		}
 	})
 
 	//// Neoffice — the cashier takes an appointment nobody has (neoffice-maintenance#3185, Jérémy, 20.11.2026: « Oui, elle le prend »)

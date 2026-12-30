@@ -13,7 +13,7 @@ import { usePOSCartStore } from "@/stores/posCart"
 import { usePOSSettingsStore } from "@/stores/posSettings"
 import { usePOSShiftStore } from "@/stores/posShift"
 import { call } from "@/utils/apiWrapper"
-import { stepsOfTheAppointment } from "@/utils/appointments"
+import { stepsOfTheAppointment, textDidNotLeave } from "@/utils/appointments"
 import { parseError } from "@/utils/errorHandler"
 import { modifiersPriceAdjustment } from "@/utils/modifiersPrice"
 import { getCachedItem } from "@/utils/offline"
@@ -433,21 +433,27 @@ export function useAppointment() {
 		return done
 	}
 
-	/** Move an appointment, warning the customer when `notify`. @returns {Promise<object|null>} `{ booking, from, to, provider_changed, notified }` */
+	//// Neoffice — a text asked for that did not leave (30.12.2026): somebody still has to tell the customer
+	function sayIfNotTexted(notify, done) {
+		if (textDidNotLeave(notify, done)) showWarning(__("The SMS could not be sent: call the customer."))
+	}
+
+	/** Move an appointment, warning the customer as `notify` says (`notifyFor`). @returns {Promise<object|null>} `{ booking, from, to, provider_changed, notified }` */
 	async function move(
 		booking,
 		startsAt,
 		//// Neoffice — `day`: as for `checkMove`, above
-		{ salesPerson = null, notify = true, day = null } = {},
+		{ salesPerson = null, notify = 1, day = null } = {},
 	) {
 		const done = await ask("move_appointment", {
 			booking,
 			starts_at: startsAt,
 			sales_person: salesPerson,
-			notify: notify ? 1 : 0,
+			notify,
 			...(day ? { date: day } : {}),
 		})
 		if (done) showSuccess(__("The appointment has been moved."))
+		sayIfNotTexted(notify, done)
 		return done
 	}
 
@@ -466,14 +472,14 @@ export function useAppointment() {
 
 	/**
 	 * Cancel an appointment, or mark it absent (`reason`: `cancelled` | `no_show`).
-	 * @returns {Promise<object|null>} `{ booking, state, refunded, to_refund, refund_notice, card, charged }`
+	 * @returns {Promise<object|null>} `{ booking, state, refunded, to_refund, refund_notice, notified, card, charged }`
 	 */
 	//// Neoffice — `charge`: what was pressed for an appointment a card vouches for (28.12.2026), true to charge it, false to ask nothing. Left out, nothing is charged.
-	async function cancel(booking, { reason = "cancelled", notify = true, charge = null } = {}) {
+	async function cancel(booking, { reason = "cancelled", notify = 1, charge = null } = {}) {
 		const done = await ask("cancel_appointment", {
 			booking,
 			reason,
-			notify: notify ? 1 : 0,
+			notify,
 			...(charge == null ? {} : { charge: charge ? 1 : 0 }),
 		})
 		if (done)
@@ -482,6 +488,7 @@ export function useAppointment() {
 					? __("The appointment is marked absent.")
 					: __("The appointment has been cancelled."),
 			)
+		sayIfNotTexted(notify, done)
 		return done
 	}
 

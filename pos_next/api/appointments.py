@@ -11,7 +11,8 @@ POS Next never names a reservation app, nor a client: it calls functions of the 
 the day (the planning lane)
 - `pos_next_salon_day`                `(pos_profile, date=None) -> {"day", "visibility", "people", "unassigned"} | None`  who is there, and what each holds;
 - `pos_next_appointment_check_move`   `(pos_profile, booking, starts_at, sales_person=None) -> {"ok", "why"}`  can it go there;
-- `pos_next_appointment_move`         `(pos_profile, booking, starts_at, sales_person=None, notify=1) -> dict`;
+- `pos_next_appointment_move`         `(pos_profile, booking, starts_at, sales_person=None, notify=1) -> dict`; `notify`, here and to cancel: 1 tells the customer
+                                      by every way there is, "sms" or "email" by that one alone, 0 by none;
 - `pos_next_appointment_cabins`       `(pos_profile, booking) -> [{"name", "label", "color", "current", "free", "why"}] | None`  the cabins (rooms, stations) an appointment
                                       could be in, each with why not when it is not free; None for a service that asks for none;
 - `pos_next_appointment_cabin_check`  `(pos_profile, booking, equipment) -> {"ok", "why"}`  can it be put in this cabin;
@@ -24,7 +25,7 @@ the day (the planning lane)
 
 the money (the reservation lane)
 - `pos_next_appointments_of_the_day`  `(pos_profile, date=None, providers=None) -> list | None`  where each stands, what it announces, what was paid, and what tells its
-                                      customer of a change (`told_by`: `{"email", "sms"}`);
+                                      customer of a change (`told_by`: `{"email", "sms"}`, a box for each in the windows);
 - `pos_next_appointment_draft`        `(booking, pos_profile) -> {"invoice", "pay_with", ...} | None`  the draft of one appointment (made or found), and what the customer chose to pay with online;
 - `pos_next_appointment_sold`         `(booking, invoice, pos_profile) -> dict | None`  a sale takes the place of the draft (a till that was offline);
 - `pos_next_appointment_cancel`       `(booking, pos_profile, reason="cancelled", notify=True, charge=None) -> dict`  `charge` only for an appointment a card vouches
@@ -609,6 +610,18 @@ def _told_by(value) -> dict | None:
 	if not isinstance(value, dict):
 		return None
 	return {way: value.get(way) in (True, 1) for way in ("email", "sms")}
+
+
+# //// Neoffice — added (no upstream equivalent): one box for each way to tell the customer, ticked beforehand (30.12.2026)
+def _by_what(notify) -> int | str:
+	"""What the boxes left ticked ask of the reservation: 1, every way there is; "sms" or "email", that one alone; 0, none."""
+	return notify if notify in ("sms", "email") else 1 if cint(notify) else 0
+
+
+def _notified(answer: dict) -> dict | None:
+	"""What really left for the customer, `{"email", "sms"}`: the till says it when a text it asked for did not. None when the reservation does not say."""
+	left = answer.get("notified")
+	return {way: bool(cint(left.get(way))) for way in ("email", "sms")} if isinstance(left, dict) else None
 
 
 def _gestures(value) -> dict | None:
@@ -1618,17 +1631,16 @@ def move_appointment(
 		booking,
 		_the_moment(starts_at, _("The new time")),
 		_a_person(sales_person),
-		1 if cint(notify) else 0,
+		_by_what(notify),  # //// Neoffice — one way alone may be asked for (30.12.2026)
 	)
 	if not isinstance(answer, dict):
 		frappe.throw(_("This till does not take appointments."))
-	notified = answer.get("notified") if isinstance(answer.get("notified"), dict) else {}
 	return {
 		"booking": booking,
 		"from": _moment(answer.get("from")),
 		"to": _moment(answer.get("to")),
 		"provider_changed": bool(cint(answer.get("provider_changed"))),
-		"notified": {"email": bool(cint(notified.get("email"))), "sms": bool(cint(notified.get("sms")))},
+		"notified": _notified(answer),
 		**(
 			{"cabin": cabin} if (cabin := _cabin_move(answer.get("cabin"))) else {}
 		),  # //// Neoffice — what the move did to the cabin (16.11.2026)
@@ -1965,7 +1977,7 @@ def cancel_appointment(
 	# //// Neoffice — the card kept for an appointment (28.12.2026): what was pressed goes to a reservation that knows of it, and to no other
 	pressed = {} if charge in (None, "") else {"charge": 1 if cint(charge) else 0}
 	answer = _answer_or_say_why(
-		pos_profile, CANCEL_HOOK, booking, pos_profile, reason, bool(cint(notify)), **pressed
+		pos_profile, CANCEL_HOOK, booking, pos_profile, reason, _by_what(notify), **pressed
 	)
 	if not isinstance(answer, dict):
 		frappe.throw(_("This till does not take appointments."))
@@ -1976,6 +1988,7 @@ def cancel_appointment(
 		"refunded": max(_number(answer.get("refunded")), 0.0),
 		"to_refund": max(_number(answer.get("to_refund")), 0.0),
 		"refund_notice": _text(answer.get("refund_notice"), 300),
+		"notified": _notified(answer),  # //// Neoffice — see _notified (30.12.2026)
 		# //// Neoffice — what became of the card kept for it (28.12.2026)
 		"card": _text(answer.get("card"), 300),
 		"charged": answer.get("charged") if answer.get("charged") in CHARGES else None,

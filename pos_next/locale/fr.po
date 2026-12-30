@@ -25597,6 +25597,22 @@ msgstr "Cette caisse ne prend pas de rendez-vous."
 msgid "View appointments"
 msgstr "Voir les rendez-vous"
 
+#: POS/src/components/sale/TellCustomer.vue
+msgid "Warn the customer by SMS"
+msgstr "Prévenir le client par SMS"
+
+#: POS/src/components/sale/TellCustomer.vue
+msgid "Warn the customer by e-mail"
+msgstr "Prévenir le client par e-mail"
+
+#: POS/src/components/sale/TellCustomer.vue
+msgid "Untick if the customer has already been told."
+msgstr "Décochez si le client a déjà été prévenu."
+
+#: POS/src/composables/useAppointment.js
+msgid "The SMS could not be sent: call the customer."
+msgstr "Le SMS n'a pas pu être envoyé : appelez le client."
+
 #: POS/src/components/sale/CancelAppointmentDialog.vue:23
 #: POS/src/components/sale/MoveAppointmentDialog.vue:38
 msgid "Warn the customer"

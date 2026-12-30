@@ -279,9 +279,28 @@ class TestTheTillMovesCancelsClocksAndBooksAppointments(FrappeTestCase):
 		self.site_has(move=["move"])
 		SITE["answer"] = {}
 
-		self.as_the_cashier(appointments.move_appointment, "BKG-1", self.fx.profile, "2026-11-10 16:00:00")
+		answer = self.as_the_cashier(
+			appointments.move_appointment, "BKG-1", self.fx.profile, "2026-11-10 16:00:00"
+		)
 
 		self.assertEqual(SITE["calls"][0][-2:], (None, 1))
+		self.assertIsNone(answer["notified"], "a reservation that does not say what left")
+
+	def test_one_way_alone_may_be_asked_for_and_what_left_is_said(self):
+		"""A box for each way, ticked beforehand (30.12.2026): the reservation reads the one left, and never a word it does not know."""
+		self.site_has(move=["move"], cancel=["cancel"])
+		SITE["answer"] = {"notified": {"sms": 1, "phone": "never shown"}}
+		for asked, given in (("sms", "sms"), ("email", "email"), (1, 1), ("1", 1), (0, 0), ("pigeon", 0)):
+			with self.subTest(asked=asked):
+				SITE["calls"] = []
+				where = ("BKG-1", self.fx.profile)
+				moved = self.as_the_cashier(
+					appointments.move_appointment, *where, "2026-11-10 16:00:00", notify=asked
+				)
+				cancelled = self.as_the_cashier(appointments.cancel_appointment, *where, notify=asked)
+				self.assertEqual([call[-1] for call in SITE["calls"]], [given, given])
+				for answer in (moved, cancelled):
+					self.assertEqual(answer["notified"], {"email": False, "sms": True})
 
 	def test_a_move_that_the_cashier_sends_badly_is_refused_before_the_lane_sees_it(self):
 		self.site_has(move=["move"], check_move=["check_move"])
@@ -580,6 +599,7 @@ class TestTheTillMovesCancelsClocksAndBooksAppointments(FrappeTestCase):
 				"refunded": 40.0,
 				"to_refund": 0.0,
 				"refund_notice": None,
+				"notified": None,
 				"card": None,
 				"charged": None,
 			},
@@ -613,6 +633,7 @@ class TestTheTillMovesCancelsClocksAndBooksAppointments(FrappeTestCase):
 				"refunded": 0.0,
 				"to_refund": 12.0,
 				"refund_notice": None,
+				"notified": None,
 				"card": None,
 				"charged": None,
 			},

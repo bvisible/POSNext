@@ -359,11 +359,20 @@ export function stepsOfTheAppointment(appointment) {
 }
 
 //// Neoffice — the windows that move or cancel promised a text to somebody no text reaches (30.12.2026): they say what the reservation says will leave
-/** What tells the customer of a change: "both", "sms", "email" or "nothing"; "both" where the reservation does not say, as the windows always promised. */
-export function wayToTell(appointment) {
-	const by = appointment?.told_by
-	if (!by || (by.email && by.sms)) return "both"
-	return by.sms ? "sms" : by.email ? "email" : "nothing"
+/** The ways there are to tell the customer of a change, `["sms", "email"]`; both where the reservation does not say, as the windows always promised. */
+export function waysToTell(appointment) {
+	const by = appointment?.told_by || { sms: true, email: true }
+	return ["sms", "email"].filter((way) => by[way])
+}
+
+/** What the server is asked for the ways left ticked: 1 for both, one alone by its name, 0 for none. */
+export function notifyFor(ways) {
+	return ways.length > 1 ? 1 : ways[0] || 0
+}
+
+/** Whether a text was asked for and did not leave (the gateway is away, the texts of the month are used): the customer is still to be told. */
+export function textDidNotLeave(notify, done) {
+	return (notify === 1 || notify === "sms") && done?.notified?.sms === false
 }
 
 /** What an appointment is about: the labels of its steps, « Coupe + brushing ». */

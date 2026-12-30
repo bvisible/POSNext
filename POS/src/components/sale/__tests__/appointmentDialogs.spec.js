@@ -84,6 +84,9 @@ const appointment = (extra = {}) => ({
 	...extra,
 })
 const person = (name, extra = {}) => ({ key: name, sales_person: name, sales_person_name: name, status: "present", periods: [["09:00", "17:00"]], ...extra })
+//// Neoffice — the boxes that tell the customer (TellCustomer.vue, 30.12.2026): `[["tell-sms", ticked], …]`
+const ticks = (wrapper) => wrapper.findAll("input[data-test^='tell-']").map((box) => [box.attributes("data-test"), box.element.checked])
+
 const mountWith = (component, props) => mount(component, { props, global: { mocks: { __: globalThis.__ } } })
 
 let store
@@ -112,17 +115,28 @@ describe("the move dialog", () => {
 		expect(wrapper.get("[data-test='move-person']").element.value).toBe("Maya")
 		expect(wrapper.get("[data-test='move-day']").element.value).toBe("2026-11-10")
 		expect(wrapper.get("[data-test='move-time']").element.value).toBe("14:00")
-		expect(wrapper.get("[data-test='move-notify']").element.checked).toBe(true)
+		expect(ticks(wrapper)).toEqual([["tell-sms", true], ["tell-email", true]])
 	})
 
-	it("promises only what will leave", () => {
-		const opened = (told_by) => mountWith(MoveAppointmentDialog, { modelValue: true, appointment: appointment({ told_by }) })
+	//// Neoffice — a box for each way there is, ticked beforehand (30.12.2026): one of them may be unticked and the other left
+	it("offers a box for each way that will leave, and no other", () => {
+		const opened = (told_by) => ticks(mountWith(MoveAppointmentDialog, { modelValue: true, appointment: appointment({ told_by }) }))
 
-		expect(opened({ email: false, sms: true }).text()).toContain("The new time is sent by SMS. Untick")
-		expect(opened({ email: true, sms: false }).text()).toContain("The new time is sent by e-mail. Untick")
-		expect(opened({ email: true, sms: true }).text()).toContain("The new time is sent by SMS and e-mail. Untick")
+		expect(opened({ email: false, sms: true })).toEqual([["tell-sms", true]])
+		expect(opened({ email: true, sms: false })).toEqual([["tell-email", true]])
 		// a site that does not say, an agenda kept from before
-		expect(opened(undefined).text()).toContain("The new time is sent by SMS and e-mail. Untick")
+		expect(opened(undefined)).toEqual([["tell-sms", true], ["tell-email", true]])
+	})
+
+	it("asks for the ways left ticked", async () => {
+		for (const [unticked, notify] of [["tell-email", "sms"], ["tell-sms", "email"]]) {
+			lane.move.mockClear()
+			const wrapper = open()
+			await wrapper.get(`[data-test='${unticked}']`).setValue(false)
+			await wrapper.get("[data-test='move-confirm']").trigger("click")
+			await flushPromises()
+			expect(lane.move.mock.calls[0][2].notify).toBe(notify)
+		}
 	})
 
 	it("says to tell the customer oneself where nothing leaves, and offers no box", () => {
@@ -131,9 +145,8 @@ describe("the move dialog", () => {
 			appointment: appointment({ noted: { name: "Daniela Rey", phone: "+41790416207", email: "" }, told_by: { email: false, sms: false } }),
 		})
 
-		expect(wrapper.find("[data-test='move-notify']").exists()).toBe(false)
-		expect(wrapper.text()).not.toContain("The new time is sent")
-		expect(wrapper.get("[data-test='move-no-message']").text()).toContain("tell the customer yourself")
+		expect(ticks(wrapper)).toEqual([])
+		expect(wrapper.get("[data-test='tell-nothing']").text()).toContain("tell the customer yourself")
 	})
 
 	// NeoSalon B', 16.11: an appointment dropped on another person or hour in the agenda opens this window on what the drop proposes
@@ -206,7 +219,7 @@ describe("the move dialog", () => {
 
 		await wrapper.get("[data-test='move-confirm']").trigger("click")
 		await flushPromises()
-		expect(lane.move).toHaveBeenCalledWith("BKG-1", "2026-11-12 10:00:00", { salesPerson: null, notify: true, day: "2026-11-10" })
+		expect(lane.move).toHaveBeenCalledWith("BKG-1", "2026-11-12 10:00:00", { salesPerson: null, notify: 1, day: "2026-11-10" })
 		expect(aside.has("BKG-1")).toBe(false)
 	})
 
@@ -332,21 +345,21 @@ describe("the move dialog", () => {
 		await wrapper.get("[data-test='move-confirm']").trigger("click")
 		await flushPromises()
 
-		expect(lane.move).toHaveBeenCalledWith("BKG-1", "2026-11-10 16:30:00", { salesPerson: null, notify: true })
+		expect(lane.move).toHaveBeenCalledWith("BKG-1", "2026-11-10 16:30:00", { salesPerson: null, notify: 1 })
 		expect(store.refresh).toHaveBeenCalled()
 		expect(wrapper.emitted("update:modelValue")[0]).toEqual([false])
 		expect(wrapper.emitted("moved")).toHaveLength(1)
 	})
 
-	it("hands the appointment over to another person, and does not warn the customer when the box is unticked", async () => {
+	it("hands the appointment over to another person, and does not warn the customer when both boxes are unticked", async () => {
 		const wrapper = open()
 
 		await wrapper.get("[data-test='move-person']").setValue("Luc")
-		await wrapper.get("[data-test='move-notify']").setValue(false)
+		for (const way of ["sms", "email"]) await wrapper.get(`[data-test='tell-${way}']`).setValue(false)
 		await wrapper.get("[data-test='move-confirm']").trigger("click")
 		await flushPromises()
 
-		expect(lane.move).toHaveBeenCalledWith("BKG-1", "2026-11-10 14:00:00", { salesPerson: "Luc", notify: false })
+		expect(lane.move).toHaveBeenCalledWith("BKG-1", "2026-11-10 14:00:00", { salesPerson: "Luc", notify: 0 })
 	})
 
 	it("stays open when the lane refuses", async () => {
@@ -744,18 +757,18 @@ describe("the cancel dialog", () => {
 		const wrapper = open()
 
 		expect(wrapper.get("[data-test='cancel-cancelled']").element.checked).toBe(true)
-		expect(wrapper.get("[data-test='cancel-notify']").element.checked).toBe(true)
+		expect(ticks(wrapper)).toEqual([["tell-sms", true], ["tell-email", true]])
 		expect(wrapper.get("[data-test='cancel-confirm']").text()).toBe("Cancel the appointment")
 	})
 
 	it("says to tell the customer oneself where nothing leaves, and offers no box", async () => {
 		const wrapper = open({ told_by: { email: false, sms: false } })
 
-		expect(wrapper.find("[data-test='cancel-notify']").exists()).toBe(false)
-		expect(wrapper.get("[data-test='cancel-untold']").text()).toContain("tell the customer yourself")
+		expect(ticks(wrapper)).toEqual([])
+		expect(wrapper.get("[data-test='tell-nothing']").text()).toContain("tell the customer yourself")
 		// an absence has its own words
 		await wrapper.get("[data-test='cancel-no_show']").setValue(true)
-		expect(wrapper.find("[data-test='cancel-untold']").exists()).toBe(false)
+		expect(wrapper.find("[data-test='tell-nothing']").exists()).toBe(false)
 		expect(wrapper.find("[data-test='cancel-no-message']").exists()).toBe(true)
 	})
 
@@ -764,13 +777,13 @@ describe("the cancel dialog", () => {
 
 		await wrapper.get("[data-test='cancel-no_show']").setValue(true)
 
-		expect(wrapper.find("[data-test='cancel-notify']").exists()).toBe(false)
+		expect(ticks(wrapper)).toEqual([])
 		expect(wrapper.get("[data-test='cancel-no-message']").text()).toBe("No message is sent for an absence.")
 		expect(wrapper.text()).not.toContain("The slot is free again")
 		expect(wrapper.get("[data-test='cancel-confirm']").text()).toBe("Mark absent")
 		await wrapper.get("[data-test='cancel-confirm']").trigger("click")
 		await flushPromises()
-		expect(lane.cancel).toHaveBeenCalledWith("BKG-1", { reason: "no_show", notify: false })
+		expect(lane.cancel).toHaveBeenCalledWith("BKG-1", { reason: "no_show", notify: 0 })
 	})
 
 	//// Neoffice — past the notice the business asks of a customer (27.12.2026): said for a customer who cancels, not for one who did not come
@@ -803,7 +816,7 @@ describe("the cancel dialog", () => {
 			await wrapper.get("[data-test='cancel-charge']").trigger("click")
 			await wrapper.get("[data-test='cancel-charge']").trigger("click")
 			await wrapper.get("[data-test='cancel-free']").trigger("click")
-			expect(lane.cancel.mock.calls).toEqual([["BKG-1", { reason: "no_show", notify: false, charge: true }]])
+			expect(lane.cancel.mock.calls).toEqual([["BKG-1", { reason: "no_show", notify: 0, charge: true }]])
 			answer({ booking: "BKG-1", state: "absent", card: "CHF 102.50 charged to Visa •••• 4242.", charged: "Paid" })
 			await flushPromises()
 			expect(lane.toast.showInfo).toHaveBeenCalledWith("CHF 102.50 charged to Visa •••• 4242.")
@@ -815,7 +828,7 @@ describe("the cancel dialog", () => {
 			await wrapper.get("[data-test='cancel-no_show']").setValue(true)
 			await wrapper.get("[data-test='cancel-free']").trigger("click")
 			await flushPromises()
-			expect(lane.cancel).toHaveBeenCalledWith("BKG-1", { reason: "no_show", notify: false, charge: false })
+			expect(lane.cancel).toHaveBeenCalledWith("BKG-1", { reason: "no_show", notify: 0, charge: false })
 			expect(wrapper.emitted("cancelled")).toHaveLength(1)
 		})
 
@@ -911,7 +924,7 @@ describe("the cancel dialog", () => {
 		await wrapper.get("[data-test='cancel-confirm']").trigger("click")
 		await flushPromises()
 
-		expect(lane.cancel).toHaveBeenCalledWith("BKG-1", { reason: "cancelled", notify: true })
+		expect(lane.cancel).toHaveBeenCalledWith("BKG-1", { reason: "cancelled", notify: 1 })
 		expect(lane.toast.showInfo).toHaveBeenCalledWith("CHF 30.00 refunded to the customer.")
 		expect(lane.toast.showWarning).toHaveBeenCalledWith("CHF 10.00 is still to be refunded to the customer.")
 		expect(store.refresh).toHaveBeenCalled()

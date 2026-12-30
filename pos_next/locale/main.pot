@@ -26207,6 +26207,22 @@ msgstr ""
 msgid "Warehouse {0} is disabled"
 msgstr ""
 
+#: POS/src/components/sale/TellCustomer.vue
+msgid "Warn the customer by SMS"
+msgstr ""
+
+#: POS/src/components/sale/TellCustomer.vue
+msgid "Warn the customer by e-mail"
+msgstr ""
+
+#: POS/src/components/sale/TellCustomer.vue
+msgid "Untick if the customer has already been told."
+msgstr ""
+
+#: POS/src/composables/useAppointment.js
+msgid "The SMS could not be sent: call the customer."
+msgstr ""
+
 #: POS/src/components/sale/CancelAppointmentDialog.vue:23
 #: POS/src/components/sale/MoveAppointmentDialog.vue:39
 msgid "Warn the customer"

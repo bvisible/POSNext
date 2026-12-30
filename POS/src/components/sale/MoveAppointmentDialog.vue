@@ -57,12 +57,7 @@
 				<!-- //// Neoffice — past the notice the business asks for: the customer could no longer move it alone, the cashier still can (27.12.2026) -->
 				<p v-if="shownVerdict?.ok && shownVerdict.late" class="rounded-xl bg-yellow-50 px-4 py-3 text-sm leading-snug text-yellow-800 dark:bg-yellow-400/15 dark:text-yellow-100" data-test="move-late">{{ shownVerdict.late }}</p>
 
-				<!-- //// Neoffice — nothing leaves for this customer: nobody is told by the till, and the cashier reads it before the hour is given (30.12.2026) -->
-				<p v-if="way === 'nothing'" class="rounded-xl bg-yellow-50 px-4 py-3 text-sm leading-snug text-yellow-800 dark:bg-yellow-400/15 dark:text-yellow-100" data-test="move-no-message">{{ __("No message is sent, neither by e-mail nor by SMS: tell the customer yourself.") }}</p>
-				<label v-else class="flex items-start gap-3 text-[15px] text-gray-900 dark:text-gray-100">
-					<input v-model="notify" type="checkbox" data-test="move-notify" class="mt-1 h-5 w-5 rounded border-gray-400" />
-					<span><b>{{ __("Warn the customer") }}</b><span class="block text-sm text-gray-500 dark:text-gray-400">{{ told }}</span></span>
-				</label>
+				<TellCustomer v-model="told" :appointment="appointment" />
 
 				<div class="flex items-center justify-end gap-3 pt-1">
 					<button type="button" data-test="move-cancel" class="min-h-[48px] rounded-xl px-4 text-[15px] font-semibold text-red-700 dark:text-red-300" @click="show = false">{{ __("Cancel") }}</button>
@@ -83,7 +78,8 @@ import { useAppointment } from "@/composables/useAppointment"
 import { useAppointmentsStore } from "@/stores/appointments"
 import { useSetAsideStore } from "@/stores/setAside"
 import { saidOf } from "@/utils/freeHours"
-import { dayMoved, dayText, firstStepOf, hourOf, isOff, lengthOf, minutesLongOf, stripOfDays, titleOf, todayOf, wayToTell } from "@/utils/appointments"
+import { dayMoved, dayText, firstStepOf, hourOf, isOff, lengthOf, minutesLongOf, stripOfDays, notifyFor, titleOf, todayOf, waysToTell } from "@/utils/appointments"
+import TellCustomer from "./TellCustomer.vue"
 
 const props = defineProps({
 	modelValue: { type: Boolean, default: false },
@@ -100,15 +96,7 @@ const show = computed({ get: () => props.modelValue, set: (value) => emit("updat
 const person = ref(null)
 const day = ref("")
 const time = ref("")
-const notify = ref(true)
-//// Neoffice — only what leaves is promised (wayToTell, 30.12.2026)
-const WAYS = {
-	sms: __("The new time is sent by SMS. Untick if the customer has already been told."),
-	email: __("The new time is sent by e-mail. Untick if the customer has already been told."),
-	both: __("The new time is sent by SMS and e-mail. Untick if the customer has already been told."),
-}
-const way = computed(() => wayToTell(props.appointment))
-const told = computed(() => WAYS[way.value])
+const told = ref([]) //// Neoffice — the ways left ticked to tell the customer (TellCustomer, 30.12.2026)
 const verdict = ref(null)
 const working = ref(false)
 let asking = null
@@ -179,7 +167,7 @@ watch(
 		person.value = proposed.person || step.sales_person || null
 		day.value = proposed.day || String(props.appointment.starts_at || "").slice(0, 10)
 		time.value = proposed.time || hourOf(props.appointment.starts_at)
-		notify.value = true
+		told.value = waysToTell(props.appointment)
 		verdict.value = null
 		today.value = todayOf()
 		stripGoesTo = "chosen"
@@ -274,7 +262,7 @@ async function submit() {
 	if (working.value || !canMove.value) return
 	working.value = true
 	const sameOne = person.value === (firstStepOf(props.appointment).sales_person || null)
-	const done = await move(props.appointment.booking, whenText.value, { salesPerson: sameOne ? null : person.value, notify: notify.value, ...(ownDay.value ? { day: ownDay.value } : {}) })
+	const done = await move(props.appointment.booking, whenText.value, { salesPerson: sameOne ? null : person.value, notify: notifyFor(told.value), ...(ownDay.value ? { day: ownDay.value } : {}) })
 	working.value = false
 	if (!done) return
 	//// Neoffice — at its new place: it no longer waits in « To place again » (23.12.2026)

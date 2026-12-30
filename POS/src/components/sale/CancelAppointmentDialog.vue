@@ -29,12 +29,10 @@
 					<p class="border-t border-gray-200 py-2 text-sm leading-snug text-gray-600 dark:border-gray-600 dark:text-gray-300">{{ ruleSaid }}</p>
 				</dl>
 
-				<!-- //// Neoffice — nothing leaves for this customer (30.12.2026): see MoveAppointmentDialog -->
-				<p v-if="reason !== 'no_show' && untold" class="rounded-xl bg-yellow-50 px-4 py-3 text-sm leading-snug text-yellow-800 dark:bg-yellow-400/15 dark:text-yellow-100" data-test="cancel-untold">{{ __("No message is sent, neither by e-mail nor by SMS: tell the customer yourself.") }}</p>
-				<label v-else-if="reason !== 'no_show'" class="flex items-start gap-3 text-[15px] text-gray-900 dark:text-gray-100">
-					<input v-model="notify" type="checkbox" data-test="cancel-notify" class="mt-1 h-5 w-5 rounded border-gray-400" />
-					<span><b>{{ __("Warn the customer") }}</b><span class="block text-sm text-gray-500 dark:text-gray-400">{{ __("The slot is free again in the agenda at once.") }}</span></span>
-				</label>
+				<template v-if="reason !== 'no_show'">
+					<TellCustomer v-model="told" :appointment="appointment" />
+					<p class="text-sm text-gray-500 dark:text-gray-400">{{ __("The slot is free again in the agenda at once.") }}</p>
+				</template>
 				<!-- //// Neoffice — an absence sends the customer no message (the reservation app tells nobody): the box offered to warn her and said the slot was free again, an hour already gone (12.11). -->
 				<p v-else class="text-sm text-gray-500 dark:text-gray-400" data-test="cancel-no-message">{{ owed > 0 ? __("Charged, the customer receives a receipt. Without charging, no message is sent.") : __("No message is sent for an absence.") }}</p>
 
@@ -63,8 +61,9 @@ import { useAppointment } from "@/composables/useAppointment"
 import { useToast } from "@/composables/useToast"
 import { useAppointmentsStore } from "@/stores/appointments"
 import { usePOSShiftStore } from "@/stores/posShift"
-import { hourOf, titleOf, wayToTell } from "@/utils/appointments"
+import { hourOf, notifyFor, titleOf, waysToTell } from "@/utils/appointments"
 import { formatCurrency } from "@/utils/currency"
+import TellCustomer from "./TellCustomer.vue"
 
 const props = defineProps({
 	modelValue: { type: Boolean, default: false },
@@ -87,8 +86,7 @@ const notYet = computed(() => props.modelValue && props.appointment.card?.begun 
 const reasons = computed(() => (notYet.value ? REASONS.filter((one) => one.value !== "no_show") : REASONS))
 const show = computed({ get: () => props.modelValue, set: (value) => emit("update:modelValue", value) })
 const reason = ref("cancelled")
-const notify = ref(true)
-const untold = computed(() => wayToTell(props.appointment) === "nothing") //// Neoffice — see above (30.12.2026)
+const told = ref([]) //// Neoffice — the ways left ticked to tell the customer (TellCustomer, 30.12.2026)
 const working = ref(false)
 const money = (amount) => formatCurrency(amount, shiftStore.profileCurrency || undefined)
 const confirmText = computed(() => (reason.value === "no_show" ? __("Mark absent") : __("Cancel the appointment")))
@@ -123,19 +121,17 @@ watch(
 	(open) => {
 		if (!open) return
 		reason.value = "cancelled"
-		// Telling a customer who did not come that her appointment is cancelled is no courtesy
-		notify.value = true
+		told.value = waysToTell(props.appointment)
 	},
 	{ immediate: true },
 )
-watch(reason, (value) => {
-	notify.value = value === "cancelled"
-})
 
 async function submit(charge = null) {
 	if (working.value) return
 	working.value = true
-	const done = await cancel(props.appointment.booking, { reason: reason.value, notify: notify.value, ...(charge == null ? {} : { charge }) })
+	// Telling a customer who did not come that her appointment is cancelled is no courtesy
+	const notify = reason.value === "cancelled" ? notifyFor(told.value) : 0
+	const done = await cancel(props.appointment.booking, { reason: reason.value, notify, ...(charge == null ? {} : { charge }) })
 	working.value = false
 	if (!done) return
 	//// Neoffice — charged, refused by the bank (a link to pay left), or not answered yet, in the words of the reservation (28.12.2026)
