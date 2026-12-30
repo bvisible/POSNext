@@ -37279,3 +37279,12 @@ msgstr "Saisissez un numéro de mobile ou un e-mail pour créer le client."
 #: POS/src/components/sale/MoveAppointmentDialog.vue
 msgid "The new time is sent by SMS. Untick if the customer has already been told."
 msgstr "La nouvelle heure est envoyée par SMS. Décochez si le client a déjà été prévenu."
+
+#: POS/src/components/sale/CancelAppointmentDialog.vue
+#: POS/src/components/sale/MoveAppointmentDialog.vue
+msgid "No message is sent, neither by e-mail nor by SMS: tell the customer yourself."
+msgstr "Aucun message n'est envoyé, ni par e-mail ni par SMS : prévenez vous-même le client."
+
+#: POS/src/components/sale/MoveAppointmentDialog.vue
+msgid "The new time is sent by e-mail. Untick if the customer has already been told."
+msgstr "La nouvelle heure est envoyée par e-mail. Décochez si le client a déjà été prévenu."

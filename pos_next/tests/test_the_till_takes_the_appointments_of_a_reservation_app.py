@@ -293,6 +293,7 @@ class TestTheTillTakesTheAppointmentsOfAReservationApp(FrappeTestCase):
 				"customer",
 				"customer_name",
 				"noted",
+				"told_by",
 				"steps",
 				"amount",
 				"paid_amount",

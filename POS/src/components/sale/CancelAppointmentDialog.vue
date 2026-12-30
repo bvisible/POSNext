@@ -29,7 +29,9 @@
 					<p class="border-t border-gray-200 py-2 text-sm leading-snug text-gray-600 dark:border-gray-600 dark:text-gray-300">{{ ruleSaid }}</p>
 				</dl>
 
-				<label v-if="reason !== 'no_show'" class="flex items-start gap-3 text-[15px] text-gray-900 dark:text-gray-100">
+				<!-- //// Neoffice — nothing leaves for this customer (30.12.2026): see MoveAppointmentDialog -->
+				<p v-if="reason !== 'no_show' && untold" class="rounded-xl bg-yellow-50 px-4 py-3 text-sm leading-snug text-yellow-800 dark:bg-yellow-400/15 dark:text-yellow-100" data-test="cancel-untold">{{ __("No message is sent, neither by e-mail nor by SMS: tell the customer yourself.") }}</p>
+				<label v-else-if="reason !== 'no_show'" class="flex items-start gap-3 text-[15px] text-gray-900 dark:text-gray-100">
 					<input v-model="notify" type="checkbox" data-test="cancel-notify" class="mt-1 h-5 w-5 rounded border-gray-400" />
 					<span><b>{{ __("Warn the customer") }}</b><span class="block text-sm text-gray-500 dark:text-gray-400">{{ __("The slot is free again in the agenda at once.") }}</span></span>
 				</label>
@@ -61,7 +63,7 @@ import { useAppointment } from "@/composables/useAppointment"
 import { useToast } from "@/composables/useToast"
 import { useAppointmentsStore } from "@/stores/appointments"
 import { usePOSShiftStore } from "@/stores/posShift"
-import { hourOf, titleOf } from "@/utils/appointments"
+import { hourOf, titleOf, wayToTell } from "@/utils/appointments"
 import { formatCurrency } from "@/utils/currency"
 
 const props = defineProps({
@@ -86,6 +88,7 @@ const reasons = computed(() => (notYet.value ? REASONS.filter((one) => one.value
 const show = computed({ get: () => props.modelValue, set: (value) => emit("update:modelValue", value) })
 const reason = ref("cancelled")
 const notify = ref(true)
+const untold = computed(() => wayToTell(props.appointment) === "nothing") //// Neoffice — see above (30.12.2026)
 const working = ref(false)
 const money = (amount) => formatCurrency(amount, shiftStore.profileCurrency || undefined)
 const confirmText = computed(() => (reason.value === "no_show" ? __("Mark absent") : __("Cancel the appointment")))

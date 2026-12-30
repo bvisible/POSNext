@@ -358,6 +358,14 @@ export function stepsOfTheAppointment(appointment) {
 	return appointment?.chain || appointment?.steps || []
 }
 
+//// Neoffice — the windows that move or cancel promised a text to somebody no text reaches (30.12.2026): they say what the reservation says will leave
+/** What tells the customer of a change: "both", "sms", "email" or "nothing"; "both" where the reservation does not say, as the windows always promised. */
+export function wayToTell(appointment) {
+	const by = appointment?.told_by
+	if (!by || (by.email && by.sms)) return "both"
+	return by.sms ? "sms" : by.email ? "email" : "nothing"
+}
+
 /** What an appointment is about: the labels of its steps, « Coupe + brushing ». */
 export function titleOf(appointment) {
 	return (appointment?.steps || [])

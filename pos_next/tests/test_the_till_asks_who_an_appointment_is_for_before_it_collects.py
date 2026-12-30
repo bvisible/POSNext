@@ -221,6 +221,13 @@ class TestTheTillAsksWhoAnAppointmentIsFor(FrappeTestCase):
 		for nobody in (None, "Daniela", ["Daniela"]):
 			self.assertIsNone(appointments._noted(nobody))
 
+	def test_what_tells_the_customer_of_a_change_is_read_as_yes_or_no(self):
+		said = {"email": "a@neoemail.ch", "sms": True, "phone": "+41790416207"}
+		self.assertEqual(appointments._told_by(said), {"email": False, "sms": True})
+		self.assertEqual(appointments._told_by({"email": 1}), {"email": True, "sms": False})
+		for unsaid in (None, "sms", ["sms"]):
+			self.assertIsNone(appointments._told_by(unsaid), "an older reservation says nothing")
+
 	def test_the_till_offers_it_where_the_hook_is_declared_and_the_site_notes_people(self):
 		for declared, answer, expected in (
 			(("customer_of", "runs"), {"noted": True}, True),

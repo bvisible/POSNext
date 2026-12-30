@@ -115,12 +115,25 @@ describe("the move dialog", () => {
 		expect(wrapper.get("[data-test='move-notify']").element.checked).toBe(true)
 	})
 
-	it("promises no e-mail to somebody noted on the phone by a number", () => {
-		const said = (noted) =>
-			mountWith(MoveAppointmentDialog, { modelValue: true, appointment: appointment({ noted }) }).text()
+	it("promises only what will leave", () => {
+		const opened = (told_by) => mountWith(MoveAppointmentDialog, { modelValue: true, appointment: appointment({ told_by }) })
 
-		expect(said({ name: "Daniela Rey", phone: "+41790416207", email: "" })).toContain("The new time is sent by SMS. Untick")
-		expect(said(null)).toContain("The new time is sent by SMS and e-mail. Untick")
+		expect(opened({ email: false, sms: true }).text()).toContain("The new time is sent by SMS. Untick")
+		expect(opened({ email: true, sms: false }).text()).toContain("The new time is sent by e-mail. Untick")
+		expect(opened({ email: true, sms: true }).text()).toContain("The new time is sent by SMS and e-mail. Untick")
+		// a site that does not say, an agenda kept from before
+		expect(opened(undefined).text()).toContain("The new time is sent by SMS and e-mail. Untick")
+	})
+
+	it("says to tell the customer oneself where nothing leaves, and offers no box", () => {
+		const wrapper = mountWith(MoveAppointmentDialog, {
+			modelValue: true,
+			appointment: appointment({ noted: { name: "Daniela Rey", phone: "+41790416207", email: "" }, told_by: { email: false, sms: false } }),
+		})
+
+		expect(wrapper.find("[data-test='move-notify']").exists()).toBe(false)
+		expect(wrapper.text()).not.toContain("The new time is sent")
+		expect(wrapper.get("[data-test='move-no-message']").text()).toContain("tell the customer yourself")
 	})
 
 	// NeoSalon B', 16.11: an appointment dropped on another person or hour in the agenda opens this window on what the drop proposes
@@ -733,6 +746,17 @@ describe("the cancel dialog", () => {
 		expect(wrapper.get("[data-test='cancel-cancelled']").element.checked).toBe(true)
 		expect(wrapper.get("[data-test='cancel-notify']").element.checked).toBe(true)
 		expect(wrapper.get("[data-test='cancel-confirm']").text()).toBe("Cancel the appointment")
+	})
+
+	it("says to tell the customer oneself where nothing leaves, and offers no box", async () => {
+		const wrapper = open({ told_by: { email: false, sms: false } })
+
+		expect(wrapper.find("[data-test='cancel-notify']").exists()).toBe(false)
+		expect(wrapper.get("[data-test='cancel-untold']").text()).toContain("tell the customer yourself")
+		// an absence has its own words
+		await wrapper.get("[data-test='cancel-no_show']").setValue(true)
+		expect(wrapper.find("[data-test='cancel-untold']").exists()).toBe(false)
+		expect(wrapper.find("[data-test='cancel-no-message']").exists()).toBe(true)
 	})
 
 	it("does not warn a customer who did not come, and marks the customer absent", async () => {

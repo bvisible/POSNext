@@ -23,7 +23,8 @@ the day (the planning lane)
                                       its price follow, what follows in the same appointment too;
 
 the money (the reservation lane)
-- `pos_next_appointments_of_the_day`  `(pos_profile, date=None, providers=None) -> list | None`  where each stands, what it announces and what was paid;
+- `pos_next_appointments_of_the_day`  `(pos_profile, date=None, providers=None) -> list | None`  where each stands, what it announces, what was paid, and what tells its
+                                      customer of a change (`told_by`: `{"email", "sms"}`);
 - `pos_next_appointment_draft`        `(booking, pos_profile) -> {"invoice", "pay_with", ...} | None`  the draft of one appointment (made or found), and what the customer chose to pay with online;
 - `pos_next_appointment_sold`         `(booking, invoice, pos_profile) -> dict | None`  a sale takes the place of the draft (a till that was offline);
 - `pos_next_appointment_cancel`       `(booking, pos_profile, reason="cancelled", notify=True, charge=None) -> dict`  `charge` only for an appointment a card vouches
@@ -602,6 +603,14 @@ def _noted(value) -> dict | None:
 	return {key: _text(value.get(key)) or "" for key in ("name", "phone", "email")}
 
 
+# //// Neoffice — added (no upstream equivalent): what really tells the customer that it moves or is cancelled (30.12.2026)
+def _told_by(value) -> dict | None:
+	"""What a notice to the customer leaves by, `{"email", "sms"}`, yes or no; None when the reservation does not say."""
+	if not isinstance(value, dict):
+		return None
+	return {way: value.get(way) in (True, 1) for way in ("email", "sms")}
+
+
 def _gestures(value) -> dict | None:
 	"""What the money lane says this cashier may do (`can`: collect, move, cancel, clock), or None when it says nothing."""
 	if not isinstance(value, dict):
@@ -622,6 +631,7 @@ def _listed(row) -> dict | None:
 		"customer": _text(row.get("customer")),
 		"customer_name": _text(row.get("customer_name")),
 		"noted": _noted(row.get("noted")),  # //// Neoffice — no customer yet (29.12.2026)
+		"told_by": _told_by(row.get("told_by")),  # //// Neoffice — see _told_by (30.12.2026)
 		"steps": [s for s in (_step(r) for r in (row.get("steps") or [])[:MOST_STEPS]) if s],
 		"amount": _number(row.get("amount")),
 		"paid_amount": _number(row.get("paid_amount")),
@@ -743,6 +753,7 @@ def _appointment(row, listed, clock, may, capabilities, key, whole=None, claiman
 			"customer": None,
 			"customer_name": None,
 			"noted": None,  # //// Neoffice — a colleague's says nobody (29.12.2026)
+			"told_by": None,  # //// Neoffice — see _told_by (30.12.2026)
 			"steps": [
 				{
 					"step": None,
@@ -839,6 +850,7 @@ def _appointment(row, listed, clock, may, capabilities, key, whole=None, claiman
 		"customer_name": _text(row.get("customer_name")),
 		# //// Neoffice — no customer yet: said on the sheet, and asked before it is collected; for whoever may work it (29.12.2026)
 		"noted": listed.get("noted") if may else None,
+		"told_by": listed.get("told_by") if may else None,  # //// Neoffice — see _told_by (30.12.2026)
 		"steps": steps,
 		"amount": listed.get("amount", 0.0),
 		"paid_amount": listed.get("paid_amount", 0.0),

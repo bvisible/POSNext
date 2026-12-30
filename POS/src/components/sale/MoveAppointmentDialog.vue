@@ -57,7 +57,9 @@
 				<!-- //// Neoffice — past the notice the business asks for: the customer could no longer move it alone, the cashier still can (27.12.2026) -->
 				<p v-if="shownVerdict?.ok && shownVerdict.late" class="rounded-xl bg-yellow-50 px-4 py-3 text-sm leading-snug text-yellow-800 dark:bg-yellow-400/15 dark:text-yellow-100" data-test="move-late">{{ shownVerdict.late }}</p>
 
-				<label class="flex items-start gap-3 text-[15px] text-gray-900 dark:text-gray-100">
+				<!-- //// Neoffice — nothing leaves for this customer: nobody is told by the till, and the cashier reads it before the hour is given (30.12.2026) -->
+				<p v-if="way === 'nothing'" class="rounded-xl bg-yellow-50 px-4 py-3 text-sm leading-snug text-yellow-800 dark:bg-yellow-400/15 dark:text-yellow-100" data-test="move-no-message">{{ __("No message is sent, neither by e-mail nor by SMS: tell the customer yourself.") }}</p>
+				<label v-else class="flex items-start gap-3 text-[15px] text-gray-900 dark:text-gray-100">
 					<input v-model="notify" type="checkbox" data-test="move-notify" class="mt-1 h-5 w-5 rounded border-gray-400" />
 					<span><b>{{ __("Warn the customer") }}</b><span class="block text-sm text-gray-500 dark:text-gray-400">{{ told }}</span></span>
 				</label>
@@ -81,7 +83,7 @@ import { useAppointment } from "@/composables/useAppointment"
 import { useAppointmentsStore } from "@/stores/appointments"
 import { useSetAsideStore } from "@/stores/setAside"
 import { saidOf } from "@/utils/freeHours"
-import { dayMoved, dayText, firstStepOf, hourOf, isOff, lengthOf, minutesLongOf, stripOfDays, titleOf, todayOf } from "@/utils/appointments"
+import { dayMoved, dayText, firstStepOf, hourOf, isOff, lengthOf, minutesLongOf, stripOfDays, titleOf, todayOf, wayToTell } from "@/utils/appointments"
 
 const props = defineProps({
 	modelValue: { type: Boolean, default: false },
@@ -99,12 +101,14 @@ const person = ref(null)
 const day = ref("")
 const time = ref("")
 const notify = ref(true)
-//// Neoffice — somebody noted on the phone left a number and no address: no e-mail is promised (30.12.2026)
-const told = computed(() =>
-	props.appointment.noted && !props.appointment.noted.email
-		? __("The new time is sent by SMS. Untick if the customer has already been told.")
-		: __("The new time is sent by SMS and e-mail. Untick if the customer has already been told."),
-)
+//// Neoffice — only what leaves is promised (wayToTell, 30.12.2026)
+const WAYS = {
+	sms: __("The new time is sent by SMS. Untick if the customer has already been told."),
+	email: __("The new time is sent by e-mail. Untick if the customer has already been told."),
+	both: __("The new time is sent by SMS and e-mail. Untick if the customer has already been told."),
+}
+const way = computed(() => wayToTell(props.appointment))
+const told = computed(() => WAYS[way.value])
 const verdict = ref(null)
 const working = ref(false)
 let asking = null

@@ -35696,3 +35696,12 @@ msgstr ""
 #: POS/src/components/sale/MoveAppointmentDialog.vue
 msgid "The new time is sent by SMS. Untick if the customer has already been told."
 msgstr ""
+
+#: POS/src/components/sale/CancelAppointmentDialog.vue
+#: POS/src/components/sale/MoveAppointmentDialog.vue
+msgid "No message is sent, neither by e-mail nor by SMS: tell the customer yourself."
+msgstr ""
+
+#: POS/src/components/sale/MoveAppointmentDialog.vue
+msgid "The new time is sent by e-mail. Untick if the customer has already been told."
+msgstr ""
