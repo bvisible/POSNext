@@ -1,10 +1,10 @@
-# //// Neoffice — added file (no upstream equivalent). Lays ONE fix, already on version-15 and tried, on the base a client's instance
+# //// Neoffice — added file (no upstream equivalent). Lays ONE fix, already on version-16 and tried, on the base a client's instance
 # already runs, builds the till on it and publishes the result as a tag `hotfix/pos_next/<base7>-<n>`, never a branch
 # (neoffice-maintenance#3237). A client far behind cannot take the branch in a wave; this is the way of one fix, with the guards of
 # the hub (copy tried, approval, restart under maintenance, way back). Started by hand with the base, the commits and an opaque
 # identifier; never a name of an instance or of a client (this repository is public). The mechanics, the checks and the tests:
 # bvisible/neoffice-ci hotfix-overlay.yml and scripts/hotfix_overlay.py, at the commit pinned below; a change here or there is a change of what the hub
-# believes (neoffice_devops/cloud/hotfix/trust.py).
+# believes (neoffice_devops/cloud/hotfix/trust.py). The copy of this file on version-15 serves an instance still on Frappe 15: each branch lays its own fixes.
 name: hotfix-overlay
 
 on:
@@ -25,8 +25,8 @@ permissions:
 
 jobs:
   overlay:
-    # the commits are on version-15: the workflow is the one of that branch, never of another
-    if: ${{ github.ref == 'refs/heads/version-15' }}
+    # the commits are on version-16: the workflow is the one of that branch, never of another
+    if: ${{ github.ref == 'refs/heads/version-16' }}
     permissions:
       contents: write
     uses: bvisible/neoffice-ci/.github/workflows/hotfix-overlay.yml@dc412ec43b8b9f93aa7f104991fe5c913a9afde4
@@ -37,7 +37,7 @@ jobs:
       base: ${{ inputs.base }}
       commits: ${{ inputs.commits }}
       hotfix_id: ${{ inputs.hotfix_id }}
-      branch: version-15
+      branch: version-16
       # the recipe of the till, as build-frontend.yml builds it: Node 20, the frozen lock file, the root `yarn build` forced
       node_version: "20"
       front_sources: |
