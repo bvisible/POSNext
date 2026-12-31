@@ -28,5 +28,12 @@ export function useTicketPrinter(getProfile, onlyTheTills = () => false) {
 			// The PDF and the e-mail are there
 		}
 	}
-	return { ticketPrinter, readTillPrinter };
+	//// Neoffice — what the till's printer lacks now, read again: the sale page no longer reads it once the session is closed (31.12.2026)
+	async function whatItLacks() {
+		const store = useCloudPrntStore();
+		const profile = getProfile();
+		if (profile) await store.load(profile);
+		return store.receiptTrouble || null;
+	}
+	return { ticketPrinter, readTillPrinter, whatItLacks };
 }

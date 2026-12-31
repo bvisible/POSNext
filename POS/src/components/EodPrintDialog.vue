@@ -147,6 +147,9 @@ import {
 import ZPaperChoice from "./ZPaperChoice.vue";
 import { call } from "@/utils/apiWrapper";
 import { useTicketPrinter } from "../composables/useTicketPrinter";
+//// Neoffice — the window shuts once the paper is asked for: what the printer did of it is said by the till (31.12.2026)
+import { useToast } from "@/composables/useToast";
+import { followPaper } from "../utils/tillPaper";
 
 const TILL = EOD_TILL_PRINTER;
 
@@ -172,7 +175,7 @@ const isX = computed(
 const noReport = computed(() => isX.value || isRecap.value);
 //// Neoffice — the receipt printer a ticket goes to, with no list to pick from (20.12.2026): the till's own Star one, or, for the end-of-day
 //// report only, the QZ Tray printer saved on this device (useTicketPrinter.js). None: no ticket from here.
-const { ticketPrinter, readTillPrinter } = useTicketPrinter(
+const { ticketPrinter, readTillPrinter, whatItLacks } = useTicketPrinter(
 	() => props.posProfile || props.recap?.posProfile || "",
 	() => noReport.value
 );
@@ -318,13 +321,25 @@ async function print() {
 	printing.value = true;
 	errorMessage.value = "";
 	try {
+		//// Neoffice — `answer` and `printed`: see sayWhatCameOut (31.12.2026)
+		let answer;
+		const printed = isRecap.value
+			? __("Recap printed")
+			: isX.value
+			? __("X ticket printed")
+			: __("EOD report printed successfully");
 		if (isRecap.value) {
-			await printRecap(props.recap, paper.value.withTickets);
+			answer = await printRecap(props.recap, paper.value.withTickets);
 		} else if (isX.value) {
-			await printXReport(props.openingShift, props.counted);
+			answer = await printXReport(props.openingShift, props.counted);
 		} else {
-			await printEODReport(props.closingShiftName, target.value, paper.value.withTickets);
+			answer = await printEODReport(
+				props.closingShiftName,
+				target.value,
+				paper.value.withTickets
+			);
 		}
+		sayWhatCameOut(answer, target, printed);
 		isLeft = true;
 		open.value = false;
 		emit("done");
@@ -336,6 +351,30 @@ async function print() {
 	} finally {
 		printing.value = false;
 	}
+}
+
+//// Neoffice — « printed » was said as soon as the server had queued the paper, by whoever opened this window (31.12.2026). It is sent, then held by a printer that is away or
+//// lacks something, then printed, or not: each is said when it is true, this window being shut. A QZ Tray printer has printed when it answers.
+function sayWhatCameOut(answer, target, printed) {
+	const { showSuccess, showInfo, showWarning, showError } = useToast();
+	if (target.value !== TILL) return showSuccess(printed);
+	const aloud = {
+		sent: showInfo,
+		held: showWarning,
+		failed: showError,
+		printed: () => showSuccess(printed),
+		unknown: () => {},
+	};
+	let sent = false;
+	followPaper(answer, {
+		printer: target.label,
+		lacks: whatItLacks,
+		say: (phase, text) => {
+			if (phase === "sent" && sent) return;
+			sent = true;
+			aloud[phase](text);
+		},
+	});
 }
 
 function later() {

@@ -1637,7 +1637,6 @@
 		:opening-shift="openingShift"
 		:counted="countedSoFar"
 		:pos-profile="closingData?.pos_profile || ''"
-		@done="showSuccess(__('X ticket printed'))"
 	/>
 	<!-- //// Neoffice — the tickets of the session(s), to search and to filter (14.12.2026), are step B of the drawer above since 20.12.2026; a ticket corrected there moves the expected amounts (ticketsModel). -->
 	<!-- //// Neoffice — the stacked closing-of-every-session pop-up that stood here is gone (20.12.2026): it is a mode of this window now, above. -->
@@ -1763,7 +1762,7 @@ const { getClosingShiftData, submitClosingShift } = useShift();
 //// "remove BrainWise branding, add restaurant mode, and code formatting").
 const { formatCurrency, formatQuantity, formatDateTime, formatTime } = useFormatters();
 //// Neoffice — `showError`: the reason of a gap that could not be saved (23.12.2026).
-const { showSuccess, showWarning, showError } = useToast();
+const { showWarning, showError } = useToast();
 const posSettingsStore = usePOSSettingsStore();
 const { hideExpectedAmount } = storeToRefs(posSettingsStore);
 
@@ -2445,8 +2444,8 @@ function finishClosing() {
 //// Neoffice — onEodPrinted/onEodLater replace retryEodPrint: they are EodPrintDialog's
 //// @done/@later callbacks now that printing is a cashier choice, not an automatic retry
 //// (5024c1cd, maintenance#1235).
+//// Neoffice — the window itself says what the printer did of the paper (31.12.2026)
 function onEodPrinted() {
-	showSuccess(__("EOD report printed successfully"));
 	endTheClosing();
 }
 

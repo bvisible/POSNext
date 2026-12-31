@@ -373,11 +373,7 @@
 			</div>
 		</div>
 	</div>
-	<EodPrintDialog
-		v-model="showRecapPrint"
-		:recap="recapToPrint"
-		@done="showSuccess(__('Recap printed'))"
-	/>
+	<EodPrintDialog v-model="showRecapPrint" :recap="recapToPrint" />
 </template>
 
 <script setup>
@@ -392,7 +388,6 @@ import CashWithdrawnCard from "./CashWithdrawnCard.vue";
 import CountRow from "./CountRow.vue";
 import TipsPayoutCard from "./TipsPayoutCard.vue";
 import WaitingForColleagues from "./WaitingForColleagues.vue";
-import { useToast } from "../composables/useToast";
 import EodPrintDialog from "./EodPrintDialog.vue";
 
 const props = defineProps({
@@ -404,7 +399,6 @@ const props = defineProps({
 });
 
 const { formatCurrency, formatQuantity } = useFormatters();
-const { showSuccess } = useToast();
 
 // The marks of the progress line, in the colours of the rows
 const MARK = {

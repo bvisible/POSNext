@@ -35,17 +35,18 @@ export function getSavedEodPrinter() {
  * @param {string} [printer] - EOD_TILL_PRINTER for the till's receipt printer, or a QZ Tray printer name.
  *   Empty falls back to the QZ Tray printer saved in the POS settings.
  * @param {boolean} [withTickets] - also the list of the tickets, on the till's receipt printer
+ * @returns {Promise<{job_token: string}|undefined>} the job queued for the till's receipt printer (tillPaper.js follows it); nothing for a QZ Tray one, which has printed
  */
 //// Neoffice — `withTickets`: the Z with the list of its tickets, asked for in the window (22.12.2026).
 export async function printEODReport(closingShiftName, printer = "", withTickets = false) {
 	//// Neoffice — the till's own receipt printer (the Star CloudPRNT one): the server queues the report and nothing runs on this device; see EOD_TILL_PRINTER above.
 	if (printer === EOD_TILL_PRINTER) {
-		await call("pos_next.api.eod_report.print_on_till_printer", {
+		//// Neoffice — what the server queued is given back (31.12.2026): queued is not printed.
+		return call("pos_next.api.eod_report.print_on_till_printer", {
 			closing_shift: closingShiftName,
 			//// Neoffice — see `withTickets` above.
 			with_tickets: withTickets ? 1 : 0,
 		});
-		return;
 	}
 	//// Neoffice — no browser print dialog and no A4 sheet from here any more (20.12.2026): a normal printer takes the PDF (`pdfUrlOf` below).
 	await silentPrintDoc("POS Closing Shift", closingShiftName, EOD_PRINT_FORMAT, printer);
@@ -65,7 +66,8 @@ const countSoFar = (counted) =>
 //// Neoffice — `counted`: see countSoFar above.
 export async function printXReport(openingShift, counted = null) {
 	//// Neoffice — the till's receipt printer only (20.12.2026): a normal printer takes the PDF, with no browser print dialog.
-	await call("pos_next.api.eod_report.print_x_on_till_printer", {
+	//// Neoffice — and what the server queued is given back (31.12.2026): queued is not printed.
+	return call("pos_next.api.eod_report.print_x_on_till_printer", {
 		opening_shift: openingShift,
 		...countSoFar(counted),
 	});
@@ -82,7 +84,8 @@ export async function printXReport(openingShift, counted = null) {
 //// Neoffice — the tickets of a Z, and the amounts typed so far for an X (22.12.2026).
 export async function printRecap(recap, withTickets = false) {
 	//// Neoffice — the till's receipt printer only (20.12.2026): a normal printer takes the PDF, with no browser print dialog.
-	await call("pos_next.api.open_shifts.print_recap_on_till_printer", {
+	//// Neoffice — and what the server queued is given back (31.12.2026): queued is not printed.
+	return call("pos_next.api.open_shifts.print_recap_on_till_printer", {
 		pos_profile: recap.posProfile,
 		closing_shifts: JSON.stringify(recap.closingShifts || []),
 		//// Neoffice — both go to the server as they are (22.12.2026).
@@ -179,7 +182,10 @@ export function emailDefaultsArgsOf({ closingShift = "", openingShift = "", reca
  * or the printer gave, so a broken print format is not mistaken for a printer (D-R4-04).
  */
 export function eodPrintFailureMessage(error) {
-	const reason = error?.messages?.length || error?._server_messages || error?.message ? parseError(error).message : "";
+	const reason =
+		error?.messages?.length || error?._server_messages || error?.message
+			? parseError(error).message
+			: "";
 	return reason
 		? __("EOD report did not print: {0}", [reason])
 		: __("EOD report did not print. Use the Reprint button to retry.");

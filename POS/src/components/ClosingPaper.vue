@@ -44,7 +44,10 @@
 			</button>
 		</form>
 		<p v-if="noTicket" class="mt-2 text-sm text-gray-600" data-test="z-no-printer">{{ noTicket }}</p>
-		<ul v-if="done.length || problem" class="mt-3 flex flex-col gap-1 text-sm" role="status">
+		<ul v-if="done.length || problem || onItsWay" class="mt-3 flex flex-col gap-1 text-sm" role="status">
+			<li v-if="onItsWay" class="flex items-start gap-1.5 font-medium" :class="onItsWay.phase === 'held' ? 'text-amber-800' : 'text-gray-700'" data-test="z-on-its-way">
+				<component :is="onItsWay.phase === 'held' ? LucideTriangleAlert : LucidePrinter" class="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />{{ onItsWay.text }}
+			</li>
 			<li v-for="line in done" :key="line.key" class="flex items-start gap-1.5 font-medium text-green-800" data-test="z-done">
 				<LucideCheck class="mt-0.5 h-4 w-4 flex-none" stroke-width="3" aria-hidden="true" />{{ line.text }}
 			</li>
@@ -54,16 +57,18 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import LucideCheck from "~icons/lucide/check";
 import LucideFileText from "~icons/lucide/file-text";
 import LucideMail from "~icons/lucide/mail";
 import LucidePrinter from "~icons/lucide/printer";
+import LucideTriangleAlert from "~icons/lucide/triangle-alert";
 import ZPaperChoice from "./ZPaperChoice.vue";
 import { useFormatters } from "../composables/useFormatters";
 import { useTicketPrinter } from "../composables/useTicketPrinter";
 import { call } from "@/utils/apiWrapper";
 import { EOD_TILL_PRINTER, emailDefaultsArgsOf, emailPaper, pdfUrlOf, printEODReport } from "../utils/printEod";
+import { followPaper } from "../utils/tillPaper";
 
 const props = defineProps({
 	// The closing whose Z it is: the server prints the sessions closed with it too
@@ -71,7 +76,7 @@ const props = defineProps({
 	posProfile: { type: String, default: "" },
 });
 const { formatTime } = useFormatters();
-const { ticketPrinter, readTillPrinter } = useTicketPrinter(() => props.posProfile);
+const { ticketPrinter, readTillPrinter, whatItLacks } = useTicketPrinter(() => props.posProfile);
 
 const withTickets = ref(false);
 const busy = ref("");
@@ -80,6 +85,10 @@ const asksAddress = ref(false);
 const address = ref("");
 // The last time each way did it: { print: "…", email: "…", pdf: "…" }
 const last = ref({});
+// The Z the printer has not said printed yet (31.12.2026): { phase: "sent" | "held" | "unknown", text }. While it waits it is asked for once: it comes out by itself
+const onItsWay = ref(null);
+const waits = computed(() => (["sent", "held"].includes(onItsWay.value?.phase) ? onItsWay.value.text : ""));
+let stopFollowing = () => {};
 const done = computed(() => Object.entries(last.value).map(([key, text]) => ({ key, text })));
 
 // The list of the tickets is laid out by the server, for the till's own printer
@@ -92,7 +101,7 @@ const noTicket = computed(() => {
 });
 const paper = computed(() => ({ closingShift: props.closingShift, openingShift: "", recap: null, withTickets: withTickets.value, counted: null }));
 const ways = computed(() => [
-	{ key: "print", label: __("Print"), doing: __("Printing…"), icon: LucidePrinter, off: noTicket.value, go: print },
+	{ key: "print", label: __("Print"), doing: __("Printing…"), icon: LucidePrinter, off: noTicket.value || waits.value, go: print },
 	{ key: "email", label: __("E-mail"), doing: __("Sending…"), icon: LucideMail, off: "", go: askTheAddress },
 	{ key: "pdf", label: __("PDF"), doing: __("PDF"), icon: LucideFileText, off: "", go: openPdf },
 ]);
@@ -116,12 +125,34 @@ function print() {
 		"print",
 		async () => {
 			const printer = ticketPrinter.value;
-			await printEODReport(props.closingShift, printer.value, withTickets.value);
-			last.value = { ...last.value, print: __("Printed at {0} on {1}. Nothing came out? Tap again.", [now(), printer.label]) };
+			forgetThePaper();
+			const answer = await printEODReport(props.closingShift, printer.value, withTickets.value);
+			const printed = () => {
+				last.value = { ...last.value, print: __("Printed at {0} on {1}. Nothing came out? Tap again.", [now(), printer.label]) };
+			};
+			// A QZ Tray printer has printed when it answers; the till's own has only been sent it
+			if (printer.value !== EOD_TILL_PRINTER) return printed();
+			stopFollowing = followPaper(answer, {
+				printer: printer.label,
+				lacks: whatItLacks,
+				say: (phase, text) => {
+					onItsWay.value = ["printed", "failed"].includes(phase) ? null : { phase, text };
+					if (phase === "printed") printed();
+					if (phase === "failed") problem.value = text;
+				},
+			});
 		},
 		__("The report did not print. Check the receipt printer, or take the PDF or the e-mail.")
 	);
 }
+// What was said of the last Z goes when another one is asked for, or another closing is shown
+function forgetThePaper() {
+	stopFollowing();
+	onItsWay.value = null;
+	const { print: _said, ...others } = last.value;
+	last.value = others;
+}
+onBeforeUnmount(() => stopFollowing());
 async function askTheAddress() {
 	asksAddress.value = !asksAddress.value;
 	if (!asksAddress.value || address.value) return;
@@ -155,6 +186,7 @@ function openPdf() {
 watch(
 	() => props.closingShift,
 	() => {
+		forgetThePaper();
 		last.value = {};
 		problem.value = "";
 		readTillPrinter();

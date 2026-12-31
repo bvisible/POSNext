@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => {
 	globalThis.__ = (text, args) => (args ? text.replace(/\{(\d+)\}/g, (_, i) => String(args[i])) : text);
-	return { end: null, asked: [], printed: [], mailed: [], printer: null, fails: false };
+	return { end: null, asked: [], printed: [], mailed: [], printer: null, fails: false, job: null, lacks: null };
 });
 vi.mock("@/utils/apiWrapper", () => ({
 	call: vi.fn(async (method, args) => {
@@ -18,6 +18,8 @@ vi.mock("@/utils/apiWrapper", () => ({
 			return { message: state.end && structuredClone(state.end) };
 		}
 		if (method.endsWith("get_eod_email_defaults")) return { message: { recipients: "office@shop.test" } };
+		// What the printer did of the Z (31.12.2026)
+		if (method.endsWith("ticket_status")) return state.job;
 		return {};
 	}),
 }));
@@ -27,6 +29,7 @@ vi.mock("@/utils/printEod", () => ({
 	printEODReport: vi.fn(async (...args) => {
 		if (state.fails) throw new Error("no paper");
 		state.printed.push(args);
+		return { job_token: "J-1" };
 	}),
 	emailPaper: vi.fn(async (paper, to) => state.mailed.push([paper.closingShift, paper.withTickets, to])),
 	emailDefaultsArgsOf: () => ({}),
@@ -37,6 +40,9 @@ vi.mock("@/stores/cloudPrnt", () => ({
 	useCloudPrntStore: () => ({
 		get receiptPrinter() {
 			return state.printer;
+		},
+		get receiptTrouble() {
+			return state.lacks;
 		},
 		load: vi.fn(),
 	}),
@@ -84,7 +90,7 @@ beforeEach(() => {
 	vi.useFakeTimers({ toFake: ["Date"] });
 	at(22, 45);
 	localStorage.clear();
-	Object.assign(state, { asked: [], printed: [], mailed: [], printer: { label: "Star" }, fails: false });
+	Object.assign(state, { asked: [], printed: [], mailed: [], printer: { label: "Star" }, fails: false, job: { status: "Printed" }, lacks: null });
 });
 afterEach(() => {
 	wrapper?.unmount();
@@ -169,15 +175,50 @@ describe("a pad", () => {
 });
 
 describe("its Z", () => {
-	it("is printed as many times as it takes, and says when", async () => {
+	// « Printed » is said once the printer says it (31.12.2026): until then the Z is sent, or held by a printer that is away
+	const theNextLook = async () => {
+		await vi.advanceTimersByTimeAsync(1500);
+		await flushPromises();
+	};
+	const lines = () => ["z-on-its-way", "z-done", "z-problem"].filter((name) => has(name).exists());
+
+	it("is printed as many times as it takes, and says when, once the printer says so", async () => {
 		await open();
+		vi.useFakeTimers({ now: Date.now() });
 		await has("z-print").trigger("click");
 		await flushPromises();
+		expect(said("z-on-its-way")).toBe("Sent to Star…");
+		expect(lines()).toEqual(["z-on-its-way"]);
+		expect(has("z-print").attributes("disabled")).toBeDefined();
+		await theNextLook();
+		expect(lines()).toEqual(["z-done"]);
 		expect(said("z-done")).toBe("Printed at 22:45 on Star. Nothing came out? Tap again.");
 		await wrapper.findAll("[data-z-tickets]")[1].trigger("click");
 		await has("z-print").trigger("click");
 		await flushPromises();
+		expect(lines()).toEqual(["z-on-its-way"]);
 		expect(state.printed).toEqual([["CS-1", "__till__", false], ["CS-1", "__till__", true]]);
+	});
+
+	it("is never said printed while the printer is away: it says what it waits for, and is asked for once", async () => {
+		state.lacks = "off";
+		state.job = { status: "Pending", printer_online: false };
+		await open();
+		vi.useFakeTimers({ now: Date.now() });
+		await has("z-print").trigger("click");
+		await theNextLook();
+		expect(said("z-on-its-way")).toBe("Printer offline: the ticket will come out when it is back (60 min)");
+		expect(lines()).toEqual(["z-on-its-way"]);
+		await has("z-print").trigger("click");
+		expect(state.printed).toHaveLength(1);
+		// The PDF and the e-mail do not wait for the printer
+		expect(has("z-pdf").attributes("disabled")).toBeUndefined();
+		expect(has("z-email").attributes("disabled")).toBeUndefined();
+		state.job = { status: "Expired", reason: "Not printed in time" };
+		await theNextLook();
+		expect(said("z-problem")).toBe("Not printed: Not printed in time");
+		expect(lines()).toEqual(["z-problem"]);
+		expect(has("z-print").attributes("disabled")).toBeUndefined();
 	});
 
 	it("says that it did not print, and can be asked again", async () => {
