@@ -182,6 +182,7 @@ export function emailDefaultsArgsOf({ closingShift = "", openingShift = "", reca
  * or the printer gave, so a broken print format is not mistaken for a printer (D-R4-04).
  */
 export function eodPrintFailureMessage(error) {
+	//// Neoffice — surface the printer/server reason (held, offline, out of paper, not printed in time) so a Z is not asked for again on a mere format error (c06156b5b "fix(till): a report is said printed once the printer has printed it")
 	const reason =
 		error?.messages?.length || error?._server_messages || error?.message
 			? parseError(error).message
