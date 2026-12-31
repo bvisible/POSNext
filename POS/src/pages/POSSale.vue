@@ -940,7 +940,7 @@
 									:currency="shiftStore.profileCurrency"
 									:may-add-product="canAccessProductManagement"
 									@item-selected="handleItemSelected"
-									@add-product="showProductManagement = true"
+									@add-product="addFirstProduct"
 								/>
 								<!-- //// Neoffice — the agenda of a salon in the middle column: one column per person, a touch opens an appointment's sheet (NeoSalon, lot G4). -->
 								<!-- //// Neoffice — an appointment dropped on another person or hour opens « Move » on what the drop proposes (NeoSalon B', 16.11.2026) -->
@@ -1536,9 +1536,10 @@
 			/>
 
 			<!-- Product Management -->
-			<!-- //// Neoffice — the phone of a waiter opens no document of the desk from here (the product owner, 08.11.2026) -->
+			<!-- //// Neoffice — the phone of a waiter opens no document of the desk from here (the product owner, 08.11.2026); :draft, see addFirstProduct -->
 			<ProductManagement
 				:may-leave="waiterLock.mayLeave.value"
+				:draft="firstProduct"
 				v-model="showProductManagement"
 				:pos-profile="shiftStore.profileName"
 				:company="shiftStore.profileCompany"
@@ -3248,6 +3249,15 @@ const showPromotionManagement = ref(false);
 // Product Management dialog
 const showProductManagement = ref(false);
 const canAccessProductManagement = ref(false);
+//// Neoffice — the button of an empty till opens the page of a new product at once (the card editor opens the same one); the menu keeps the list
+const firstProduct = ref(null);
+function addFirstProduct() {
+	firstProduct.value = {};
+	showProductManagement.value = true;
+}
+watch(showProductManagement, (open) => {
+	if (!open) firstProduct.value = null;
+});
 
 // Settings dialog
 const showPOSSettings = ref(false);

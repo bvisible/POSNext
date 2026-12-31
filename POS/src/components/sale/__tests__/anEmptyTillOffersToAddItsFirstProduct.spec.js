@@ -147,11 +147,14 @@ describe("a till without one article", () => {
 		expect(page.find(ADD).exists()).toBe(false)
 	})
 
-	it("the page of the till answers with its window of the products", () => {
+	it("the page of the till answers with the page of a new product, not with the list of them", () => {
 		const page = readFileSync(path.resolve(__dirname, "../../../pages/POSSale.vue"), "utf8")
-		const at = page.indexOf("<ItemsSelector")
-		const tag = page.slice(at, page.indexOf("/>", at))
-		expect(tag).toContain(':may-add-product="canAccessProductManagement"')
-		expect(tag).toContain('@add-product="showProductManagement = true"')
+		const tag = (name) => page.slice(page.indexOf(`<${name}\n`), page.indexOf("/>", page.indexOf(`<${name}\n`)))
+		expect(tag("ItemsSelector")).toContain(':may-add-product="canAccessProductManagement"')
+		expect(tag("ItemsSelector")).toContain('@add-product="addFirstProduct"')
+		expect(tag("ProductManagement")).toContain(':draft="firstProduct"')
+		// a `draft`, even an empty one, is what opens the form (ProductManagement: `single`); closed, the menu finds the list again
+		expect(page).toMatch(/function addFirstProduct\(\) \{\s+firstProduct\.value = \{\};\s+showProductManagement\.value = true;/)
+		expect(page).toMatch(/if \(!open\) firstProduct\.value = null;/)
 	})
 })
