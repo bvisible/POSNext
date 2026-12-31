@@ -10,13 +10,17 @@ The application writes that payment. What belongs to the till is said here:
 - `open_sessions` : which sessions the person may put money in, and which modes of payment their till takes.
 - `take_session` : called in the payment's own transaction, it locks the session as a drawer movement does (`cash_entry._lock_shift`): a
   closing being saved waits for the payment, or the payment finds the session closed. It gives back the field to write.
+- `own_till` : for an application that collects on its own screen, in the till of whoever collects (31.12.2026, the garage's invoices): his
+  open session, or the tills he should open first, asked before any money is taken.
+- `count_if_still_open` : the same field for money that is already there, a card its provider accepted minutes later. It refuses nothing.
+- `session_opened_by` : the session a person had open that day, for cash noted by one person and written by another.
 - `payments_of` : what the closing counts.
 - `refuse_a_payment_not_counted` : a payment written while the closing's window was open is not in the cash that window asks to count.
 """
 
 import frappe
 from frappe import _
-from frappe.utils import flt, get_fullname, now
+from frappe.utils import add_days, flt, get_fullname, now
 
 SESSION_FIELD = "posa_pos_opening_shift"
 OPEN = {"docstatus": 1, "status": "Open", "pos_closing_shift": ["is", "not set"]}
@@ -43,6 +47,25 @@ def open_sessions(company: str, currency: str | None = None) -> dict:
 	return {"sessions": [_describe(row) for row in usable], "others": len(rows) - len(usable)}
 
 
+def own_till(company: str, currency: str | None = None) -> dict:
+	"""{"session": the caller's own open session of this company, as `open_sessions` describes it, or None; "tills": the tills in use he is
+	registered at}. Registered and no session: his till has to be opened before he collects. Neither: there is no till behind him, and the
+	money is not a till's. Somebody else's session is never his, even for a till manager: a closing counts under one person's name."""
+	if not _has_the_field():
+		return {"session": None, "tills": []}
+	mine = [session for session in open_sessions(company, currency)["sessions"] if session["is_mine"]]
+	registered = frappe.get_all(
+		"POS Profile User", filters={"user": frappe.session.user, "parenttype": "POS Profile"}, pluck="parent"
+	)
+	in_use = {"name": ["in", registered or [""]], "company": company, "disabled": 0}
+	if currency:
+		in_use["currency"] = currency
+	return {
+		"session": mine[0] if mine else None,
+		"tills": frappe.get_all("POS Profile", filters=in_use, pluck="name", order_by="name"),
+	}
+
+
 def take_session(session: str, company: str, mode_of_payment: str, currency: str | None = None) -> dict:
 	"""What to write on the payment so that this session counts it, the session locked until the payment is committed. Refused when it was closed meanwhile, when it is another
 	company's or another currency's, when the person may not work on it, or when its till does not take this mode of payment."""
@@ -64,6 +87,35 @@ def take_session(session: str, company: str, mode_of_payment: str, currency: str
 		frappe.throw(_("The till {0} does not take {1}.").format(opening.pos_profile, _(mode_of_payment)))
 	money_moved(session)
 	return {SESSION_FIELD: session}
+
+
+def count_if_still_open(session: str, company: str, mode_of_payment: str) -> dict:
+	"""What to write on a payment whose money is already there: the session counts it if it is still open, at a till of this company that takes
+	this mode; otherwise nothing, and the payment is booked without a till. It never refuses, and asks no right of the caller: a card is booked
+	by its provider's answer, which comes in nobody's name; who may use the session was asked when the payment was started (`own_till`)."""
+	from pos_next.api.cash_entry import _lock_shift, _shift_is_open
+
+	opening = _has_the_field() and frappe.db.get_value(
+		"POS Opening Shift", session, ["name", "company", "pos_profile"], as_dict=True
+	)
+	if not opening or opening.company != company:
+		return {}
+	if mode_of_payment not in [mode["name"] for mode in _modes_of(opening.pos_profile)]:
+		return {}
+	if not _shift_is_open(_lock_shift(opening)):
+		return {}
+	money_moved(session)
+	return {SESSION_FIELD: session}
+
+
+def session_opened_by(user: str, company: str, on: str) -> str | None:
+	"""The session still open that this person opened that day or before: the drawer the cash went in."""
+	return frappe.db.get_value(
+		"POS Opening Shift",
+		{**OPEN, "user": user, "company": company, "period_start_date": ["<", add_days(on, 1)]},
+		"name",
+		order_by="period_start_date desc",
+	)
 
 
 def money_moved(session: str) -> None:
