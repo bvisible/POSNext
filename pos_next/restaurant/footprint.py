@@ -105,7 +105,7 @@ def footprint():
 				"pages": ["neoresto-purchases", "neoresto-shopping"],
 				"print_formats": ["Restaurant Shopping List"],
 				# The accounts of the tablets and kitchen screens (restaurant/devices.py)
-				"user_patterns": ["%@devices.invalid"],
+				"user_patterns": ["%@devices.localhost", "%@devices.invalid"],
 			},
 		}
 	]

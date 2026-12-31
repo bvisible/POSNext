@@ -26,10 +26,10 @@ export function isSignedOut() {
 }
 
 /**
- * The domain of the tablets' accounts (pos_next.restaurant.devices.ACCOUNT_DOMAIN): the server confines such a session to
- * its screens.
+ * The domains of the tablets' accounts (pos_next.restaurant.devices.ACCOUNT_DOMAIN, and FORMER_DOMAIN for those paired before
+ * 31.12.2026): the server confines such a session to its screens.
  */
-export const TABLET_DOMAIN = "devices.invalid"
+const TABLET_DOMAINS = ["devices.localhost", "devices.invalid"]
 
 /** Who is signed in, or null for a visitor. */
 export function signedInUser() {
@@ -44,7 +44,7 @@ export function signedInUser() {
  */
 export function isTabletSession() {
 	const user = signedInUser()
-	return !!user && !isDeskSession() && user.endsWith(`@${TABLET_DOMAIN}`)
+	return !!user && !isDeskSession() && TABLET_DOMAINS.some((domain) => user.endsWith(`@${domain}`))
 }
 
 // --- the screen a tablet was paired for, kept for a start with no network (task 48) -----------------------------------

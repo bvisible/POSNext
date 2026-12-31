@@ -62,9 +62,11 @@ UNKNOWN = "A" * 43
 # What a device account holds: the roles every account holds, none of its own
 EVERY_ACCOUNTS_ROLES = {"All", "Guest"}
 # The address of a device account this code mints: a nonce and its mark under the site's key
-MINTED = re.compile(r"^tablet-[0-9a-f]{16}-[0-9a-f]{24}@devices\.invalid$")
+MINTED = re.compile(r"^tablet-[0-9a-f]{16}-[0-9a-f]{24}@devices\.localhost$")
 # An address of the tablets' domain that this code did not mint (its mark is not the site key's)
-FORGED = "tablet-0123456789abcdef-000000000000000000000000@devices.invalid"
+FORGED = "tablet-0123456789abcdef-000000000000000000000000@devices.localhost"
+# The domain of the tablets paired before Frappe 16, which takes no new account under « .invalid » (31.12.2026)
+FORMER_DOMAIN = "devices.invalid"
 MISSING = object()
 # The redeems one address may try in ten minutes (the earlier code's limit as well)
 REDEEM_LIMIT = getattr(devices, "REDEEM_LIMIT", 10)
@@ -511,7 +513,7 @@ class TestRedeemingAToken(Tablets):
 		# Two managers' tokens for the same new screen, redeemed at the same instant: the second read no row before the
 		# first made it, and meets it when it inserts its own
 		first, second = self.token(station=self.grill), self.token(station=self.grill, user=ADMIN)
-		accounts_before = frappe.db.count("User", {"name": ["like", "tablet-%@devices.invalid"]})
+		accounts_before = frappe.db.count("User", {"name": ["like", "tablet-%@devices.localhost"]})
 		first_tablet, _sid = self.paired(first)
 		# The second pairing's first plain read of the tablets misses the row the first made (it was not committed yet);
 		# a locking read sees it. Caught at the database, so that the earlier code's own read misses it the same way
@@ -531,7 +533,7 @@ class TestRedeemingAToken(Tablets):
 		self.assertEqual(second_tablet, first_tablet)
 		self.assertEqual(frappe.db.count(DEVICE, {"restaurant": self.bistro, "station": self.grill}), 1)
 		self.assertEqual(
-			frappe.db.count("User", {"name": ["like", "tablet-%@devices.invalid"]}), accounts_before + 1
+			frappe.db.count("User", {"name": ["like", "tablet-%@devices.localhost"]}), accounts_before + 1
 		)
 
 	def test_a_get_never_spends_a_token(self):
@@ -657,7 +659,7 @@ class TestRedeemingAToken(Tablets):
 		self.assertFalse(frappe.db.exists(DEVICE, {"restaurant": self.bistro}))
 		self.assertFalse(
 			frappe.db.sql(
-				"select sid from `tabSessions` where user like 'tablet-%%@devices.invalid'", pluck=True
+				"select sid from `tabSessions` where user like 'tablet-%%@devices.localhost'", pluck=True
 			)
 		)
 		with as_user(MANAGER):
@@ -731,7 +733,7 @@ class TestRedeemingAToken(Tablets):
 
 		def and_another_apps_hook(manager, event="on_login"):
 			result = original(manager, event)
-			if event == "on_login" and "@devices.invalid" in (manager.user or ""):
+			if event == "on_login" and "@devices.localhost" in (manager.user or ""):
 				seen["pairing"] = bool(frappe.local.flags.get(devices.PAIRING_FLAG))
 				account = frappe.get_doc("User", manager.user)
 				account.append("roles", {"role": "Customer"})
@@ -818,7 +820,7 @@ class TestTheAccountOfATablet(Tablets):
 			"an API key": lambda: saved(api_key=frappe.generate_hash(length=15)),
 			# Past the user's permissions: the model's rename (the fork's frappe.rename_doc takes no ignore_permissions)
 			"another name": lambda: rename_doc(
-				"User", tablet, "_test-renamed@devices.invalid", force=True, ignore_permissions=True
+				"User", tablet, "_test-renamed@devices.localhost", force=True, ignore_permissions=True
 			),
 			"an OAuth token": give_it_a_token,
 		}
@@ -904,6 +906,39 @@ class TestWhatATabletReaches(Tablets):
 		self.assertEqual(answers["about"], "site-offline")
 		self.assertNotEqual(answers["pos/kds"], "site-offline")
 		self.assertNotEqual(answers["pos-sw.js"], "site-offline")
+
+	def test_every_frappe_takes_the_address_of_a_new_tablet(self):
+		"""Frappe 16 refuses a new account under « .invalid », except while tests run: every test was green and no tablet could be added
+		(seen on 31.12.2026)."""
+		account = frappe.get_doc("User", self.tablet(self.bistro, KITCHEN, self.grill))
+		with patch.object(frappe, "in_test", False):
+			account.validate_email_domain(account.email)
+
+	def test_a_tablet_paired_before_frappe_16_keeps_its_account_and_its_limits(self):
+		confine = frappe.get_attr("pos_next.restaurant.devices.confine_tablet_session")
+		with patch.object(devices, "ACCOUNT_DOMAIN", FORMER_DOMAIN):
+			former, _sid = self.paired(self.token(station=self.grill))
+		self.assertTrue(former.endswith(f"@{FORMER_DOMAIN}"))
+		self.assertTrue(call("pos_next.restaurant.devices.is_clean_device_account", former))
+
+		def reach(path):
+			with self.browser(method="POST", path=path):
+				frappe.set_user(former)
+				frappe.local.form_dict = frappe._dict()
+				confine()
+
+		reach("/pos/kds")
+		reach("/api/method/pos_next.api.restaurant.get_kds_orders")
+		for path in ("/app", "/api/method/frappe.client.get_list", "/api/resource/Sales Invoice"):
+			with self.subTest(path=path), self.assertRaises(frappe.PermissionError):
+				reach(path)
+		# Paired again for the same screen, it is the same tablet
+		again, _sid = self.paired(self.token(station=self.grill))
+		self.assertEqual(again, former)
+		# Nobody takes an address of either domain
+		for domain in (FORMER_DOMAIN, devices.ACCOUNT_DOMAIN):
+			with self.subTest(domain=domain), self.assertRaises(frappe.PermissionError):
+				rename_doc("User", PORTAL, f"_test-renamed@{domain}", force=True, ignore_permissions=True)
 
 	def test_a_tablet_session_reaches_its_screens_and_nothing_else(self):
 		confine = frappe.get_attr("pos_next.restaurant.devices.confine_tablet_session")

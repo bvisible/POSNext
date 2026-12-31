@@ -6,7 +6,7 @@
 """The tablets of a restaurant: one-time pairing tokens, device accounts, and what a device account may reach.
 
 A DEVICE ACCOUNT is a portal account (a Website User) with no role, no password and no API key. Its address is minted
-here, `tablet-<nonce>-<mark>@devices.invalid`, the mark being an HMAC of the nonce under the site's encryption key: no
+here, `tablet-<nonce>-<mark>@devices.localhost`, the mark being an HMAC of the nonce under the site's encryption key: no
 account can pass for one without that key (`minted_here`). It is opened only by this module's pairing, which raises
 PAIRING_FLAG around its own writes of the account and SIGN_IN_FLAG for its one sign-in; the guards of the User doctype
 refuse everyone else a role, a password, an API key, another user type or a new name for it (or its address), and its
@@ -60,9 +60,13 @@ TOKEN_BYTES = 32
 _TOKEN_SHAPE = re.compile(r"^[A-Za-z0-9_-]{32,128}$")
 # How long a token opens a tablet, in seconds
 TOKEN_LIFETIME = 5 * 60
-# The domain of the device accounts' addresses: reserved by RFC 2606, it can never receive a mail
-ACCOUNT_DOMAIN = "devices.invalid"
-_ACCOUNT_NAME = re.compile(r"^tablet-([0-9a-f]{16})-([0-9a-f]{24})@devices\.invalid$")
+# The domain of the device accounts' addresses: « .localhost » is the machine itself (RFC 6761), it can never receive a mail
+ACCOUNT_DOMAIN = "devices.localhost"
+# It was « .invalid » until 31.12.2026: Frappe 16 refuses a new account there (User.validate_email_domain, except while tests run), and no tablet could be added. The tablets paired
+# before keep that address and every limit of a tablet: each rule below holds for both
+FORMER_DOMAIN = "devices.invalid"
+_ADDRESS_ENDINGS = (f"@{ACCOUNT_DOMAIN}", f"@{FORMER_DOMAIN}")
+_ACCOUNT_NAME = re.compile(r"^tablet-([0-9a-f]{16})-([0-9a-f]{24})@devices\.(?:localhost|invalid)$")
 # A tablet polls its screen every few seconds: its last visit is written at most once a minute
 SEEN_EVERY = 60
 # The redeems one address may try: a restaurant pairs a few tablets at a time, from the same address
@@ -445,7 +449,7 @@ def guard_device_rename(doc, method=None, *args, **kwargs):
 	if minted_here(doc.name):
 		frappe.throw(_("A tablet's account cannot be renamed."), frappe.PermissionError)
 	new = args[1] if len(args) > 1 else kwargs.get("new")
-	if isinstance(new, str) and new.endswith(f"@{ACCOUNT_DOMAIN}"):
+	if isinstance(new, str) and new.endswith(_ADDRESS_ENDINGS):
 		frappe.throw(_("No account takes the address of a tablet."), frappe.PermissionError)
 
 
@@ -502,7 +506,7 @@ def confine_tablet_session():
 	"""
 	session = getattr(frappe.local, "session", None)
 	user = session.get("user") if session else None
-	if not user or not user.endswith(f"@{ACCOUNT_DOMAIN}"):
+	if not user or not user.endswith(_ADDRESS_ENDINGS):
 		return
 	request = getattr(frappe.local, "request", None)
 	if request is None:

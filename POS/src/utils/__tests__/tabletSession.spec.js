@@ -67,12 +67,15 @@ describe("the session of a tablet's screen", () => {
 	})
 })
 
-const TABLET = "tablet-3f9a1c2b4d5e6f70-0123456789abcdef01234567@devices.invalid"
+const TABLET = "tablet-3f9a1c2b4d5e6f70-0123456789abcdef01234567@devices.localhost"
 const KITCHEN = "/pos/kds?restaurant=The+Bistro&station=st-1"
 
 describe("whether the session is a tablet's (task 48)", () => {
 	it("is a signed-in portal account of the tablets' domain", () => {
 		cookies({ system_user: "no", user_id: TABLET })
+		expect(isTabletSession()).toBe(true)
+		// Paired before Frappe 16, which takes no new account under « .invalid » (31.12.2026): it goes on opening its screen
+		cookies({ system_user: "no", user_id: TABLET.replace("devices.localhost", "devices.invalid") })
 		expect(isTabletSession()).toBe(true)
 	})
 
@@ -82,6 +85,7 @@ describe("whether the session is a tablet's (task 48)", () => {
 		["a visitor", { system_user: "no", user_id: "Guest" }],
 		["a portal customer", { system_user: "no", user_id: "customer@example.com" }],
 		["a customer whose address only ends alike", { system_user: "no", user_id: "x@notdevices.invalid.example.com" }],
+		["a customer of another domain that ends alike", { system_user: "no", user_id: "x@notdevices.localhost" }],
 	])("is not %s", (_label, values) => {
 		cookies(values)
 		expect(isTabletSession()).toBe(false)
