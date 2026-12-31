@@ -938,7 +938,9 @@
 									:pos-profile="shiftStore.profileName"
 									:cart-items="cartStore.invoiceItems"
 									:currency="shiftStore.profileCurrency"
+									:may-add-product="canAccessProductManagement"
 									@item-selected="handleItemSelected"
+									@add-product="showProductManagement = true"
 								/>
 								<!-- //// Neoffice — the agenda of a salon in the middle column: one column per person, a touch opens an appointment's sheet (NeoSalon, lot G4). -->
 								<!-- //// Neoffice — an appointment dropped on another person or hour opens « Move » on what the drop proposes (NeoSalon B', 16.11.2026) -->

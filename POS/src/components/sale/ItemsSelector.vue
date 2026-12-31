@@ -528,6 +528,16 @@
 					<span v-else>{{ __("No results for {0}", [searchTerm]) }}</span>
 				</p>
 				<p v-else class="mt-2 text-xs text-gray-500">{{ __("No items available") }}</p>
+				<!-- //// Neoffice — a till that has no article yet said so and stopped there: who may manage the products adds the first one from here -->
+				<Button
+					v-if="mayAddProduct && !searchTerm && !selectedFilterLabel"
+					data-test="add-first-product"
+					variant="solid"
+					class="mt-3"
+					@click="emit('add-product')"
+				>
+					{{ __("Add Product") }}
+				</Button>
 			</div>
 		</div>
 
@@ -1211,9 +1221,15 @@ const props = defineProps({
 		type: String,
 		default: null,
 	},
+	//// Neoffice — whether who holds the till may manage its products (the page asks the server, get_product_management_permissions)
+	mayAddProduct: {
+		type: Boolean,
+		default: false,
+	},
 });
 
-const emit = defineEmits(["item-selected"]);
+//// Neoffice — add-product: the page opens its window of the products
+const emit = defineEmits(["item-selected", "add-product"]);
 
 // Use composables
 const { getItemStockStatus } = useStock();
