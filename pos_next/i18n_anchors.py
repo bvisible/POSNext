@@ -62,3 +62,10 @@ def _i18n_anchors():
 		"The colour of the dishes of this category on the kitchen and runner tickets: a very pale tint behind each dish. Optional. A sub-group with none takes its parent's.",
 		context="Item Group",
 	)
+	# The fields this app adds to another document are plain dictionaries: tests/test_field_labels_reach_the_translators.py is red when one has no anchor.
+	# install.py
+	_("Coupon Code used for this invoice")
+	# offered.py
+	_("Given for free at the till: the line keeps its list price at a 100 % discount.")
+	# A field of fixtures/custom_field.json that has no label: Frappe shows its name.
+	_("Coupon Code Residual")

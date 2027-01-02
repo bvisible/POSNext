@@ -35735,3 +35735,25 @@ msgstr ""
 #, python-brace-format
 msgid "The return was not saved, and {0} may already have given the money back. Check there before making this return again."
 msgstr ""
+
+#: pos_next/i18n_anchors.py:54
+msgctxt "Item Group"
+msgid "The family of the articles of this group in a restaurant: Drink, Starter, Main or Dessert. A sub-group with none takes its parent's. A group with no family anywhere up its tree is never held back in the kitchen."
+msgstr ""
+
+#: pos_next/i18n_anchors.py:61
+msgctxt "Item Group"
+msgid "The colour of the dishes of this category on the kitchen and runner tickets: a very pale tint behind each dish. Optional. A sub-group with none takes its parent's."
+msgstr ""
+
+#: pos_next/i18n_anchors.py:67
+msgid "Coupon Code used for this invoice"
+msgstr ""
+
+#: pos_next/i18n_anchors.py:69
+msgid "Given for free at the till: the line keeps its list price at a 100 % discount."
+msgstr ""
+
+#: pos_next/i18n_anchors.py:71
+msgid "Coupon Code Residual"
+msgstr ""

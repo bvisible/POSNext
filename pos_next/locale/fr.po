@@ -37819,3 +37819,12 @@ msgstr "Taxe incluse"
 #, python-brace-format
 msgid "The return was not saved, and {0} may already have given the money back. Check there before making this return again."
 msgstr "Le retour n'a pas été enregistré, et {0} a peut-être déjà remboursé le montant. Vérifiez-le chez {0} avant de refaire ce retour."
+
+#: pos_next/i18n_anchors.py:71
+msgid "Coupon Code Residual"
+msgstr "Solde restant du coupon"
+
+#: pos_next/i18n_anchors.py:69
+#, python-format
+msgid "Given for free at the till: the line keeps its list price at a 100 % discount."
+msgstr "Offert à la caisse : la ligne garde son prix de catalogue avec une remise de 100 %."
