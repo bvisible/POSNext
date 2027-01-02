@@ -147,7 +147,7 @@ let looking = false
 let making = null
 // The codes this window made since it opened, by the name the site gives each: retired when it closes
 let made = []
-// What the lists said of the one waited for when his code was made: when he was last paired, or last used a code
+// When the one waited for had last opened as his code was made, in the site's words: the lists here may be from before that
 let before = null
 
 const ofTheRestaurant = () => (props.restaurant ? { restaurant: props.restaurant } : {})
@@ -279,7 +279,6 @@ async function choose(choice) {
 	nextTick(() => card.value?.scrollIntoView?.({ block: "nearest" }))
 	code.value = null
 	opened.value = copied.value = false
-	before = choice.link ? null : lastOpening(choice)
 	try {
 		let fresh = { url: choice.link }
 		if (!choice.link) {
@@ -292,6 +291,7 @@ async function choose(choice) {
 		const svg = await draw(fresh.url)
 		// Another one was chosen meanwhile, or the window was closed
 		if (chosen.value !== choice) return
+		before = fresh.last_opening || null
 		now.value = Date.now()
 		code.value = { svg, until: fresh.expires_in ? now.value + fresh.expires_in * 1000 : null }
 		if (!code.value.until) return
@@ -329,7 +329,8 @@ async function look({ everybody = false } = {}) {
 		await Promise.all([loadTablets(), everybody || waitedFor?.user ? loadStaff() : null])
 		if (!waitedFor || chosen.value !== waitedFor || !code.value) return
 		const last = lastOpening(waitedFor)
-		if (!last || last === before) return
+		// The site writes its times so that they sort as they read: a list read before the code was made says an older one
+		if (!last || (before && last <= before)) return
 		stopCountdown()
 		code.value = null
 		opened.value = true
@@ -383,7 +384,6 @@ watch(show, (open) => {
 })
 
 onMounted(async () => {
-	// Both before a code is made: what the lists say now is what a later opening is told from
 	await Promise.all([show.value && startRefreshing(), loadStations()])
 	if (!props.start || !show.value) return
 	const { screen, station } = props.start

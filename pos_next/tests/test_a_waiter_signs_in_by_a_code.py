@@ -462,6 +462,25 @@ class TestThePeopleOfARestaurant(Waiters):
 		self.assertIsNone(self.staff()[COLLEAGUE]["code_used_at"])
 		self.assertIsNone(self.staff(restaurant=self.bar, user=ADMIN)[BAR_WAITER]["code_used_at"])
 
+	def test_a_new_code_says_when_the_last_one_was_used(self):
+		# The till waits for a later one: its own list may be from before the person scanned the code it has just replaced
+		def made(user=WAITER, maker=MANAGER, restaurant=None):
+			with as_user(maker):
+				return call(CREATE_FOR, user=user, restaurant=restaurant or self.bistro)
+
+		first = made()
+		self.assertIsNone(first["last_opening"])
+		self.assertIsNone(made()["last_opening"], "a code nobody used is no opening")
+		token = self.code()
+		self.opened(token)
+		used_at = frappe.db.get_value(PAIRING, self.pairing_of(token), "used_at")
+		self.assertTrue(used_at)
+		self.assertEqual(made()["last_opening"], used_at)
+		self.assertEqual(self.staff()[WAITER]["code_used_at"], used_at)
+		# His own, in this restaurant
+		self.assertIsNone(made(COLLEAGUE)["last_opening"])
+		self.assertIsNone(made(BAR_WAITER, maker=ADMIN, restaurant=self.bar)["last_opening"])
+
 	def test_a_lost_phone_is_signed_out(self):
 		self.opened(self.code())
 		self.a_session_of(WAITER)

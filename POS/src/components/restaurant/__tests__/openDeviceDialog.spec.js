@@ -76,12 +76,16 @@ let opened = []
 function answer(method, params) {
 	if (method === "pos_next.api.restaurant.get_preparation_stations") return stations
 	if (method === `${API}.get_staff`) return staff.map((one) => ({ ...one }))
-	if (method === `${API}.create_staff_code`) return { url: URL_OF_THE_CODE, expires_in: 300, user: params.user, code: `code-${params.user}` }
+	if (method === `${API}.create_staff_code`) {
+		const last_opening = staff.find((one) => one.user === params.user)?.code_used_at || null
+		return { url: URL_OF_THE_CODE, expires_in: 300, user: params.user, code: `code-${params.user}`, last_opening }
+	}
 	if (method === `${API}.disconnect_staff`) return { ended_sessions: 2 }
 	// A real answer is a new list every time
 	if (method === `${API}.get_devices`) return tablets.map((tablet) => ({ ...tablet }))
 	if (method === `${API}.create_pairing_code`) {
-		return { url: URL_OF_THE_CODE, expires_in: 300, screen: params.screen, station: params.station, code: `code-${params.screen}` }
+		const last_opening = tablets.find((one) => one.screen === params.screen && one.station === params.station)?.paired_at || null
+		return { url: URL_OF_THE_CODE, expires_in: 300, screen: params.screen, station: params.station, code: `code-${params.screen}`, last_opening }
 	}
 	if (method === `${API}.disconnect_device`) return { ended_sessions: 1 }
 	if (method === `${API}.retire_pairing_codes`) return { retired: true }
@@ -237,6 +241,21 @@ describe("opening a screen on a tablet", () => {
 
 		expect(wrapper.get("[data-test=pairing-done]").text()).toBe("The tablet is open.")
 		expect(wrapper.find("[data-test=pairing-qr]").exists()).toBe(false)
+	})
+
+	it("keeps the code of a second tablet on the screen when the first had just opened", async () => {
+		vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] })
+		const wrapper = open()
+		await flushPromises()
+		await wrapper.get("[data-test=screen-kitchen-st-grill]").trigger("click")
+		await flushPromises()
+
+		tablets[0] = { ...tablets[0], paired_at: "2026-10-30 21:40:00" }
+		await wrapper.get("[data-test=screen-kitchen-st-grill]").trigger("click")
+		await flushPromises()
+		await vi.advanceTimersByTimeAsync(7_000)
+		expect(wrapper.find("[data-test=pairing-done]").exists()).toBe(false)
+		expect(wrapper.find("[data-test=pairing-qr]").exists()).toBe(true)
 	})
 
 	it("lists the restaurant's tablets: who paired each one, when it was last seen, which are disconnected", async () => {
@@ -518,6 +537,28 @@ describe("signing a waiter in on his phone (asked on 28.12.2026)", () => {
 		expect(wrapper.find("[data-test=pairing-qr]").exists()).toBe(false)
 		expect(wrapper.get("[data-test=pairing-done]").text()).toBe("Léa Rey can start.")
 		expect(wrapper.get("[data-test='open-on-lea@bistro.example']").text()).toBe("Open on 2 devices")
+	})
+
+	it("keeps his new code on the screen when he had just used the one before: the list had not said so yet", async () => {
+		vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] })
+		const wrapper = open()
+		await flushPromises()
+		await wrapper.get(lea).trigger("click")
+		await flushPromises()
+
+		// He scans it, and another is made for his tablet before the window looks again
+		staff[1] = { ...staff[1], sessions: 1, code_used_at: "2026-10-30 21:42:00" }
+		await wrapper.get(lea).trigger("click")
+		await flushPromises()
+		await vi.advanceTimersByTimeAsync(7_000)
+		await flushPromises()
+		expect(wrapper.find("[data-test=pairing-done]").exists()).toBe(false)
+		expect(wrapper.find("[data-test=pairing-qr]").exists()).toBe(true)
+
+		staff[1] = { ...staff[1], sessions: 2, code_used_at: "2026-10-30 21:42:20.512000" }
+		await vi.advanceTimersByTimeAsync(3_000)
+		await flushPromises()
+		expect(wrapper.get("[data-test=pairing-done]").text()).toBe("Léa Rey can start.")
 	})
 
 	it("looks at the waiters again only while one of them is waited for", async () => {

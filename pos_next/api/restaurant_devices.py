@@ -38,7 +38,8 @@ def create_pairing_code(screen, station: str | None = None, restaurant=None):
 
 	Returns the address the till shows as a QR code (the token is in its fragment, which a browser never sends to the
 	server) and how many seconds it stays valid. Only the token's hash is kept. The tokens its maker made earlier for
-	the same screen, and nobody used, stop opening anything: the till shows one at a time.
+	the same screen, and nobody used, stop opening anything: the till shows one at a time. `last_opening` is when that
+	screen was last paired: the till waits for a later one.
 	"""
 	# Who may set the restaurant up first: anyone else is refused whether the site runs NeoResto or not
 	restaurant = _restaurant_to_set_up(restaurant)
@@ -55,7 +56,14 @@ def create_pairing_code(screen, station: str | None = None, restaurant=None):
 	made = _make_a_token(
 		restaurant, screen, station=station or None, device_name=devices.device_label(screen, station)
 	)
-	return {**made, "screen": screen, "station": station or None}
+	# //// Neoffice — said with the code: the list a till holds may be from before the last tablet opened (02.01.2027)
+	tablet = devices.find_device(devices.device_key(restaurant, screen, station or None))
+	return {
+		**made,
+		"screen": screen,
+		"station": station or None,
+		"last_opening": tablet and tablet.paired_at,
+	}
 
 
 def _make_a_token(restaurant: str, screen: str, station: str | None = None, **what_it_opens) -> dict:
@@ -91,6 +99,7 @@ def create_staff_code(user: str, restaurant=None):
 	The token and its life are a tablet's; whom it may be made for is staff_codes.why_not's, asked again when it is scanned. The code this
 	maker made before for the same person stops opening anything. One made for somebody else goes on: the phones of a team are opened one
 	after the other, sometimes from two tills signed in with one account, and each window withdraws its own when it closes.
+	`last_opening` is when a code last signed the person in here: the till waits for a later one.
 	"""
 	restaurant = _restaurant_to_set_up(restaurant)
 	require_neoresto()
@@ -99,7 +108,8 @@ def create_staff_code(user: str, restaurant=None):
 	reason = staff_codes.why_not(user, frappe.session.user, restaurant)
 	if reason:
 		staff_codes.refuse(reason, user, frappe.session.user)
-	return {**_make_a_token(restaurant, staff_codes.TILL, staff_user=user), "user": user}
+	made = _make_a_token(restaurant, staff_codes.TILL, staff_user=user)
+	return {**made, "user": user, "last_opening": staff_codes.codes_used(restaurant).get(user)}
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])

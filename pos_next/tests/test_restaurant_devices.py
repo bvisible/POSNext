@@ -366,6 +366,23 @@ class TestMakingAToken(Tablets):
 				self.assertIsNone(self.pairing_of(still_valid, "used_at"))
 				self.paired(still_valid)
 
+	def test_a_new_token_says_when_its_screen_was_last_paired(self):
+		# The till waits for a later pairing: its own list may be from before the tablet that has just opened
+		def last_opening(screen=KITCHEN, station=None):
+			with as_user(MANAGER):
+				return call(CREATE, screen=screen, station=station, restaurant=self.bistro)["last_opening"]
+
+		self.assertIsNone(last_opening(station=self.grill))
+		self.paired(self.token(station=self.grill))
+		device = frappe.db.get_value(
+			DEVICE, {"restaurant": self.bistro, "station": self.grill}, ["name", "paired_at"], as_dict=True
+		)
+		self.assertTrue(device.paired_at)
+		self.assertEqual(last_opening(station=self.grill), device.paired_at)
+		# Another screen is another tablet
+		self.assertIsNone(last_opening())
+		self.assertIsNone(last_opening(RUNNER, self.grill))
+
 	def test_closing_the_dialog_retires_the_tokens_its_maker_left(self):
 		grill, runner, colleagues = (
 			self.token(station=self.grill),
