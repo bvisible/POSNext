@@ -16,7 +16,7 @@ Handles authentication, cart synchronization, and customer creation
 for secondary display screens.
 """
 
-# //// Neoffice — hmac: the display's secret is compared in constant time (validate_api_key)
+# //// Neoffice — hmac: the display's secret is compared in constant time (check_api_secret, on a Frappe before 16.69)
 import hmac
 import json
 
@@ -26,6 +26,20 @@ import secrets
 import frappe
 from frappe import _
 from frappe.utils import cint, flt, now
+# //// Neoffice — Frappe 16.69 keeps the API secret of a user as a hash (frappe/frappe#50035): it is checked and written by
+# //// these two, and `get_decrypted_password` / `set_encrypted_password` no longer work for it. A Frappe before seals it:
+# //// the second half says the same there, to be removed when no instance runs one.
+try:
+	from frappe.utils.password import check_api_secret, set_api_secret
+except ImportError:
+	from frappe.utils.password import get_decrypted_password, set_encrypted_password
+
+	def check_api_secret(user: str, api_secret: str) -> bool:
+		stored = get_decrypted_password("User", user, "api_secret", raise_exception=False)
+		return bool(stored) and hmac.compare_digest(stored.encode(), api_secret.encode())
+
+	def set_api_secret(user: str, api_secret: str) -> None:
+		set_encrypted_password("User", user, api_secret, "api_secret")
 
 # Cache key prefix for cart data
 CART_CACHE_PREFIX = "pos_next_cart_"
@@ -217,14 +231,12 @@ def confine_display_session():
 
 
 def set_display_key(api_key: str, secret: str) -> None:
-	"""The display's account takes this key: its half `api_key`, and its secret kept encrypted, as a saved Password
-	field is (its column holds as many stars, the value lives in __Auth)."""
-	from frappe.utils.password import set_encrypted_password
-
+	"""The display's account takes this key: its half `api_key`, and its secret as Frappe keeps the one of a
+	User (its column holds as many stars, what is kept of it lives in __Auth)."""
 	frappe.db.set_value(
 		"User", DISPLAY_ACCOUNT, {"api_key": api_key, "api_secret": "*" * len(secret)}, update_modified=False
 	)
-	set_encrypted_password("User", DISPLAY_ACCOUNT, secret, "api_secret")
+	set_api_secret(DISPLAY_ACCOUNT, secret)
 	frappe.clear_cache(user=DISPLAY_ACCOUNT)
 
 
@@ -262,24 +274,22 @@ def new_display_password():
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 def pair_display(password: str | None = None):  # permission-check: ok a display has no session yet: the password a till manager drew is its proof, and refusals are counted per address
 	"""Pair a customer display with the password drawn at the till; answer the key it keeps."""
-	from frappe.utils.password import get_decrypted_password
-
 	_hold_back_a_guessing_address()
 	if not password:
 		_refuse_the_key(_("Wrong password"))
-	account = frappe.db.get_value("User", {"name": DISPLAY_ACCOUNT, "enabled": 1}, ["name", "api_key"], as_dict=True)
-	stored = account and account.api_key and get_decrypted_password(
-		"User", DISPLAY_ACCOUNT, "api_secret", raise_exception=False
+	account = frappe.db.get_value(
+		"User", {"name": DISPLAY_ACCOUNT, "enabled": 1}, ["name", "api_key", "api_secret"], as_dict=True
 	)
-	if not stored:
+	if not (account and account.api_key and account.api_secret):
 		_refuse_the_key(
 			_("No password for the customer displays yet: a till manager draws one in the till's settings, Customer display.")
 		)
-	if not hmac.compare_digest(stored.encode(), password.strip().encode()):
+	password = password.strip()
+	if not check_api_secret(DISPLAY_ACCOUNT, password):
 		_refuse_the_key(_("Wrong password"))
 	return {
 		"success": True,
-		"key": f"{account.api_key}:{stored}",
+		"key": f"{account.api_key}:{password}",
 		"user": DISPLAY_ACCOUNT,
 		"full_name": frappe.db.get_value("User", DISPLAY_ACCOUNT, "full_name"),
 	}
@@ -375,9 +385,9 @@ def validate_api_key(api_key_string: str | None):
     if not user_doc.api_secret:
         _refuse_the_key(_("API secret not configured for this user"))
 
-    # Compare secrets (api_secret is stored encrypted, get_password decrypts it)
-    stored_secret = user_doc.get_password("api_secret")
-    if not hmac.compare_digest(stored_secret.encode(), api_secret.encode()):
+    # //// Neoffice — asked to Frappe, never read: since 16.69 it keeps a hash of the secret, and the upstream
+    # //// comparison with `get_password` refused every display.
+    if not check_api_secret(user.name, api_secret):
         _refuse_the_key(_("Invalid API secret"))
 
     # Set session user for subsequent calls
