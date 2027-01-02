@@ -15,20 +15,13 @@
 		</div>
 
 		<template v-else-if="data">
-			<!-- What the last correction did, or why a ticket cannot be corrected -->
+			<!-- What the last correction did -->
 			<p
 				v-if="done"
 				class="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800"
 				role="status"
 			>
 				{{ done }}
-			</p>
-			<p
-				v-if="whyNot"
-				class="rounded-lg bg-yellow-50 px-3 py-2 text-sm text-yellow-800"
-				role="status"
-			>
-				{{ whyNot }}
 			</p>
 
 			<p v-if="!data.tickets.length" class="py-6 text-center text-gray-500">
@@ -216,17 +209,11 @@
 								class="sticky right-0 whitespace-nowrap px-2 py-2 sm:px-3 text-end"
 								:class="isChecked(ticket) ? 'bg-green-50' : 'bg-white'"
 							>
-								<!-- A ticket that cannot be corrected keeps its button, muted: a tap says why -->
+								<!-- //// Neoffice — no button on a ticket that cannot be corrected: a greyed one made people wonder (asked on 2027-01-02) -->
 								<button
+									v-if="ticket.correctable"
 									type="button"
-									class="rounded-lg border px-2.5 py-1 text-sm"
-									:class="
-										ticket.correctable
-											? 'border-gray-300 bg-white text-gray-900 hover:bg-gray-50'
-											: 'border-gray-200 bg-gray-50 text-gray-400'
-									"
-									:aria-disabled="!ticket.correctable"
-									:title="ticket.correctable ? '' : ticket.why_not"
+									class="rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-sm text-gray-900 hover:bg-gray-50"
 									@click="correct(ticket)"
 								>
 									{{ __("Correct") }}
@@ -269,7 +256,7 @@ import TicketCorrectionDialog from "./TicketCorrectionDialog.vue";
 
 const props = defineProps({ model: { type: Object, required: true } });
 // The state is one reactive object: its refs are read here as refs, so that the template reads and writes them by name
-const { loading, loadError, data, mode, done, whyNot, shown, sort, showCorrection, picked, allShownChecked } = toRefs(
+const { loading, loadError, data, mode, done, shown, sort, showCorrection, picked, allShownChecked } = toRefs(
 	props.model
 );
 const { sortBy, ariaSort, sortClass, correct, onCorrected, onRefused, isChecked, check, checkShown } = props.model;

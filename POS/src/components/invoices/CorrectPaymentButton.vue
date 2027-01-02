@@ -1,21 +1,15 @@
 <!--
   //// Neoffice — added file (no upstream equivalent). « Correct », beside the payment of a ticket in the invoice history (asked on 2026-12-27):
-  //// the button of the closing's list of tickets (ShiftTicketsList.vue). Muted when this ticket cannot be corrected: a tap says why. Nothing
-  //// where the server offers nothing (a draft, a return, a person who is not a till manager).
+  //// the button of the closing's list of tickets (ShiftTicketsList.vue). No button where a ticket cannot be corrected, and none where the
+  //// server offers nothing (a draft, a return, a person who is not a till manager): a greyed one made people wonder (asked on 2027-01-02).
 -->
 <template>
 	<button
-		v-if="ticket"
+		v-if="ticket?.correctable"
 		type="button"
-		class="min-h-[2.25rem] flex-shrink-0 rounded-lg border px-2.5 text-sm"
-		:class="
-			ticket.correctable
-				? 'border-gray-300 bg-white text-gray-900 hover:bg-gray-50'
-				: 'border-gray-200 bg-gray-50 text-gray-400'
-		"
+		class="min-h-[2.25rem] flex-shrink-0 rounded-lg border border-gray-300 bg-white px-2.5 text-sm text-gray-900 hover:bg-gray-50"
 		:data-test="`correct-${ticket.name}`"
-		:aria-disabled="!ticket.correctable"
-		:title="ticket.correctable ? __('Correct how a ticket was paid') : ticket.why_not"
+		:title="__('Correct how a ticket was paid')"
 		@click="$emit('correct', ticket)"
 	>
 		{{ __("Correct") }}

@@ -18,9 +18,8 @@ export function useHistoryCorrections(getProfile, { onCorrected = () => {}, onRe
 	const answer = ref(NOTHING);
 	const picked = ref(null);
 	const showCorrection = ref(false);
-	// What the last correction did, or why the ticket tapped is not corrected
+	// What the last correction did
 	const done = ref("");
-	const whyNot = ref("");
 
 	// Asks for the rows of the history just read. A return and a draft have nothing to correct: they are not asked about.
 	async function ask(invoices) {
@@ -46,13 +45,9 @@ export function useHistoryCorrections(getProfile, { onCorrected = () => {}, onRe
 	const ticketOf = (invoice) =>
 		(answer.value.can_correct && invoice.docstatus === 1 && answer.value.tickets[invoice.name]) || null;
 
+	// Only a ticket that can be corrected has a button
 	function correct(ticket) {
 		done.value = "";
-		whyNot.value = "";
-		if (!ticket.correctable) {
-			whyNot.value = ticket.why_not;
-			return;
-		}
 		picked.value = ticket;
 		showCorrection.value = true;
 	}
@@ -70,8 +65,7 @@ export function useHistoryCorrections(getProfile, { onCorrected = () => {}, onRe
 		picked.value = null;
 		showCorrection.value = false;
 		done.value = "";
-		whyNot.value = "";
 	}
 
-	return { answer, picked, showCorrection, done, whyNot, ask, ticketOf, correct, sold, refused: () => onRefused(), forget };
+	return { answer, picked, showCorrection, done, ask, ticketOf, correct, sold, refused: () => onRefused(), forget };
 }

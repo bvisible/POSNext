@@ -349,37 +349,29 @@ describe("correcting a ticket", () => {
 		expect(wrapper.find("[data-correction]").exists()).toBe(false);
 	});
 
-	it("gives a till manager a button on every ticket", async () => {
+	it("gives a till manager a button on every ticket that can be corrected", async () => {
 		const wrapper = await open(asManager());
 
-		expect(correctButtons(wrapper).map((b) => b.text())).toEqual([
-			"Correct",
-			"Correct",
-			"Correct",
-		]);
+		expect(correctButtons(wrapper).map((b) => b.text())).toEqual(["Correct", "Correct"]);
 	});
 
 	it("opens the correction of the ticket whose button was tapped, with the modes it may be moved to", async () => {
 		const wrapper = await open(asManager());
 		expect(correctionOf(wrapper)).toBe("");
 
-		await correctButtons(wrapper)[1].trigger("click");
+		await correctButtons(wrapper)[0].trigger("click");
 
 		expect(correctionOf(wrapper)).toBe("INV-2");
 		expect(wrapper.findComponent(CorrectionStub).props("modes")).toEqual(["Cash", "Card"]);
 	});
 
-	it("says why a ticket cannot be corrected, and opens nothing", async () => {
+	//// Neoffice — no greyed button: a button that does nothing makes the person wonder (asked on 2027-01-02)
+	it("shows no button at all on a ticket that cannot be corrected, and no reason", async () => {
 		const wrapper = await open(asManager());
+		const refused = rows(wrapper).find((row) => row.text().includes("INV-3"));
 
-		await correctButtons(wrapper)[0].trigger("click");
-
-		expect(wrapper.text()).toContain("This ticket was paid through a payment provider.");
-		expect(correctionOf(wrapper)).toBe("");
-		expect(correctButtons(wrapper)[0].attributes("aria-disabled")).toBe("true");
-		expect(correctButtons(wrapper)[0].attributes("title")).toBe(
-			"This ticket was paid through a payment provider."
-		);
+		expect(refused.find("button").exists()).toBe(false);
+		expect(wrapper.text()).not.toContain("This ticket was paid through a payment provider.");
 	});
 
 	it("reads the list again after a correction, keeps the search, and says what was done", async () => {

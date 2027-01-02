@@ -60,11 +60,10 @@ export function useShiftTickets(getArgs, { onCorrected: afterCorrection = () => 
 	// The column the list is sorted on, and which way: the newest first until a title is clicked
 	const sort = ref({ key: "date", dir: "desc" });
 	const searchBox = ref(null);
-	// The correction of a ticket: the ticket in hand, what the last one did, and why a ticket was refused when it was tapped
+	// The correction of a ticket: the ticket in hand and what the last one did
 	const showCorrection = ref(false);
 	const picked = ref(null);
 	const done = ref("");
-	const whyNot = ref("");
 	// The tickets checked off: { number: time ticked }, read from the device when the list is read, and written back at every tick
 	const checked = ref({});
 	// The statement being made, and why it could not be
@@ -232,14 +231,10 @@ export function useShiftTickets(getArgs, { onCorrected: afterCorrection = () => 
 		sort.value.key === key ? "text-gray-900" : "",
 	];
 
+	// Only a ticket that can be corrected has a button
 	function correct(ticket) {
 		done.value = "";
-		whyNot.value = "";
 		printError.value = "";
-		if (!ticket.correctable) {
-			whyNot.value = ticket.why_not;
-			return;
-		}
 		picked.value = ticket;
 		showCorrection.value = true;
 	}
@@ -272,7 +267,6 @@ export function useShiftTickets(getArgs, { onCorrected: afterCorrection = () => 
 			day.value = "";
 			sort.value = { key: "date", dir: "desc" };
 			done.value = "";
-			whyNot.value = "";
 			printError.value = "";
 		}
 		// The ticks of the device, the old ones forgotten (and the memory tidied at once)
@@ -310,7 +304,6 @@ export function useShiftTickets(getArgs, { onCorrected: afterCorrection = () => 
 		showCorrection,
 		picked,
 		done,
-		whyNot,
 		multiple,
 		title,
 		eyebrow,

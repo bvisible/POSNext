@@ -63,14 +63,12 @@
 						<button type="button" data-test="history-print" :class="quiet" @click="printInvoice(picked)">
 							<LucidePrinter class="h-4 w-4" aria-hidden="true" />{{ __("Print") }}
 						</button>
-						<!-- //// Neoffice — how this ticket was paid, corrected from here (asked on 2026-12-27); a muted one says why when it is tapped -->
+						<!-- //// Neoffice — how this ticket was paid, corrected from here (asked on 2026-12-27); no button where it cannot be (2027-01-02) -->
 						<button
-							v-if="purpose !== 'return' && corrections.ticketOf(picked)"
+							v-if="purpose !== 'return' && corrections.ticketOf(picked)?.correctable"
 							type="button"
 							:data-test="`correct-${picked.name}`"
-							:aria-disabled="!corrections.ticketOf(picked).correctable"
-							:title="corrections.ticketOf(picked).correctable ? undefined : corrections.ticketOf(picked).why_not"
-							:class="[quiet, corrections.ticketOf(picked).correctable ? '' : 'opacity-60']"
+							:class="quiet"
 							@click="corrections.correct(corrections.ticketOf(picked))"
 						>
 							<LucidePencil class="h-4 w-4" aria-hidden="true" />{{ __("Correct the payment") }}

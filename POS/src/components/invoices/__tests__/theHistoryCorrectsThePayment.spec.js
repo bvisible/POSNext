@@ -1,6 +1,6 @@
 //// Neoffice — added file (no upstream equivalent). The payment of a ticket is corrected from the invoice history (asked on 2026-12-27): the
 //// person who sees the mistake right after the sale does not wait for the closing. The two windows that list the history offer it, each ticket
-//// with its « Correct » beside its payment: the correction window of the closing, or the reason why this ticket is not corrected.
+//// with its « Correct » beside its payment, which opens the correction window of the closing; no button on a ticket that cannot be corrected.
 /**
  * @vitest-environment jsdom
  */
@@ -166,8 +166,8 @@ describe.each(Object.entries(WINDOWS))("%s", (_name, open) => {
 		await open();
 		expect(state.asked).toEqual([{ pos_profile: "Till", invoices: ["FA-2", "FA-1"] }]);
 		expect((await reach("FA-1")).text()).toMatch(/^Correct/);
-		expect(button("FA-1").attributes("aria-disabled")).toBe("false");
-		expect((await reach("FA-2")).exists()).toBe(true);
+		//// Neoffice — refused by the server: no button at all, not a muted one (asked on 2027-01-02)
+		expect((await reach("FA-2")).exists()).toBe(false);
 		// Nothing was paid on a draft
 		expect((await reach("FA-3")).exists()).toBe(false);
 	});
@@ -178,16 +178,15 @@ describe.each(Object.entries(WINDOWS))("%s", (_name, open) => {
 		expect(JSON.parse(wrapper.find('[data-test="handed"]').text())).toEqual({ ticket: ANSWER.tickets["FA-1"], modes: ["Cash", "Card"] });
 	});
 
-	it("says why a ticket is not corrected instead of opening the window", async () => {
+	it("says nothing about a ticket that cannot be corrected", async () => {
 		await open();
-		await (await reach("FA-2")).trigger("click");
-		expect(wrapper.find('[data-test="correction"]').exists()).toBe(false);
-		expect(notice().text()).toBe(WHY);
+		await reach("FA-2");
+		expect(wrapper.text()).not.toContain(WHY);
+		expect(notice().exists()).toBe(false);
 	});
 
 	it("says what was done once the ticket is sold again", async () => {
 		await open();
-		await (await reach("FA-2")).trigger("click");
 		await (await reach("FA-1")).trigger("click");
 		await wrapper.find('[data-test="finish"]').trigger("click");
 		await flushPromises();
@@ -229,7 +228,7 @@ describe("the ticket sold again takes its place in the list", () => {
 		expect(wrapper.findAll(".ticket-row").map((one) => one.attributes("data-test"))).toEqual(["ticket-FA-3", "ticket-FA-2", "ticket-FA-1-1"]);
 		expect(wrapper.text()).toContain("Cash");
 		expect(button("FA-1").exists()).toBe(false);
-		expect(button("FA-1-1").attributes("aria-disabled")).toBe("false");
+		expect(button("FA-1-1").exists()).toBe(true);
 	});
 
 	it("in the invoices: the page reads its history again, and the new ticket is asked about", async () => {
@@ -316,14 +315,16 @@ describe("the till whose history is read", () => {
 
 	it("once changed, the window forgets the tickets of the other till and reads its own", async () => {
 		await open({ posProfile: "Bar", tills: ["Bar", "Terrace"] });
-		await (await reach("FA-2")).trigger("click");
-		expect(notice().text()).toBe(WHY);
+		await (await reach("FA-1")).trigger("click");
+		await wrapper.find('[data-test="finish"]').trigger("click");
+		await flushPromises();
+		expect(notice().text()).toContain("FA-1-1");
 		const before = state.reads.length;
 
 		await wrapper.setProps({ posProfile: "Terrace" });
 
 		expect(notice().exists()).toBe(false);
-		expect(button("FA-2").exists()).toBe(false);
+		expect(wrapper.findAll('[data-test^="correct-"]')).toHaveLength(0);
 		expect(state.reads.length).toBe(before + 1);
 		expect(state.reads.at(-1)).toMatchObject({ pos_profile: "Terrace", offset: 0 });
 	});
