@@ -62,7 +62,11 @@ KEY_REFUSALS_WINDOW = 600  # 10 minutes
 # //// signs in with an account of its own: a portal account holding one role that opens no doctype, whose session
 # //// reaches the calls of the display and nothing else (confine_display_session), with a key of its own that a till
 # //// manager draws at the till (new_display_password). A key stolen from a display gives the carts of the counters.
-DISPLAY_ACCOUNT = "customer-display@displays.invalid"
+DISPLAY_ACCOUNT = "customer-display@displays.localhost"
+# It was « .invalid » until 02.01.2027: Frappe 16 refuses a new account there (User.validate_email_domain, except while
+# tests run), and no password could be drawn on a site that had none yet. An account made before keeps its address, its
+# key and every limit.
+FORMER_DISPLAY_ACCOUNT = "customer-display@displays.invalid"
 DISPLAY_ROLE = "POSNext Customer Display"
 # The display's password: drawn by the server, typed once on the display by a person (no 0/O, 1/l/I to mistake)
 DISPLAY_SECRET_LENGTH = 20
@@ -100,7 +104,12 @@ DISPLAY_PAGE_PREFIXES = ("/pos/", "/assets/", "/files/")
 
 def is_display_account(user=None) -> bool:
 	"""Whether `user` (the session user by default) is the display's own account."""
-	return (user or frappe.session.user) == DISPLAY_ACCOUNT
+	return (user or frappe.session.user) in (DISPLAY_ACCOUNT, FORMER_DISPLAY_ACCOUNT)
+
+
+def display_account() -> str:
+	"""The address of the display's account here: the former one where it was made, else the one a new account takes."""
+	return FORMER_DISPLAY_ACCOUNT if frappe.db.exists("User", FORMER_DISPLAY_ACCOUNT) else DISPLAY_ACCOUNT
 
 
 def _ensure_display_role():
@@ -123,11 +132,12 @@ def ensure_display_account() -> str:
 	from frappe.utils.password import remove_encrypted_password
 
 	_ensure_display_role()
-	if not frappe.db.exists("User", DISPLAY_ACCOUNT):
+	name = display_account()
+	if not frappe.db.exists("User", name):
 		account = frappe.get_doc(
 			{
 				"doctype": "User",
-				"email": DISPLAY_ACCOUNT,
+				"email": name,
 				"first_name": "Customer display",
 				"user_type": "Website User",
 				"send_welcome_email": 0,
@@ -137,14 +147,14 @@ def ensure_display_account() -> str:
 		account.flags.ignore_permissions = True
 		account.flags.no_welcome_mail = True
 		account.insert()
-	held = frappe.get_all("Has Role", filters={"parent": DISPLAY_ACCOUNT, "parenttype": "User"}, pluck="role")
+	held = frappe.get_all("Has Role", filters={"parent": name, "parenttype": "User"}, pluck="role")
 	if held != [DISPLAY_ROLE]:
-		frappe.db.delete("Has Role", {"parent": DISPLAY_ACCOUNT, "parenttype": "User"})
+		frappe.db.delete("Has Role", {"parent": name, "parenttype": "User"})
 		frappe.get_doc(
 			{
 				"doctype": "Has Role",
 				"name": frappe.generate_hash(length=10),
-				"parent": DISPLAY_ACCOUNT,
+				"parent": name,
 				"parenttype": "User",
 				"parentfield": "roles",
 				"idx": 1,
@@ -152,15 +162,15 @@ def ensure_display_account() -> str:
 			}
 		).db_insert()
 	# A sign-in password is never the display's: it signs in with its key
-	remove_encrypted_password("User", DISPLAY_ACCOUNT, "password")
+	remove_encrypted_password("User", name, "password")
 	frappe.db.set_value(
 		"User",
-		DISPLAY_ACCOUNT,
+		name,
 		{"user_type": "Website User", "enabled": 1, "role_profile_name": None},
 		update_modified=False,
 	)
-	frappe.clear_cache(user=DISPLAY_ACCOUNT)
-	return DISPLAY_ACCOUNT
+	frappe.clear_cache(user=name)
+	return name
 
 
 def _display_tills() -> list:
@@ -215,7 +225,7 @@ def confine_display_session():
 	from pos_next.restaurant.devices import _methods_called
 
 	session = getattr(frappe.local, "session", None)
-	if not session or session.get("user") != DISPLAY_ACCOUNT:
+	if not session or session.get("user") not in (DISPLAY_ACCOUNT, FORMER_DISPLAY_ACCOUNT):
 		return
 	request = getattr(frappe.local, "request", None)
 	if request is None:
@@ -233,11 +243,12 @@ def confine_display_session():
 def set_display_key(api_key: str, secret: str) -> None:
 	"""The display's account takes this key: its half `api_key`, and its secret as Frappe keeps the one of a
 	User (its column holds as many stars, what is kept of it lives in __Auth)."""
+	name = display_account()
 	frappe.db.set_value(
-		"User", DISPLAY_ACCOUNT, {"api_key": api_key, "api_secret": "*" * len(secret)}, update_modified=False
+		"User", name, {"api_key": api_key, "api_secret": "*" * len(secret)}, update_modified=False
 	)
-	set_api_secret(DISPLAY_ACCOUNT, secret)
-	frappe.clear_cache(user=DISPLAY_ACCOUNT)
+	set_api_secret(name, secret)
+	frappe.clear_cache(user=name)
 
 
 def _new_secret() -> str:
@@ -253,7 +264,7 @@ def new_display_password():
 	from pos_next.api.cash_entry import require_till_manager
 
 	require_till_manager()
-	ensure_display_account()
+	name = ensure_display_account()
 	secret = _new_secret()
 	set_display_key(frappe.generate_hash(length=15), secret)
 	frappe.get_doc(
@@ -261,7 +272,7 @@ def new_display_password():
 			"doctype": "Comment",
 			"comment_type": "Info",
 			"reference_doctype": "User",
-			"reference_name": DISPLAY_ACCOUNT,
+			"reference_name": name,
 			"content": _("New customer display password drawn by {0}").format(frappe.session.user),
 		}
 	).insert(ignore_permissions=True)
@@ -277,21 +288,22 @@ def pair_display(password: str | None = None):  # permission-check: ok a display
 	_hold_back_a_guessing_address()
 	if not password:
 		_refuse_the_key(_("Wrong password"))
+	name = display_account()
 	account = frappe.db.get_value(
-		"User", {"name": DISPLAY_ACCOUNT, "enabled": 1}, ["name", "api_key", "api_secret"], as_dict=True
+		"User", {"name": name, "enabled": 1}, ["name", "api_key", "api_secret"], as_dict=True
 	)
 	if not (account and account.api_key and account.api_secret):
 		_refuse_the_key(
 			_("No password for the customer displays yet: a till manager draws one in the till's settings, Customer display.")
 		)
 	password = password.strip()
-	if not check_api_secret(DISPLAY_ACCOUNT, password):
+	if not check_api_secret(name, password):
 		_refuse_the_key(_("Wrong password"))
 	return {
 		"success": True,
 		"key": f"{account.api_key}:{password}",
-		"user": DISPLAY_ACCOUNT,
-		"full_name": frappe.db.get_value("User", DISPLAY_ACCOUNT, "full_name"),
+		"user": name,
+		"full_name": frappe.db.get_value("User", name, "full_name"),
 	}
 
 

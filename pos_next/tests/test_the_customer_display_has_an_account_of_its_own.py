@@ -13,6 +13,7 @@ through frappe.get_attr, so that the suite loads on the code before it and each 
 
 import json
 from contextlib import contextmanager
+from unittest.mock import patch
 
 import frappe
 
@@ -28,7 +29,9 @@ from pos_next.tests.test_audit_guards_n1 import (
 )
 
 API = "pos_next.api.customer_display"
-ACCOUNT = "customer-display@displays.invalid"
+ACCOUNT = "customer-display@displays.localhost"
+# The address of an account made before Frappe 16, which takes no new one under « .invalid » (02.01.2027)
+FORMER = "customer-display@displays.invalid"
 ROLE = "POSNext Customer Display"
 # The client's own administrator: the account whose key the display used to keep
 SUPER = "display-q2-super@yopmail.com"
@@ -93,7 +96,14 @@ class TestTheCustomerDisplayHasAnAccountOfItsOwn(TillCase):
 		self.assertTrue(account.api_key)
 		self.assertEqual(frappe.get_all("Has Role", filters={"parent": ACCOUNT}, pluck="role"), [ROLE])
 		self.assertEqual(frappe.db.get_value("Role", ROLE, "desk_access"), 0)
-		for doctype in ("Sales Invoice", "Customer", "POS Profile", "POS Opening Shift", "Item", "Payment Entry"):
+		for doctype in (
+			"Sales Invoice",
+			"Customer",
+			"POS Profile",
+			"POS Opening Shift",
+			"Item",
+			"Payment Entry",
+		):
 			with self.subTest(doctype=doctype):
 				self.assertFalse(frappe.has_permission(doctype, "read", user=ACCOUNT))
 		# A sign-in password is never the display's
@@ -102,6 +112,28 @@ class TestTheCustomerDisplayHasAnAccountOfItsOwn(TillCase):
 				"select 1 from `__Auth` where doctype='User' and name=%s and fieldname='password'", ACCOUNT
 			)
 		)
+
+	def test_every_frappe_takes_the_address_of_the_account(self):
+		"""Frappe 16 refuses a new account under « .invalid », except while tests run: every test was green and no password could be
+		drawn on a site without the account (seen on 02.01.2027)."""
+		self.draw()
+		account = frappe.get_doc("User", customer_display.ensure_display_account())
+		with patch.object(frappe, "in_test", False):
+			account.validate_email_domain(account.email)
+
+	def test_an_account_made_before_keeps_its_address_its_key_and_its_limits(self):
+		with patch.object(customer_display, "DISPLAY_ACCOUNT", FORMER):
+			password = self.draw()
+			key = self.pair(password)["key"]
+		self.assertEqual(self.validate(key)["user"], FORMER)
+		self.assertEqual(self.pair(password)["user"], FORMER)
+		self.reach(FORMER, f"/api/method/{API}.get_pos_profiles")
+		for path in ("/app", "/api/method/frappe.client.get_list", "/api/resource/Customer"):
+			with self.subTest(path=path), self.assertRaises(frappe.PermissionError):
+				self.reach(FORMER, path)
+		# A new password goes to the same account: no second one is made
+		self.assertEqual(self.pair(self.draw())["user"], FORMER)
+		self.assertFalse(frappe.db.exists("User", ACCOUNT))
 
 	# --- the pairing --------------------------------------------------------------------------------------------
 
@@ -186,7 +218,9 @@ class TestTheCustomerDisplayHasAnAccountOfItsOwn(TillCase):
 		self.draw()
 		self.set_till(enabled=1, enable_customer_display=1, enable_customer_display_account_creation=0)
 		with self.assertRaises(frappe.PermissionError):
-			self.as_user(ACCOUNT, customer_display.create_customer_from_display, "Display Q2 Refused", self.shift)
+			self.as_user(
+				ACCOUNT, customer_display.create_customer_from_display, "Display Q2 Refused", self.shift
+			)
 		self.set_till(enable_customer_display_account_creation=1)
 		made = self.as_user(
 			ACCOUNT,

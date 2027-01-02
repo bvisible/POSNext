@@ -50,7 +50,7 @@ describe("the customer display's key", () => {
 
 	it("is the one the server answers for the password typed", async () => {
 		globalThis.fetch = vi.fn(async () =>
-			answer({ message: { success: true, key: "k1:s1", user: "customer-display@displays.invalid" } }),
+			answer({ message: { success: true, key: "k1:s1", user: "customer-display@displays.localhost" } }),
 		)
 		const store = useCustomerDisplayStore()
 		expect(await store.pair("s1")).toBe(true)
